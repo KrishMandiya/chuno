@@ -8,6 +8,7 @@ import { pathOf, type AppData } from './data';
 import { Topics } from './topics';
 import { clock, minutes } from './format';
 import { Icon, Row } from './parts';
+import { ToCourse } from './to-course';
 
 const SAVE_EVERY = 5000;
 /** Deleted, private, or not allowed outside YouTube. */
@@ -34,6 +35,7 @@ export function Watch({ app, video, mountPlayer, loadChapters, backText, course,
   const { data } = app;
   const [start] = useState(() => data.places.get(video.id)?.at ?? 0);
   const [large, setLarge] = useState(false);
+  const [choosing, setChoosing] = useState(false);
   const [trouble, setTrouble] = useState<string | null>(null);
   const [at, setAt] = useState(start);
   const screen = useRef<HTMLElement>(null);
@@ -96,11 +98,12 @@ export function Watch({ app, video, mountPlayer, loadChapters, backText, course,
   }, [large]);
 
   const path = pathOf(data, video.subject), isSaved = data.saved.some((s) => s.id === video.id);
+  const inCourse = data.courses.some((c) => c.ids.includes(video.id));
   const isMain = currentStep(path)?.main.includes(video.id);
   // "Too hard" makes the current step easier, so it only makes sense for its videos.
   const inStep = !video.found && placeVideo(video) === stepIndex(path);
   const lesson = course ? course.lessons.findIndex((v) => v.id === video.id) : -1;
-  const nextLesson = course?.lessons.slice(lesson + 1).find((v) => !pathOf(data, v.subject).done.includes(v.id));
+  const nextLesson = course?.lessons.slice(lesson + 1).find((v) => !data.paths.some((p) => p.done.includes(v.id)));
   const next = course ? nextLesson : remaining(path, data.removed, data.settings!.langs, data.gone).map((id) => data.videos.get(id)).find((v) => v && v.id !== video.id);
   const leave = (then: () => void) => () => { leaving.current = true; then(); };
 
@@ -118,12 +121,16 @@ export function Watch({ app, video, mountPlayer, loadChapters, backText, course,
             {course && lesson >= 0 ? <span class="tag">{`Lesson ${lesson + 1} of ${course.lessons.length} in ${course.name}`}</span> : isMain && <span class="tag">Main lesson</span>}
             <h1>{video.title}</h1>
             <p class="quiet">{`${video.channelTitle}, ${minutes(video.seconds)}${start ? `. Continues from ${clock(start)}` : ''}`}</p>
-            <div class="buttons">
-              <button class="button main" onClick={leave(onDone)}>Done</button>
-              <button class="button" aria-pressed={isSaved} onClick={() => app.toggleSaved(video.id)}><Icon name="save" />{isSaved ? 'Saved' : 'Save'}</button>
-              {inStep && <button class="button" onClick={leave(onTooHard)}>Too hard</button>}
-              <button class={inStep ? 'button' : 'button wide'} onClick={leave(onNotUseful)}>Not useful</button>
+            <div class="acts">
+              <button class="button main" onClick={leave(onDone)}><Icon name="tick" />Done</button>
+              <div class="more" role="group" aria-label="More for this video">
+                <button aria-pressed={isSaved} onClick={() => app.toggleSaved(video.id)}><Icon name="save" />{isSaved ? 'Saved' : 'Save'}</button>
+                <button class={inCourse ? 'on' : ''} aria-expanded={choosing} onClick={() => setChoosing(!choosing)}><Icon name={inCourse ? 'inCourse' : 'course'} />{inCourse ? 'In a course' : 'Add to course'}</button>
+                {inStep && <button onClick={leave(onTooHard)}><Icon name="hard" />Too hard</button>}
+                <button onClick={leave(onNotUseful)}><Icon name="no" />Not useful</button>
+              </div>
             </div>
+            {choosing && <ToCourse app={app} video={video} />}
             {offer}
             <Topics video={video} at={at} load={loadChapters} onJump={(s) => { jumpTo.current(s); screen.current?.scrollTo?.(0, 0); }} />
             {next && (

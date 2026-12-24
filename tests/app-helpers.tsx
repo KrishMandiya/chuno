@@ -50,6 +50,8 @@ export async function start(o: { settings?: Settings | null; videos?: Video[]; p
         await store.addSearch('2026-12-24');
         return { items: (o.youtube ?? []).map((i) => ({ id: { videoId: i.id } })) };
       }
+      if (typeof o.youtube === 'string') throw new YouTubeError(o.youtube);
+      if (Array.isArray(o.youtube) && path === 'playlistItems') return { items: o.youtube.map((i) => ({ contentDetails: { videoId: i.id } })) };
       if (Array.isArray(o.youtube) && path === 'videos') return { items: o.youtube.map((i) => ({ id: i.id, snippet: { title: i.title, description: '', channelId: 'UCnew', channelTitle: 'New channel', publishedAt: '2026-05-01T00:00:00Z', liveBroadcastContent: 'none' }, contentDetails: { duration: 'PT10M' }, status: { privacyStatus: 'public', embeddable: true } })) };
       if (o.update) throw new YouTubeError(o.update);
       return { items: [] };

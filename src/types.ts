@@ -51,7 +51,7 @@ export interface Video {
   lang: Lang;
   /** Chosen by a person in the catalog. */
   picked: boolean;
-  /** From a teacher outside our channels: a search, a topic or a course. It can be watched and saved, but never enters My steps. */
+  /** From a teacher outside our channels: a search, a topic, a link or a course. It can be watched and saved, but never enters My steps. */
   found?: boolean;
   fetchedAt: number;
   /** Topics and times from the description. Missing: not read yet. Empty: the creator wrote none. */
@@ -82,6 +82,14 @@ export interface Topic {
   addedAt: number;
 }
 
+/** A course a person made. Only the IDs of its lessons are kept, in the person's order. */
+export interface OwnCourse {
+  id: string;
+  name: string;
+  ids: string[];
+  madeAt: number;
+}
+
 export type Why = 'main' | 'step' | 'next' | 'topic' | 'channel';
 
 export interface FeedItem {
@@ -98,4 +106,6 @@ export interface Settings {
   langs: Lang[];
   /** The Shorts tab. On unless it was turned off. */
   shorts?: boolean;
+  /** Suggested courses that a person does not want to see. */
+  hidden?: string[];
 }

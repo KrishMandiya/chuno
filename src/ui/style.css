@@ -3,6 +3,7 @@
   --bg: #ffffff; --soft: #eff2f1; --ink: #191c1f; --quiet: #5a6268; --faint: #858d92; --line: #e1e6e4; --empty: #b7c3be; --main: #08794a; --on-main: #ffffff;
 }
 @media (prefers-color-scheme: dark) {
+  .delete-text { color: #ff8f86 !important; }
   :root { --bg: #17191c; --soft: #272a2f; --ink: #f4f6f7; --quiet: #b0b7bd; --faint: #7d858c; --line: #33373c; --empty: #4d535a; --main: #58d99b; --on-main: #14171a; }
 }
 * { box-sizing: border-box; margin: 0; }
@@ -99,8 +100,51 @@ footer { padding: 34px 20px 130px; text-align: center; display: grid; gap: 14px;
 .body .ask { margin: 26px 0 0; }
 .body .added { padding: 18px 0 0; }
 
+/* Under a video: Done alone, then one panel of small actions, like the bottom menu */
+.watch .body { container-type: inline-size; }
+.acts { display: grid; gap: 8px; margin-top: 16px; }
+.acts > .button { min-height: 54px; border-radius: 18px; font-size: 17px; }
+.more { display: flex; padding: 4px; background: var(--soft); border-radius: 20px; }
+.more button { flex: 1 1 auto; min-width: 46px; min-height: 62px; padding: 8px 3px 7px; display: grid; justify-items: center; align-content: center; gap: 4px; border-radius: 16px; font-size: 13px; font-weight: 600; line-height: 1.2; text-align: center; }
+.more :is([aria-pressed=true], .on) { color: var(--main); }
+.more [aria-pressed=true] svg { fill: currentColor; }
+.more [aria-expanded=true] { background: var(--bg); box-shadow: 0 1px 4px #0002; }
+@container (min-width: 620px) { .acts { grid-template-columns: minmax(180px, 1fr) minmax(0, 2fr); } .acts > .button { min-height: 70px; } }
+.to-course { margin-top: 8px; display: grid; gap: 12px; max-width: 480px; }
+.to-course h3, .add-lessons h3 { font-size: 20px; font-weight: 800; }
+.to-course .choices label { background: var(--bg); }
+.to-course .link { justify-self: start; }
+
 /* Courses */
-.courses > h2 { padding: 8px 20px 14px; }
+.my-courses { padding-bottom: 34px; }
+.my-courses .head { display: flex; justify-content: space-between; align-items: center; min-height: 44px; padding: 0 16px 14px 20px; }
+.my-courses .ask { margin-top: 0; }
+.picture.empty { display: grid; place-items: center; color: var(--quiet); }
+.course-name { width: 100%; justify-items: stretch; margin-top: 10px; }
+.to-course .course-name { margin-top: 0; }
+.finished { margin-top: 14px; }
+.lessons.edit li { display: flex; align-items: center; min-height: 60px; }
+.lessons.edit b { flex: 1; min-width: 0; font-weight: 600; line-height: 1.25; padding-right: 8px; }
+.lessons.edit button { width: 44px; height: 48px; display: grid; place-items: center; }
+.lessons.edit button:disabled { opacity: .25; }
+.edit-end { display: grid; gap: 8px; margin-top: 26px; }
+.button.delete { background: #b3261e; color: #fff; }
+.delete-text { color: #b3261e; }
+.lessons + .link { margin-top: 18px; }
+.add-lessons { padding-bottom: 60px; }
+.add-lessons h1 { padding: 18px 20px 4px; }
+.add-lessons > .quiet { padding: 0 20px 14px; }
+.add-lessons > h2 { padding: 22px 20px 6px; }
+.add-lessons > .link, .add-lessons > .all-in { margin: 0 20px 14px; }
+.add-lessons > .button { margin: 0 16px 18px; width: calc(100% - 32px); }
+.add-lessons > .trouble { margin: 0 16px 14px; }
+.add-lessons > h2 + .feed { padding-top: 6px; }
+.all-in { display: flex; gap: 8px; align-items: center; color: var(--main); }
+.pick { grid-template-columns: 116px minmax(0, 1fr) 44px; gap: 12px; }
+.mark { width: 44px; height: 44px; display: grid; place-items: center; border-radius: 15px; background: var(--soft); }
+.pick[aria-pressed=true] .mark { background: var(--main); color: var(--on-main); }
+
+.courses > h2 { padding: 0 20px 14px; }
 .courses > .feed + h2, .courses > .quiet + h2 { padding-top: 34px; }
 .courses > .quiet { padding: 0 20px; }
 .courses > .link { margin: 12px 20px 0; }
@@ -123,10 +167,10 @@ footer { padding: 34px 20px 130px; text-align: center; display: grid; gap: 14px;
 .short-buttons { display: grid; grid-template-columns: 1fr 1.15fr 1fr; gap: 8px; margin-top: 10px; }
 
 /* Search */
-.search form { display: grid; grid-template-columns: minmax(0, 1fr) 54px; gap: 8px; padding: 0 16px 16px; }
-.search input { font: inherit; width: 100%; min-height: 54px; padding: 0 18px; border-radius: 18px; border: 2px solid transparent; background: var(--soft); color: var(--ink); }
-.search input::placeholder { color: var(--quiet); opacity: 1; }
-.search form .button { min-height: 54px; border-radius: 18px; }
+:is(.search form, .find) { display: grid; grid-template-columns: minmax(0, 1fr) 54px; gap: 8px; padding: 0 16px 16px; }
+:is(.search, .find) input { font: inherit; width: 100%; min-height: 54px; padding: 0 18px; border-radius: 18px; border: 2px solid transparent; background: var(--soft); color: var(--ink); }
+:is(.search, .find) input::placeholder { color: var(--quiet); opacity: 1; }
+:is(.search form, .find) .button { min-height: 54px; border-radius: 18px; }
 .search > h2 { padding: 26px 20px 12px; }
 .search > h2 + .quiet { padding-bottom: 14px; }
 .search > .link { margin: 10px 20px 0; }

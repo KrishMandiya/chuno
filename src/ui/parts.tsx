@@ -10,6 +10,14 @@ const PATHS = {
   shorts: <><rect x="6" y="3" width="12" height="18" rx="3.5" /><path d="M10.500 9.200v5.600l4.300-2.800z" /></>,
   search: <><circle cx="11" cy="11" r="6.5" /><path d="M16 16l4.500 4.500" /></>,
   save: <path d="M6 4h12v16l-6-4.5L6 20z" />,
+  course: <path d="M4 6h16M4 12h9M4 18h7M17.500 13.500v7M14 17h7" />,
+  inCourse: <path d="M4 6h16M4 12h11M4 18h7M14.500 17.500l2.500 2.500 4.500-5" />,
+  hard: <path d="M5 20v-4M12 20v-9M19 20V5" />,
+  no: <><circle cx="12" cy="12" r="8" /><path d="M6.500 6.500l11 11" /></>,
+  plus: <path d="M12 5v14M5 12h14" />,
+  up: <path d="M6 14.500l6-6 6 6" />,
+  down: <path d="M6 9.500l6 6 6-6" />,
+  cross: <path d="M6.500 6.500l11 11M17.500 6.500l-11 11" />,
   settings: <path d="M4 7h9M17 7h3M4 17h3M11 17h9M13 7a2 2 0 1 0 4 0 2 2 0 1 0-4 0M7 17a2 2 0 1 0 4 0 2 2 0 1 0-4 0" />,
 };
 export const Icon = ({ name }: { name: keyof typeof PATHS }) => <svg viewBox="0 0 24 24" aria-hidden="true">{PATHS[name]}</svg>;

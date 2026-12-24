@@ -129,7 +129,7 @@ export async function runUpdate({ store, client, now, online, onProgress }: Upda
       }
     }
 
-    const mine = [...(await store.places()), ...(await store.saved())].map((x) => x.id);
+    const mine = [...[...(await store.places()), ...(await store.saved())].map((x) => x.id), ...(await store.courses()).flatMap((c) => c.ids)];
     const wanted = new Set([...have.keys(), ...mine.filter((id) => have.has(id) || due.length > 0)]);
     await getDetails([...wanted].filter(isOld));
   } catch (e) {

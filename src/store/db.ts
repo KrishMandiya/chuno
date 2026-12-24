@@ -1,5 +1,5 @@
 import { openDB, type DBSchema } from 'idb';
-import type { Lang, PathState, Place, Settings, SubjectId, Topic, Video } from '../types';
+import type { Lang, OwnCourse, PathState, Place, Settings, SubjectId, Topic, Video } from '../types';
 
 export interface ChannelState { id: string; pages: number; next: string | null; updatedAt: number }
 /** What was used on one Pacific day. YouTube counts searches apart from everything else. */
@@ -34,13 +34,15 @@ interface Tables extends DBSchema {
   topics: { key: string; value: Topic };
   topicVideos: { key: string; value: TopicVideos };
   playlists: { key: string; value: Playlist };
+  courses: { key: string; value: OwnCourse };
 }
 
 export type Store = Awaited<ReturnType<typeof openStore>>;
 
 export async function openStore(name = 'focus-feed') {
-  const db = await openDB<Tables>(name, 4, {
+  const db = await openDB<Tables>(name, 5, {
     upgrade(d, from) {
+      if (from < 5) d.createObjectStore('courses', { keyPath: 'id' });
       if (from < 4) d.createObjectStore('playlists', { keyPath: 'id' });
       if (from < 3) {
         d.createObjectStore('topics', { keyPath: 'id' });
@@ -122,6 +124,10 @@ export async function openStore(name = 'focus-feed') {
     },
     playlists: () => db.getAll('playlists'),
     savePlaylist: async (p: Playlist) => { await db.put('playlists', p); },
+    /** Newest first. */
+    courses: async () => (await db.getAll('courses')).sort((a, b) => b.madeAt - a.madeAt),
+    saveCourse: async (c: OwnCourse) => { await db.put('courses', c); },
+    deleteCourse: (id: string) => db.delete('courses', id),
     topics: async () => (await db.getAll('topics')).sort((a, b) => a.addedAt - b.addedAt),
     saveTopic: async (t: Topic) => { await db.put('topics', t); },
     async deleteTopic(id: string) {

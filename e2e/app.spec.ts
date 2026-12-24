@@ -100,7 +100,7 @@ test('a course, lesson by lesson, also after closing the app', async ({ page }) 
   await setUp(page);
   await page.getByRole('group', { name: 'Feed' }).getByRole('button', { name: 'Courses' }).tap();
   await page.getByRole('button', { name: /Claude Code from zero/ }).tap();
-  const course = page.getByRole('region', { name: 'Course' });
+  const course = page.getByRole('region', { name: 'Course', exact: true });
   await course.getByRole('button', { name: 'Start lesson 1' }).tap();
   await expect(page.getByText('Lesson 1 of 6 in Claude Code from zero')).toBeVisible();
   await page.getByRole('region', { name: 'Watch' }).getByRole('button', { name: 'Done' }).tap();
@@ -210,6 +210,11 @@ for (const colorScheme of ['light', 'dark'] as const) {
     await page.getByRole('button', { name: 'Close' }).tap();
     await openVideo(page, first);
     await check('watch');
+    await page.getByRole('button', { name: 'Add to course' }).tap();
+    await page.getByLabel('Name of the new course').fill('Python');
+    await page.getByRole('button', { name: 'Create and add' }).tap();
+    await expect(page.getByRole('checkbox', { name: /Python/ })).toBeChecked();
+    await check('watch-course');
     await page.goBack();
     await page.getByRole('button', { name: 'Settings' }).tap();
     await check('settings');

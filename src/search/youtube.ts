@@ -3,7 +3,7 @@ import { SHORT_SECONDS } from '../feed/judge';
 import type { Store } from '../store/db';
 import type { Lang, SubjectId, Video } from '../types';
 import type { Client } from '../youtube/client';
-import { toVideo, type Details } from '../youtube/details';
+import { langOf, toVideo, type Details } from '../youtube/details';
 import { pacificDate } from '../youtube/usage';
 
 /** Added to a search, so it stays inside the subject. */
@@ -53,8 +53,7 @@ export async function searchWords({ store, client, now }: SearchOptions, words: 
   const videos = ids.flatMap((id) => {
     const d = details.get(id);
     if (!d || pureHindi(d.snippet.title)) return [];
-    const hindi = /^hi\b/i.test(d.snippet.defaultAudioLanguage ?? '') || /\p{Script=Devanagari}/u.test(d.snippet.title);
-    const v = toVideo(d, now(), { subject, lang: hindi ? 'hinglish' : 'english' });
+    const v = toVideo(d, now(), { subject, lang: langOf(d) });
     return v && v.seconds > SHORT_SECONDS ? [v] : [];
   });
   await store.saveSearch({ key, date, ids, videos });

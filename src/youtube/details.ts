@@ -20,6 +20,9 @@ export interface Details {
   status?: { privacyStatus?: string; embeddable?: boolean };
 }
 
+/** YouTube's own language for the video when it has one, and otherwise the letters of the title. */
+export const langOf = (d: Details): Lang => (/^hi\b/i.test(d.snippet.defaultAudioLanguage ?? '') || /\p{Script=Devanagari}/u.test(d.snippet.title) ? 'hinglish' : 'english');
+
 /**
  * Null when the video cannot be used in the app. `found` is what is known about a video
  * from a search; chosen lessons and our own channels go before it.

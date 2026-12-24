@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'preact/hooks';
+import { move } from '../courses/own';
 import { currentStep, finish, goTo, mainsFor, newPath, nextStepId } from '../feed/path';
 import type { Places } from '../player/place';
 import type { Playlist, Saved, Store, TopicVideos } from '../store/db';
-import type { Chapter, PathState, Place, Settings, SubjectId, Topic, Video } from '../types';
+import type { Chapter, OwnCourse, PathState, Place, Settings, SubjectId, Topic, Video } from '../types';
 
 export interface Data {
   settings: Settings | null;
@@ -16,10 +17,14 @@ export interface Data {
   version: number;
   topics: Topic[];
   playlists: Map<string, Playlist>;
+  /** Courses the person made, newest first. */
+  courses: OwnCourse[];
   topicVideos: Map<string, TopicVideos>;
   /** The same as `version`, for Explore. */
   exploreVersion: number;
 }
+/** What Undo puts back. */
+interface Before extends Pick<Data, 'paths' | 'removed' | 'topics'> { lesson?: { course: string; id: string; at: number }; hidden?: string }
 export interface Opened { subject: SubjectId; from: string }
 export type AppData = NonNullable<ReturnType<typeof useAppData>>;
 
@@ -37,7 +42,7 @@ export function progress(d: Data, id: SubjectId): { done: number; all: number } 
 export function useAppData(store: Store, places: Places, now: () => number) {
   const [data, setData] = useState<Data | null>(null);
   const latest = useRef<Data | null>(null);
-  const before = useRef<Pick<Data, 'paths' | 'removed' | 'topics'> | null>(null);
+  const before = useRef<Before | null>(null);
 
   const change = useCallback((patch: Partial<Data>, rebuild = false) => {
     const d = latest.current!;
@@ -48,9 +53,9 @@ export function useAppData(store: Store, places: Places, now: () => number) {
   useEffect(() => {
     let stopped = false;
     void (async () => {
-      const [settings, videos, paths, removed, gone, placeMap, saved, topics, topicVideos, playlists] = await Promise.all([store.settings(), store.videos(), store.paths(), store.removed(), store.gone(), places.load(), store.saved(), store.topics(), store.topicVideos(), store.playlists()]);
+      const [settings, videos, paths, removed, gone, placeMap, saved, topics, topicVideos, playlists, courses] = await Promise.all([store.settings(), store.videos(), store.paths(), store.removed(), store.gone(), places.load(), store.saved(), store.topics(), store.topicVideos(), store.playlists(), store.courses()]);
       if (stopped) return;
-      latest.current = { settings, videos: new Map(videos.map((v) => [v.id, v])), paths, removed, gone, places: placeMap, saved, version: 0, playlists: new Map(playlists.map((p) => [p.id, p])), topics, topicVideos: new Map(topicVideos.map((t) => [t.id, t])), exploreVersion: 0 };
+      latest.current = { settings, videos: new Map(videos.map((v) => [v.id, v])), paths, removed, gone, places: placeMap, saved, version: 0, courses, playlists: new Map(playlists.map((p) => [p.id, p])), topics, topicVideos: new Map(topicVideos.map((t) => [t.id, t])), exploreVersion: 0 };
       setData(latest.current);
     })();
     return () => { stopped = true; };
@@ -58,7 +63,27 @@ export function useAppData(store: Store, places: Places, now: () => number) {
 
   const actions = useMemo(() => {
     const d = () => latest.current!;
-    const keep = () => { before.current = { paths: d().paths, removed: d().removed, topics: d().topics }; };
+    const keep = (more: Pick<Before, 'lesson' | 'hidden'> = {}) => { before.current = { paths: d().paths, removed: d().removed, topics: d().topics, ...more }; };
+    const saveCourse = (c: OwnCourse) => {
+      void store.saveCourse(c);
+      change({ courses: d().courses.some((x) => x.id === c.id) ? d().courses.map((x) => (x.id === c.id ? c : x)) : [c, ...d().courses] });
+    };
+    const courseOf = (id: string) => d().courses.find((c) => c.id === id);
+    /** Keeps the details of videos that were chosen, so their place, Save and refreshing work. */
+    const keepVideos = (list: Video[]) => {
+      const fresh = list.filter((v) => !d().videos.has(v.id));
+      if (!fresh.length) return;
+      void store.putVideos(fresh);
+      for (const v of fresh) if (v.found) void store.saveFound({ id: v.id, subject: v.subject, lang: v.lang });
+      change({ videos: new Map([...d().videos, ...fresh.map((v) => [v.id, v] as const)]) });
+    };
+    const takeOut = (course: string, id: string) => {
+      const c = courseOf(course), at = c?.ids.indexOf(id) ?? -1;
+      if (!c || at < 0) return undefined;
+      saveCourse({ ...c, ids: c.ids.filter((x) => x !== id) });
+      return { course, id, at };
+    };
+    const saveHidden = (hidden: string[]) => { const settings = { ...d().settings!, hidden }; void store.saveSettings(settings); change({ settings }); };
     const savePath = (p: PathState, rebuild: boolean) => {
       void store.savePath(p);
       change({ paths: [...d().paths.filter((x) => x.subject !== p.subject), p] }, rebuild);
@@ -87,7 +112,8 @@ export function useAppData(store: Store, places: Places, now: () => number) {
         const p = pathOf(d(), v.subject);
         if (!p.done.includes(id)) savePath({ ...p, done: [...p.done, id] }, false);
       },
-      notUseful(id: string) { keep(); refuse(id); },
+      /** Inside an own course the video also leaves that course. */
+      notUseful(id: string, course?: string) { keep(); const lesson = course && takeOut(course, id); if (lesson) before.current!.lesson = lesson; refuse(id); },
       cannotPlay(id: string) { before.current = null; refuse(id); },
       tooHard(id: string) {
         const v = d().videos.get(id);
@@ -107,6 +133,9 @@ export function useAppData(store: Store, places: Places, now: () => number) {
         const paths = d().paths.map((p) => old.paths.find((x) => x.subject === p.subject) ?? newPath(p.subject));
         paths.forEach((p) => void store.savePath(p));
         const moved = paths.some((p, i) => p.stepId !== d().paths[i]!.stepId || p.easy !== d().paths[i]!.easy);
+        const c = old.lesson && courseOf(old.lesson.course);
+        if (c && !c.ids.includes(old.lesson!.id)) saveCourse({ ...c, ids: c.ids.toSpliced(old.lesson!.at, 0, old.lesson!.id) });
+        if (old.hidden) saveHidden((d().settings!.hidden ?? []).filter((x) => x !== old.hidden));
         for (const t of old.topics) if (!d().topics.includes(t)) void store.saveTopic(t);
         change({ paths, removed: old.removed, topics: old.topics, exploreVersion: d().exploreVersion + (old.topics === d().topics ? 0 : 1) }, moved);
       },
@@ -142,11 +171,29 @@ export function useAppData(store: Store, places: Places, now: () => number) {
       },
       /** Keeps a video from a YouTube search when it is opened, so its place and Save work. */
       keep(v: Video) {
-        if (d().videos.has(v.id)) return;
-        void store.putVideos([v]);
-        if (v.found) void store.saveFound({ id: v.id, subject: v.subject, lang: v.lang });
-        change({ videos: new Map(d().videos).set(v.id, v) });
+        keepVideos([v]);
       },
+      makeCourse(name: string, videos: Video[] = []): OwnCourse {
+        keepVideos(videos);
+        const madeAt = Math.max(now(), ...d().courses.map((c) => c.madeAt + 1)); // two courses never share an ID
+        const c: OwnCourse = { id: `own-${madeAt}`, name: name.trim(), ids: videos.map((v) => v.id), madeAt };
+        saveCourse(c);
+        return c;
+      },
+      renameCourse(id: string, name: string) { const c = courseOf(id); if (c && name.trim() && name.trim() !== c.name) saveCourse({ ...c, name: name.trim() }); },
+      /** Adds the ones that are not in the course yet, at its end. */
+      addLessons(id: string, videos: Video[]) {
+        const c = courseOf(id);
+        if (!c) return;
+        keepVideos(videos);
+        saveCourse({ ...c, ids: [...new Set([...c.ids, ...videos.map((v) => v.id)])] });
+      },
+      removeLesson(course: string, id: string) { keep({ lesson: takeOut(course, id) }); },
+      moveLesson(course: string, id: string, by: -1 | 1) { const c = courseOf(course); if (c) saveCourse({ ...c, ids: move(c.ids, id, by) }); },
+      reverseCourse(id: string) { const c = courseOf(id); if (c) saveCourse({ ...c, ids: [...c.ids].reverse() }); },
+      deleteCourse(id: string) { before.current = null; void store.deleteCourse(id); change({ courses: d().courses.filter((c) => c.id !== id) }); },
+      hideCourse(id: string) { keep({ hidden: id }); saveHidden([...new Set([...(d().settings!.hidden ?? []), id])]); },
+      showHidden() { saveHidden([]); },
       /** Topics for a video that was saved before the app read them. */
       setChapters(id: string, chapters: Chapter[]) {
         const v = d().videos.get(id);
