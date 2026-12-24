@@ -70,3 +70,9 @@ test('a language can have its own series of main lessons', () => {
   expect(mainsFor(step, ['english'], new Set(['x']))).toEqual(['y']);
   expect(mainsFor(step, both, none)).toEqual(['a', 'b']);
 });
+test('when the teacher of the main lessons is hidden, the series in the other language takes over', () => {
+  const step: Step = { ...first, main: ['a', 'b'], only: { english: ['x', 'y'] } };
+  expect(mainsFor(step, both, new Set(['a', 'b']))).toEqual(['x', 'y']);
+  expect(mainsFor(step, ['english'], new Set(['x', 'y']))).toEqual(['a', 'b']); // better than none
+  expect(mainsFor({ ...first, main: ['a'], only: undefined }, both, new Set(['a']))).toEqual([]);
+});

@@ -16,5 +16,5 @@ openStore().then(
     <Safe onBackup={() => downloadBackup(store, Date.now())} onReload={() => location.reload()}>
       <App store={store} makeClient={(key) => createClient({ key, store })} mountPlayer={mountPlayer} quick={localStorage} now={Date.now} />
     </Safe>, root),
-  () => { root.textContent = 'This browser does not let the app save anything. Open it in a normal window, not a private one.'; },
+  (e: unknown) => { root.textContent = e instanceof DOMException && e.name === 'VersionError' ? 'Chuno has a newer version. Close every window of it, then open it again.' : 'This browser does not let the app save anything. Open it in a normal window, not a private one.'; },
 );

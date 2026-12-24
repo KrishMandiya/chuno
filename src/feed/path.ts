@@ -15,13 +15,11 @@ export function stepIndex(p: PathState): number {
 }
 export const currentStep = (p: PathState): Step | undefined => subject(p.subject).steps[stepIndex(p)];
 
-/** The main lessons this person needs. `gone` are IDs YouTube no longer gives us. */
+/** The main lessons this person needs. `gone` are lessons that YouTube no longer has, or of a hidden teacher. */
 export function mainsFor(step: Step, langs: Lang[], gone: Set<string>): string[] {
-  const left = (ids: string[]) => ids.filter((id) => !gone.has(id));
-  const only = langs.length === 1 ? left(step.only?.[langs[0]!] ?? []) : [];
-  if (only.length) return only;
-  const inLang = step.main.filter((id) => langs.includes(VIDEO_LANG[id]!));
-  return left(inLang.length ? inLang : step.main);
+  const only = langs.flatMap((lang) => (step.only?.[lang] ? [step.only[lang]] : [])), inLang = step.main.filter((id) => langs.includes(VIDEO_LANG[id]!));
+  const main = inLang.length ? inLang : step.main, series = langs.length === 1 ? [...only, main, step.main] : [main, ...only];
+  return series.map((ids) => ids.filter((id) => !gone.has(id))).find((ids) => ids.length) ?? [];
 }
 
 /** Main lessons still to do in the current step. */

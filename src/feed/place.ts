@@ -15,6 +15,8 @@ export function isUnwanted(v: Video): boolean {
   return has(v, SKIP) || (isReady(id) && PROMISES[id].test(v.title)) || (id === 'content' && OTHER_APP.test(v.title)) || (oldest !== undefined && v.published < oldest);
 }
 
+const wordCount = (text: string) => text.split(' ').length;
+
 /** The step this video belongs to, or -1: then it stays out of the feed. */
 export function placeVideo(v: Video): number {
   const byHand = LESSONS.get(v.id);
@@ -22,7 +24,10 @@ export function placeVideo(v: Video): number {
   const { id, steps, near } = subject(v.subject);
   const searched = isReady(id) ? -1 : steps.findIndex((x) => x.more.includes(v.id));
   if (searched >= 0) return searched;
-  return isUnwanted(v) || (near && !near.test(v.title)) ? -1 : steps.findIndex((x) => x.has.test(v.title) && !x.not?.test(v.title));
+  if (isUnwanted(v) || (near && !near.test(v.title))) return -1;
+  const fits = steps.flatMap((x, k) => (x.has.test(v.title) && !x.not?.test(v.title) ? [k] : []));
+  if (near) fits.sort((a, b) => wordCount(steps[b]!.name) - wordCount(steps[a]!.name) || a - b); // "Layer masks" is more exact than "Layers"
+  return fits[0] ?? -1;
 }
 
 /** Videos of strangers stay out of the steps, unless they were searched for this one. */

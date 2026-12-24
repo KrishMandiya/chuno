@@ -56,6 +56,10 @@ test('a video of a teacher with more subjects goes to the subject where it is a 
   expect(home('Google ADK callbacks', all)).toBe('ai');
   expect(home('A walk in the park', all)).toBe('ai'); // fits nothing: the main subject of the teacher
 });
+test('a lesson of a subject that is not followed does not enter another one', () => {
+  expect(home('Backpropagation explained', ['ai'])).toBe('aiml');
+  expect(home('Python functions', ['ai', 'content'])).toBe('programming');
+});
 test('a followed subject goes first when a video fits more than one', () => {
   expect(home('What is RAG?', ['ai', 'aiml'])).toBe('ai');
   expect(home('What is RAG?', ['aiml'])).toBe('aiml');

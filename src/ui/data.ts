@@ -21,6 +21,9 @@ export interface Data {
   removed: Set<string>;
   /** Channels the person trusts or hides. */
   channels: ChannelChoice[];
+  /** Lessons YouTube no longer has. */
+  lost: Set<string>;
+  /** Those, and chosen lessons of hidden teachers: other main lessons take their place. */
   gone: Set<string>;
   places: Map<string, Place>;
   saved: Saved[];
@@ -68,7 +71,11 @@ export function progress(d: Data, id: SubjectId): { done: number; all: number } 
 /** What `progress` counts. */
 export const unit = (id: SubjectId) => (isReady(id) ? 'main lessons' : 'videos');
 
-const hideOff = (d: Data): Data => ({ ...d, removed: offFeed(d.refused, d.channels, [d.videos.values(), ...[...d.topicVideos.values()].map((t) => t.videos)]) });
+function hideOff(d: Data): Data {
+  const hidden = new Set(d.channels.filter((c) => c.choice === 'hidden').map((c) => c.id));
+  const theirs = hidden.size ? [...d.videos.values()].filter((v) => v.picked && hidden.has(v.channelId)).map((v) => v.id) : [];
+  return { ...d, gone: theirs.length ? new Set([...d.lost, ...theirs]) : d.lost, removed: offFeed(d.refused, d.channels, [d.videos.values(), ...[...d.topicVideos.values()].map((t) => t.videos)]) };
+}
 
 /** Every video in its subject. */
 const inSubjects = (d: Pick<Data, 'channels' | 'settings' | 'mine'>, videos: Iterable<Video>): Map<string, Video> => new Map(withChannels([...videos], d.channels, d.settings?.subjects ?? ['ai'], d.mine).map((v) => [v.id, v]));
@@ -87,9 +94,9 @@ const printOf = (o: Own): string => JSON.stringify([o.settings, inRow(o.paths, (
 
 /** Reads everything that is saved on this device. */
 async function loadAll(store: Store, places: Places): Promise<Data> {
-  const [own, videos, gone, topicVideos, playlists] = await Promise.all([loadOwn(store, places), store.videos(), store.gone(), store.topicVideos(), store.playlists()]);
+  const [own, videos, lost, topicVideos, playlists] = await Promise.all([loadOwn(store, places), store.videos(), store.gone(), store.topicVideos(), store.playlists()]);
   setOwnSubjects(own.mine.map(toSubject));
-  return hideOff({ ...own, removed: own.refused, videos: inSubjects(own, videos), gone, version: 0, playlists: new Map(playlists.map((p) => [p.id, p])), topicVideos: new Map(topicVideos.map((t) => [t.id, t])), exploreVersion: 0 });
+  return hideOff({ ...own, removed: own.refused, videos: inSubjects(own, videos), lost, gone: lost, version: 0, playlists: new Map(playlists.map((p) => [p.id, p])), topicVideos: new Map(topicVideos.map((t) => [t.id, t])), exploreVersion: 0 });
 }
 
 /** Everything the screens show, and everything a person can do. Null while loading. */
@@ -101,7 +108,7 @@ export function useAppData(store: Store, places: Places, now: () => number) {
   const change = useCallback((patch: Partial<Data>, rebuild = false) => {
     const d = latest.current!;
     const next = { ...d, ...patch, version: d.version + (rebuild ? 1 : 0) };
-    latest.current = patch.refused || patch.channels || patch.videos || patch.topicVideos ? hideOff(next) : next;
+    latest.current = patch.refused || patch.channels || patch.videos || patch.topicVideos || patch.lost ? hideOff(next) : next;
     setData(latest.current);
   }, []);
 
@@ -370,11 +377,11 @@ export function useAppData(store: Store, places: Places, now: () => number) {
       async refresh() { if (printOf(await loadOwn(store, places)) !== printOf(d())) await readAgain(); },
       /** After an update. The feed is only built again when that does not disturb reading. */
       async reload(mayRebuild: () => boolean) {
-        const [videos, gone, playlists] = await Promise.all([store.videos(), store.gone(), store.playlists()]);
+        const [videos, lost, playlists] = await Promise.all([store.videos(), store.gone(), store.playlists()]);
         const have = new Set(videos.map((v) => v.id));
         videos.push(...[...lately.values()].filter((v) => !have.has(v.id)));
         const first = d().videos.size === 0 && videos.length > 0;
-        change({ videos: inSubjects(d(), videos), gone, playlists: new Map(playlists.map((p) => [p.id, p])) }, first || mayRebuild());
+        change({ videos: inSubjects(d(), videos), lost, playlists: new Map(playlists.map((p) => [p.id, p])) }, first || mayRebuild());
       },
     };
   }, [store, places, change, now]);

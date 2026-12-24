@@ -31,12 +31,16 @@ export function teachersOf(followed: SubjectId[], choices: ChannelChoice[], own:
   return new Map([...all].filter(([id, t]) => !hidden.has(id) && t.subjects.some(isFollowed)));
 }
 
-/** The first followed subject of the teacher in which the title is a lesson. Without one, the main subject of the teacher. */
+/**
+ * The first followed subject of the teacher in which the title is a lesson. A lesson of a subject that is not followed
+ * goes there, so it stays out of the others. What fits nothing goes to the main subject of the teacher.
+ */
 function homeOf(v: Video, subjects: SubjectId[], followed: SubjectId[]): SubjectId {
   const main = subjects.find(isReady), mine = subjects.filter((s) => followed.includes(s));
   if (subjects.length === 1) return subjects[0]!;
   const fits = (s: SubjectId) => placeVideo({ ...v, subject: s }) >= 0;
   return mine.find((s) => (isReady(s) ? fits(s) : subject(s).near!.test(v.title)))
+    ?? subjects.find((s) => isReady(s) && !followed.includes(s) && fits(s))
     ?? mine.find((s) => isReady(s) && isTopic(s, v.title))
     ?? main ?? mine[0]!;
 }

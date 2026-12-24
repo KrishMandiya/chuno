@@ -115,9 +115,9 @@ export function App({ store, makeClient, mountPlayer, quick, now }: AppProps) {
     document.documentElement.classList.toggle('covered', over !== null);
   }, [over]);
 
-  // Other channels, subjects or settings make the feed again. It then starts at its top, also behind an open video.
-  const channelChoices = app?.data.channels, chosenSettings = app?.data.settings, mine = app?.data.mine;
-  useLayoutEffect(() => { window.scrollTo(0, 0); }, [channelChoices, chosenSettings, mine]);
+  // Other channels, subjects or languages make the feed again. It then starts at its top, also behind an open video.
+  const channelChoices = app?.data.channels, s = app?.data.settings, mine = app?.data.mine;
+  useLayoutEffect(() => { window.scrollTo(0, 0); }, [channelChoices, mine, JSON.stringify([s?.subjects, s?.langs, s?.focus])]);
 
   /* Toast */
   useEffect(() => {
@@ -126,6 +126,12 @@ export function App({ store, makeClient, mountPlayer, quick, now }: AppProps) {
     return () => clearTimeout(t);
   }, [toast]);
   const say = (text: string, undo = true) => setToast({ text, undo });
+
+  // What is open can disappear: YouTube deleted the video, or it was deleted in another window.
+  const { videos: known, courses: ownCourses, mine: ownOnes } = app?.data ?? {};
+  const isLost = known !== undefined && over !== null && ('watch' in over ? !known.has(over.watch) : 'course' in over ? ![...COURSES, ...ownCourses!].some((c) => c.id === over.course)
+    : 'subjects' in over && over.form !== undefined && over.form !== 'new' && !ownOnes!.some((x) => x.id === over.form));
+  useEffect(() => { if (isLost) back(() => say(over && 'watch' in over ? 'This video is no longer available.' : 'This was deleted.', false)); }, [isLost]);
 
   /* Getting new videos */
   const running = useRef(false);
@@ -168,10 +174,12 @@ export function App({ store, makeClient, mountPlayer, quick, now }: AppProps) {
     const onOnline = () => { setOnline(true); void update(); };
     const onOffline = () => setOnline(false);
     const onShow = () => { if (document.visibilityState === 'visible') void appNow.current?.refresh().then(update); };
+    const onFocus = () => void appNow.current?.refresh(); // two windows side by side
     addEventListener('online', onOnline);
     addEventListener('offline', onOffline);
     document.addEventListener('visibilitychange', onShow);
-    return () => { removeEventListener('online', onOnline); removeEventListener('offline', onOffline); document.removeEventListener('visibilitychange', onShow); };
+    addEventListener('focus', onFocus);
+    return () => { removeEventListener('focus', onFocus); removeEventListener('online', onOnline); removeEventListener('offline', onOffline); document.removeEventListener('visibilitychange', onShow); };
   }, [update]);
 
   /* Keeping what a person did */

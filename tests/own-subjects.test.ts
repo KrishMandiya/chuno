@@ -33,6 +33,11 @@ test('with step names, a video goes to the first step that its title is about', 
   expect(subject('my-2').steps.map((s) => s.name)).toEqual(['Knife skills', 'Rice and dal', 'Bread']);
   expect(['How to improve your knife skills', 'Perfect rice and dal at home', 'Soft bread without an oven', 'My kitchen tour'].map((t) => placeVideo(dish(t)))).toEqual([0, 1, 2, -1]);
 });
+test('when two steps fit, the more exact one wins', () => {
+  const steps = toSubject({ ...photoshop, steps: ['Layers', 'Text', 'Layer masks', 'Text effects'] });
+  setOwnSubjects([steps]);
+  expect(['Layers in Photoshop', 'Layer masks explained', 'Text effects', 'Adding text'].map((t) => placeVideo(of(t)))).toEqual([0, 2, 3, 1]);
+});
 test('step names are tidied: no empty lines, no doubles, at most 8', () => {
   expect(cleanSteps('Layers \n\n  Masks\nlayers\nText   effects')).toEqual(['Layers', 'Masks', 'Text effects']);
   expect(cleanSteps(Array.from({ length: 12 }, (_, i) => `Step ${i}`).join('\n'))).toHaveLength(8);

@@ -1,8 +1,11 @@
 import { act, fireEvent, render } from '@testing-library/preact';
 import { expect, test, vi } from 'vitest';
+import { CHANNELS } from '../src/catalog/channels';
+import { COURSES } from '../src/catalog/playlists';
 import { subject } from '../src/catalog/subjects';
 import { Safe } from '../src/ui/safe';
-import { button, NOW, screen, start, waitFor, within } from './app-helpers';
+import { button, NOW, screen, settings, start, waitFor, within } from './app-helpers';
+import { catalogVideos } from './helpers';
 
 const first = subject('ai').steps[0]!.main[0]!, second = subject('ai').steps[0]!.main[1]!;
 const inFeed = (id: string) => document.querySelector(`main [data-card="${id}"]`) !== null;
@@ -59,4 +62,38 @@ test('Undo after Done brings back the place where the video stopped', async () =
   fireEvent.click(await screen.findByRole('button', { name: 'Undo' }));
   await waitFor(async () => expect(await store.places()).toMatchObject([{ id: first, at: 300 }]));
   expect(screen.getByRole('button', { name: /Continue watching/ })).toBeTruthy();
+});
+test('two windows side by side: this one reads the changes when it is used again', async () => {
+  const { store } = await start();
+  await store.savePath({ subject: 'ai', stepId: 'understand', done: [first], easy: false });
+  await act(async () => { window.dispatchEvent(new Event('focus')); });
+  await waitFor(() => expect(inFeed(first)).toBe(false));
+});
+test('a video that disappears while it is open closes with a word, and the app can be used', async () => {
+  const { store } = await start();
+  fireEvent.click(document.querySelector<HTMLElement>(`main [data-open="${first}"]`)!);
+  await screen.findByRole('region', { name: 'Watch' });
+  await store.deleteVideos([first]);
+  await store.save('elsewhere01', NOW); // any change, so that everything is read again
+  await comeBack();
+  expect(await screen.findByText('This video is no longer available.')).toBeTruthy();
+  await waitFor(() => expect(document.querySelector('.base')!.hasAttribute('inert')).toBe(false));
+  expect(history.state).toBeNull();
+});
+test('hiding the teacher of the main lessons leaves main lessons by another one', async () => {
+  const harry = CHANNELS.find((c) => c.name === 'CodeWithHarry')!, step = subject('programming').steps[0]!;
+  const videos = catalogVideos(NOW).map((v) => (step.main.includes(v.id) ? { ...v, channelId: harry.id } : v));
+  await start({ videos, settings: { ...settings, subjects: ['programming'] }, prepare: async (s) => { await s.saveChoice({ id: harry.id, choice: 'hidden', subjects: ['programming'], lang: 'hinglish', at: 1 }); } });
+  expect(screen.getByText(/^0 of 4 main lessons done/)).toBeTruthy();
+  expect(inFeed(step.only!.english![0]!)).toBe(true);
+});
+test('hiding a suggested course does not move the page', async () => {
+  const course = COURSES.find((c) => c.name === 'Claude Code from zero')!, lesson = catalogVideos(NOW)[0]!;
+  await start({ prepare: async (s) => { await s.savePlaylist({ id: course.id, ids: [lesson.id], fetchedAt: NOW }); } });
+  fireEvent.click(button('Courses', screen.getByRole('group', { name: 'Feed' })));
+  fireEvent.click(await screen.findByRole('button', { name: /Claude Code from zero/ }));
+  const scroll = vi.spyOn(window, 'scrollTo');
+  fireEvent.click(await screen.findByRole('button', { name: 'Hide this course' }));
+  await screen.findByText('Claude Code from zero is hidden.');
+  expect(scroll).not.toHaveBeenCalled();
 });
