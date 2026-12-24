@@ -111,8 +111,8 @@ Details: [Phase 6 plan](2026-12-25-phase-6-courses-and-shorts.md).
   a list of unfinished videos in Saved.
 - **You do:** follow a course for a few lessons and tell me which courses to add or remove.
 - **Finished when:** a course continues at the right lesson on the phone, and Shorts play well there.
-- **Result, 25 December 2026:** checked with real playlists and Shorts on the laptop. Reading all the
-  courses used 75 units. Still to do: the user's phone.
+- **Result, 25 December 2026:** checked with real playlists and Shorts on the laptop. Still to do:
+  the user's phone.
 
 ## Phase 7: Your channels
 Finding new videos is now part of Explore (phase 5b).
