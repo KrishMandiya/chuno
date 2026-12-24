@@ -31,7 +31,7 @@ Based on the [plan](../specs/2026-12-24-focus-feed-design.md) and the
 | 3 | Quick tests | Answers to the three risks | Small | Done, except Shorts on the phone |
 | 4 | Basic app | AI and Content creation feed on your phone | Large | Done |
 | 5 | Search | Search our channels and all of YouTube | Medium | Done |
-| 5b | Explore | A mixed feed from your own topics and our channels | Medium | Online, phone check left |
+| 5b | Explore | A mixed feed from your own topics and our channels | Medium | Done |
 | 6 | Learning tools | Continue learning, courses, Shorts | Medium | |
 | 7 | Your channels | Trust and Hide channels | Medium | |
 | 8 | More subjects | AI/ML, Programming, Business, and adding your own | Medium | |

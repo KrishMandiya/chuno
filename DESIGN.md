@@ -41,8 +41,9 @@ Main colour is for: the current tab, main buttons, progress, and New find.
 - Every button is at least 44px high.
 
 ## Layout
-- **Home:** All, then subject names, and Settings; continue card; a row with language
-  and filter chips that stays while scrolling; then one large video followed by two small ones.
+- **Home:** All, then subject names, and Settings; My steps or Explore; then the videos. In All, the
+  subjects share **one row of small step cards that swipes sideways**, so more subjects never push
+  the videos down. With three or more, the next card is partly visible.
 - **Subjects:** follow up to 5, focus up to 2, add your own.
 - **Bottom menu:** Home, Shorts, Search, Saved. Settings opens from Home.
 - **Shorts:** full screen, next only on tap, longer lesson offered after 10.

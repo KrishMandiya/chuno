@@ -17,13 +17,14 @@ function Bars({ done, all }: { done: number; all: number }) {
   return <span class="bars">{Array.from({ length: all }, (_, i) => <i key={i} class={i < done ? 'full' : ''} />)}</span>;
 }
 
-/** One line for a subject in All. */
-function SubjectRow({ data, id, onOpen }: { data: Data; id: SubjectId; onOpen: () => void }) {
+/** A small card for a subject in All. The cards share one row, so more subjects take no more height. */
+function SubjectCard({ data, id, onOpen }: { data: Data; id: SubjectId; onOpen: () => void }) {
   const s = subject(id), path = pathOf(data, id), step = currentStep(path);
+  const name = step?.name ?? 'All steps finished', at = `${stepIndex(path) + 1} of ${s.steps.length}`;
   return (
-    <button class="panel" onClick={onOpen}>
-      <span class="quiet">{step ? `${s.name}, step ${stepIndex(path) + 1} of ${s.steps.length}` : s.name}</span>
-      <b>{step?.name ?? 'All steps finished'}</b>
+    <button class="step-card" aria-label={step ? `${s.name}, step ${at}: ${name}` : `${s.name}: ${name}`} onClick={onOpen}>
+      <span class="head"><span data-subject>{s.name}</span>{step && <span>{at}</span>}</span>
+      <b>{name}</b>
       {step && <Bars {...progress(data, id)} />}
     </button>
   );
@@ -114,7 +115,7 @@ export function Home({ app, tab, onTab, feed, onFeed, day, today, explore, onRem
       </div>
       <div class="where">
         {feed === 'explore' ? null : tab === 'all'
-          ? followed.map((id) => <SubjectRow key={id} data={data} id={id} onOpen={() => onTab(id)} />)
+          ? <div class="steps-row" data-steps>{followed.map((id) => <SubjectCard key={id} data={data} id={id} onOpen={() => onTab(id)} />)}</div>
           : <StepPanel app={app} id={tab} onSteps={() => onSteps(tab)} onToast={onToast} />}
         {resume?.v && <Row video={resume.v} place={resume.p} tag="Continue watching" detail={`${minutes(resume.v.seconds - resume.p.at)} left`} onOpen={() => onOpen(resume.v!)} />}
       </div>

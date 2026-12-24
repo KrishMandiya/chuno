@@ -32,11 +32,10 @@ code { background: var(--soft); padding: 4px 8px; border-radius: 8px; user-selec
 .round { width: 48px; height: 48px; display: grid; place-items: center; border-radius: 50%; }
 .line { margin: 6px 16px 10px; padding: 12px 16px; background: var(--soft); border-radius: 18px; font-size: 15px; }
 .line .link + .link { margin-left: 18px; }
-.where { padding: 4px 16px 22px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
-.where > .row { margin-top: 12px; }
+.where { padding: 0 16px 20px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
+.where > .row { margin-top: 8px; }
 .panel { display: block; width: 100%; background: var(--soft); border-radius: 22px; padding: 15px 18px 17px; }
-.panel > .quiet, .panel > b { display: block; }
-.panel > b { font-size: 20px; line-height: 1.2; font-weight: 800; }
+.panel > .quiet { display: block; }
 .panel.large { border-radius: 28px; padding: 20px; }
 .panel h2 { font-size: 27px; line-height: 1.15; letter-spacing: -.01em; margin: 2px 0 6px; }
 .bars { display: flex; gap: 4px; margin-top: 12px; }
@@ -76,6 +75,17 @@ footer { padding: 34px 20px 130px; text-align: center; display: grid; gap: 14px;
 .page h1 { padding: 22px 20px 16px; }
 .page > .quiet { padding: 0 20px; }
 .page > .note { padding-top: 26px; }
+
+/* One row that swipes sideways. Two cards fill it; with more, the next one is partly visible. */
+.steps-row { display: flex; gap: 8px; margin: 0 -16px; padding: 3px 16px; overflow-x: auto; scroll-snap-type: x proximity; scroll-padding: 16px; scrollbar-width: none; }
+.step-card { flex: 1 0 156px; min-width: 0; display: flex; flex-direction: column; background: var(--soft); border-radius: 18px; padding: 11px 14px 13px; scroll-snap-align: start; }
+.step-card:nth-child(n + 3), .step-card:has(~ .step-card:nth-child(n + 3)) { flex: 0 0 156px; }
+.step-card .head { display: flex; justify-content: space-between; gap: 8px; color: var(--quiet); font-size: 14px; }
+.step-card .head span { white-space: nowrap; }
+.step-card .head span:first-child { overflow: hidden; text-overflow: ellipsis; }
+.step-card b { font-size: 16px; line-height: 1.2; font-weight: 800; margin: 1px 0 auto; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+.step-card .bars { margin-top: 9px; }
+.step-card .bars i { height: 5px; }
 
 /* Explore */
 .feeds { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; margin: 4px 16px 14px; padding: 4px; background: var(--soft); border-radius: 18px; }
