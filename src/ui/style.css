@@ -279,7 +279,7 @@ form { display: grid; gap: 14px; justify-items: start; }
 .sheet { border: 0; padding: 24px 20px calc(26px + env(safe-area-inset-bottom)); background: var(--bg); color: var(--ink); width: min(480px, 100vw); max-width: none; max-height: 88vh; margin: auto auto 0; border-radius: 28px 28px 0 0; }
 .sheet::backdrop { background: #0008; }
 .sheet h2 { font-size: 25px; line-height: 1.2; margin-bottom: 6px; }
-.step { display: grid; grid-template-columns: 42px minmax(0, 1fr); gap: 12px; align-items: center; width: 100%; min-height: 64px; }
+.step { display: grid; grid-template-columns: 42px minmax(0, 1fr); gap: 12px; align-items: center; width: 100%; min-height: 64px; padding: 6px 0; }
 .step .number { width: 40px; height: 40px; border-radius: 13px; background: var(--soft); display: grid; place-items: center; font-weight: 700; }
 .step.past .number { background: var(--main); color: var(--on-main); }
 .step.now .number { box-shadow: 0 0 0 2.5px var(--main); }

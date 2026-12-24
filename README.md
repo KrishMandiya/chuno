@@ -6,8 +6,8 @@
 
 A video feed you control. You choose the subjects, and the feed follows your own learning steps instead of what you click.
 
-- **Step by step:** each subject has 6 steps with main lessons. Finish them, and the next step opens and the feed changes.
-- **Your subjects:** AI, Content creation, Programming, AI/ML and Business are ready, with Hinglish and English lessons. Follow up to 5, with up to 2 in focus.
+- **Step by step:** each subject has 6 or 7 steps with main lessons. Finish them, and the next step opens and the feed changes.
+- **Your subjects:** AI, Content creation, Programming, AI/ML, Business and Communication (English and soft skills) are ready, with Hinglish and English lessons. Follow up to 5, with up to 2 in focus.
 - **Add any other subject:** type what you want to learn, tick the teachers you like, and the feed is ready.
 - **Your place is kept:** every video continues where you stopped.
 - **My courses:** make your own course from any YouTube videos or playlists, in your own order.
@@ -47,7 +47,7 @@ Open <http://localhost:5173/chuno/>. Your key must allow the website `http://loc
 
 ## Make it yours
 
-- Subjects, steps and lessons: `src/catalog/subjects.ts`, and one file each for Programming, AI/ML and Business
+- Subjects, steps and lessons: `src/catalog/subjects.ts`, and one file each for Programming, AI/ML, Business and Communication
 - Courses and older playlists: `src/catalog/playlists.ts`
 - Channels: `src/catalog/channels.ts`
 - Words that let videos in or keep them out: `src/catalog/words.ts`

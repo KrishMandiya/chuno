@@ -24,6 +24,7 @@ YouTube has no "Hinglish" label; it calls these videos Hindi. So:
 | **AI/ML engineering** | Alongside | Foundations, Building AI apps, Maths |
 | **Programming** | Alongside | Python, Libraries, DSA, Projects |
 | **Business** | Alongside | Selling, Being a founder, Growth |
+| **Communication** | Alongside | Spoken English, voice, conversations, public speaking, dealing with people |
 
 Every subject also gets For you, One-shot, Step by step and Shorts.
 
@@ -68,7 +69,7 @@ Think Media is mostly camera reviews. The filter now removes those; if too littl
 left, drop the channel. Film Booth's last video is from April 2024 and Lessons from the
 Screenplay's from November 2022, so they only add older videos.
 
-### AI/ML, Programming and Business: proposed on 25 December 2026
+### AI/ML, Programming, Business, Communication and two for Content: proposed on 25 December 2026
 Every channel was looked up with your key, and its real videos were read by title. **They wait for your approval.**
 A teacher can teach more than one subject; each video goes where its title fits.
 
@@ -96,10 +97,22 @@ The last column counts the videos that fit a step now, chosen lessons included.
 | | Y Combinator | English | Ideas, customers, funding | 40 |
 | | Sandeep Maheshwari | Hinglish | A course of 40 short lessons | 4 and the course |
 | | Think School | English | Long talks on selling; its newest videos are mostly news and politics, which stay out | 3 |
+| Communication | English Connection (Kanchan Keshari) | Hinglish | The main lessons: spoken English and grammar, and many Shorts about common mistakes | 191 |
+| | Speak English With Vanessa | English | Speaking along, real conversations, vocabulary | 199 |
+| | Alexander Lyon (Communication Coach) | English | Short lessons by a communication teacher: listening, speeches, saying no | 109 |
+| | POC English | English | Thinking in English, pronunciation, practice alone | 91 |
+| | Public Speaking Academy | Hinglish | Stage fear, voice, body language, stories | 79 |
+| | Vinh Giang | English | Voice, clear speaking, conversations | 45 |
+| | Sandeep Maheshwari | Hinglish | Confidence, communication; only his course and chosen lessons | 10 |
+| Content | Kallaway | English | Hooks, scripts and stories for social media | 36 |
+| | Aprilynne Alter | English | Ideas, titles, thumbnails, intros | 18 |
 
 **Left out, although they were on the first list:** Alex Hormozi (now almost only Shorts and get-rich titles), Raj Shamani
 (very long talks about everything) and HubSpot Marketing (not chosen by you). A few single lessons by Alex Hormozi,
 HubSpot and others were chosen by hand. You can still trust any of these channels in the app.
+For English and soft skills: Dear Sir (now almost only school exams), Charisma on Command (often about film stars and dating) and
+Jefferson Fisher (long talks, often about family and couples). Single lessons by Him-eesh Madaan, NSB Pictures, Saurabh Bhatt, LifeManShip and
+TEDx Talks were chosen by hand.
 
 ## Phase 3 check, 24 December 2026
 
@@ -128,6 +141,7 @@ this check failed.** You said the videos felt random and should follow your prog
 | 4 | First agent, without code | Hooks |
 | 5 | Claude Code | Scripts |
 | 6 | Agents with code (needs basic Python) | Storytelling |
+| 7 | AI engineering: test, watch and protect AI apps | Get seen and grow: ideas, titles, thumbnails, numbers |
 
 Main lessons were chosen from titles, descriptions and chapter lists, not by watching them. Your
 feedback decides which stay. All channels stay in, including IBM Technology, StudioBinder and

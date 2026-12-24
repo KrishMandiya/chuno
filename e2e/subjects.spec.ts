@@ -103,3 +103,34 @@ test('the new screens in dark', async ({ page }) => {
   await page.getByRole('checkbox', { name: /^Asha Designs/ }).check();
   await look(page, 'own-2-teachers-dark');
 });
+
+for (const [width, colorScheme] of [[320, 'light'], [412, 'dark']] as const) {
+  test(`Communication from setup to the first lesson, and seven steps on a ${width} wide phone`, async ({ page }) => {
+    await page.emulateMedia({ colorScheme });
+    await page.setViewportSize({ width, height: 780 });
+    await page.goto('');
+    await page.getByRole('checkbox', { name: /I agree/ }).check();
+    await page.getByRole('button', { name: 'Continue' }).tap();
+    await page.getByLabel('Your YouTube key').fill('a-pretend-key');
+    await page.getByRole('button', { name: 'Check my key' }).tap();
+    for (const s of [/^Programming/, /^Business/, /^Communication/]) await page.getByRole('checkbox', { name: s }).check();
+    await expect(page.getByRole('checkbox', { name: /^AI\/ML/ })).toBeDisabled();
+    await look(page, `setup-five-${width}`);
+    expect(await wide(page)).toBe(0);
+    await page.getByRole('button', { name: 'Continue' }).tap();
+    await page.getByRole('button', { name: 'Start' }).tap();
+    await nav(page).getByRole('button', { name: 'Communication' }).tap();
+    await expect(page.getByRole('heading', { name: 'Start speaking English' })).toBeVisible();
+    await expect(card(page, main('communication', 0)[0]!)).toBeVisible();
+    await look(page, `communication-home-${width}`);
+    expect(await wide(page)).toBe(0);
+    for (const [name, last] of [['Content', 'Get seen and grow'], ['AI', 'AI engineering']] as const) {
+      await nav(page).getByRole('button', { name, exact: true }).tap();
+      await page.getByRole('button', { name: 'See all steps' }).tap();
+      await expect(page.getByText(last)).toBeVisible();
+      await look(page, `steps-list-${name}-${width}`);
+      expect(await wide(page)).toBe(0);
+      await page.getByRole('button', { name: 'Close' }).tap();
+    }
+  });
+}

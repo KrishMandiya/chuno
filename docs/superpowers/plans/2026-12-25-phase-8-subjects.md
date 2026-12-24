@@ -9,8 +9,16 @@ Agreed on 24 December 2026: follow up to 5 subjects, up to 2 in focus, and an ow
 | Programming | Start with Python, Loops and functions, Lists and dictionaries, Files errors and classes, Projects and tools, Problem solving (DSA) |
 | AI/ML | What machine learning is, Maths you need, Data with Python, Machine learning models, Neural networks, LLMs and AI apps |
 | Business | How a business works, Find and test an idea, Offer and price, Selling, Marketing and brand, Being a founder |
+| Communication | Start speaking English, Fluent correct English, Voice and confidence, Good conversations, Speak to an audience, Deal with people |
 
-- 139 lessons were chosen by hand on 25 December 2026 from titles, descriptions and playlists, not by watching them. All of
+**Added after the user described their goals on 25 December 2026** (master AI, then AI engineering; content for social media;
+businesses; working faster with AI; soft skills, sales and English):
+- **Communication** is new. Selling stays in Business.
+- **AI** has a 7th step, *AI engineering*: test, watch and protect AI apps.
+- **Content** has a 7th step, *Get seen and grow*: ideas, titles, thumbnails and numbers. Hooks, Scripts and Storytelling got more lessons.
+- **Useful AI tools** got lessons about daily work with AI.
+
+- The lessons were chosen by hand on 25 December 2026 from titles, descriptions and playlists, not by watching them. All of
   them exist and can be played in the app.
 - **One series for each language.** A person with both languages follows mostly the Hinglish teacher. A person with
   only English gets an English series of the same topics (`only` in a step).
@@ -18,8 +26,9 @@ Agreed on 24 December 2026: follow up to 5 subjects, up to 2 in focus, and an ow
   only when its title fits a step, also in Explore and Shorts.
 - **In the teacher's order.** Lessons of a course, and numbered parts of a series, come into My steps with the first one
   first. Explore leaves out the later ones.
-- **Older lessons too.** The best lessons are often older than the newest 200 videos, so 14 older playlists of
+- **Older lessons too.** The best lessons are often older than the newest 200 videos, so 18 older playlists of
   these teachers are read as well.
+- **Communication** leaves out English for exams and children, and tricks to control people.
 - **Business is stricter:** titles about getting rich, crores, millionaires, secrets and tricks stay out. Channels that
   mostly make such videos were left out, although some of them were on the first list.
 
@@ -32,6 +41,7 @@ Some channels are only read through their courses (`lists`), because their newes
 Python lessons moved from AI to Programming. A video that was finished in one subject counts in all of them.
 
 ## Up to 5 subjects, up to 2 in focus
+There are 6 ready-made subjects now, so one of them waits. Setup does not let anybody tick a sixth.
 - In All, about 6 of every 10 places go to the subjects in focus and 4 to the others.
 - AI and Content are in focus until the user changes it.
 - Only channels, lessons and courses of followed subjects are read from YouTube.
