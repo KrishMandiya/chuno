@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'preact/hooks';
+import { COURSES } from './catalog/playlists';
 import { isDue, updateTopics } from './explore/topics';
 import { createPlaces } from './player/place';
 import type { MountPlayer } from './player/player';
@@ -8,12 +9,14 @@ import { runUpdate } from './sync/update';
 import type { SubjectId, Topic, Video } from './types';
 import { AddTopic, type Offer } from './ui/add-topic';
 import { useAppData, progress, type Opened } from './ui/data';
+import { CourseScreen, courseState } from './ui/courses';
 import type { ExploreState } from './ui/explore';
 import { Home, type FeedName, type Tab } from './ui/home';
 import { Line, Message, PROBLEMS, siteAddress } from './ui/message';
 import { Icon } from './ui/parts';
 import { SavedList } from './ui/saved';
 import { SearchPage } from './ui/search';
+import { Shorts } from './ui/shorts';
 import { SettingsScreen } from './ui/settings';
 import { Setup } from './ui/setup';
 import { OpenedSheet, StepsSheet } from './ui/sheets';
@@ -30,14 +33,16 @@ export interface AppProps {
   now: () => number;
 }
 /** What is open on top of Home. Kept in the browser history, so the phone's Back works. */
-type Over = { watch: string } | { settings: true } | null;
-type Page = 'home' | 'search' | 'saved';
-const BACK: Record<Page, string> = { home: 'Back to feed', search: 'Back to search', saved: 'Back to Saved' };
+type Over = { watch: string; course?: string } | { course: string } | { settings: true } | null;
+type Page = 'home' | 'shorts' | 'search' | 'saved';
+const BACK: Record<Page, string> = { home: 'Back to feed', shorts: 'Back to Shorts', search: 'Back to search', saved: 'Back to Saved' };
 type Dialog = { steps: SubjectId } | { opened: Opened } | null;
 
 const readOver = (state: unknown): Over => {
-  const s = state as { watch?: unknown; settings?: unknown } | null;
-  return typeof s?.watch === 'string' ? { watch: s.watch } : s?.settings === true ? { settings: true } : null;
+  const s = state as { watch?: unknown; course?: unknown; settings?: unknown } | null;
+  const course = typeof s?.course === 'string' ? { course: s.course } : {};
+  if (typeof s?.watch === 'string') return { watch: s.watch, ...course };
+  return 'course' in course ? (course as { course: string }) : s?.settings === true ? { settings: true } : null;
 };
 
 export function App({ store, makeClient, mountPlayer, quick, now }: AppProps) {
@@ -74,7 +79,9 @@ export function App({ store, makeClient, mountPlayer, quick, now }: AppProps) {
     return () => removeEventListener('popstate', onPop);
   }, []);
   const open = (next: NonNullable<Over>) => {
-    if (overNow.current) history.replaceState(next, ''); else history.pushState(next, '');
+    // A lesson opens on top of its course, so Back returns to the course.
+    const onCourse = overNow.current && !('watch' in overNow.current) && 'course' in overNow.current && 'watch' in next;
+    if (overNow.current && !onCourse) history.replaceState(next, ''); else history.pushState(next, '');
     setToast(null);
     setOver(next);
   };
@@ -202,6 +209,9 @@ export function App({ store, makeClient, mountPlayer, quick, now }: AppProps) {
   const openFound = (v: Video, from?: Offer) => { setOffer(from ? { ...from, id: v.id } : null); app.keep(v); openVideo(v.id); };
   const addTopic = (t: Topic) => { app.addTopic(t); if (shownTab !== 'all' && !t.subjects.includes(shownTab)) setTab('all'); say(`${t.text} is added.`, false); };
   const goPage = (p: Page) => { setPage(p); window.scrollTo(0, 0); };
+  const course = over && 'course' in over ? COURSES.find((c) => c.id === over.course) : undefined;
+  const openLesson = (id: string) => open({ watch: id, ...(course ? { course: course.id } : {}) });
+  const shortsOn = data.settings.shorts !== false;
   const covered = over !== null;
 
   return (
@@ -210,7 +220,7 @@ export function App({ store, makeClient, mountPlayer, quick, now }: AppProps) {
         <div hidden={page !== 'home'}>
           <Home
             app={app} tab={shownTab} onTab={goTab} feed={feed} onFeed={(f) => { setFeed(f); window.scrollTo(0, 0); }} today={today} explore={explore}
-            onRemoveTopic={(t) => { app.removeTopic(t.id); say(`${t.text} is removed.`); }} onSearch={() => goPage('search')} day={new Date(now()).toDateString()} line={line} message={message}
+            onRemoveTopic={(t) => { app.removeTopic(t.id); say(`${t.text} is removed.`); }} onSearch={() => goPage('search')} onCourse={(id) => open({ course: id })} day={new Date(now()).toDateString()} line={line} message={message}
             onOpen={(v) => openFound(v)} onDone={doneWith} onSteps={(steps) => setDialog({ steps })} onSettings={() => open({ settings: true })}
             onToast={(text) => { say(text); window.scrollTo(0, 0); }}
           />
@@ -221,17 +231,20 @@ export function App({ store, makeClient, mountPlayer, quick, now }: AppProps) {
             searchAll={(text, id) => searchYouTube({ store, client: makeClient(data.settings!.key), now }, text, id, data.settings!.langs)} onOpen={openFound} onAddTopic={addTopic}
           />
         </div>
+        {page === 'shorts' && shortsOn && !watching && <Shorts app={app} today={today} mountPlayer={mountPlayer} onOpen={(v) => openFound(v)} />}
         {page === 'saved' && <SavedList app={app} onOpen={openVideo} />}
         <nav class="dock" aria-label="Menu">
           <button aria-current={page === 'home' ? 'page' : undefined} onClick={() => goPage('home')}><Icon name="home" />Home</button>
+          {shortsOn && <button aria-current={page === 'shorts' ? 'page' : undefined} onClick={() => goPage('shorts')}><Icon name="shorts" />Shorts</button>}
           <button aria-current={page === 'search' ? 'page' : undefined} onClick={() => goPage('search')}><Icon name="search" />Search</button>
           <button aria-current={page === 'saved' ? 'page' : undefined} onClick={() => goPage('saved')}><Icon name="save" />Saved</button>
         </nav>
       </div>
 
+      {course && <CourseScreen app={app} course={course} covered={watching !== undefined} onBack={() => back()} onOpen={(v) => openLesson(v.id)} />}
       {watching && (
         <Watch
-          key={watching.id} app={app} video={watching} mountPlayer={mountPlayer} loadChapters={loadChapters} backText={BACK[page]} offer={offer?.id === watching.id && <AddTopic app={app} offer={offer} now={now} onAdd={addTopic} />} onBack={() => back()} onOpen={openVideo}
+          key={watching.id} app={app} video={watching} mountPlayer={mountPlayer} loadChapters={loadChapters} backText={course ? 'Back to the course' : BACK[page]} course={course && { name: course.name, lessons: courseState(data, course).lessons }} offer={offer?.id === watching.id && <AddTopic app={app} offer={offer} now={now} onAdd={addTopic} />} onBack={() => back()} onOpen={openLesson}
           onDone={() => back(() => done(watching.id))}
           onTooHard={() => back(() => { app.tooHard(watching.id); say('Removed. Showing easier videos.'); window.scrollTo(0, 0); })}
           onNotUseful={() => back(() => { app.notUseful(watching.id); say('Removed from your feed.'); })}

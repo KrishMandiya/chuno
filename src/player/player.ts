@@ -5,6 +5,8 @@ export const NOT_LOADED = 0;
 export interface PlayerOptions {
   id: string;
   start: number;
+  /** Start at once. Only after a tap that asks for it. */
+  play?: boolean;
   onState: (s: PlayerState) => void;
   onError: (code: number) => void;
 }
@@ -28,8 +30,8 @@ function loadApi(): Promise<YTApi> {
 }
 const STATES: Record<number, PlayerState> = { 0: 'ended', 1: 'playing', 2: 'paused' };
 
-/** YouTube's own player. It never starts by itself. */
-export const mountPlayer: MountPlayer = (el, { id, start, onState, onError }) => {
+/** YouTube's own player. It never starts without a tap. */
+export const mountPlayer: MountPlayer = (el, { id, start, play, onState, onError }) => {
   let player: YTPlayer | null = null;
   let closed = false;
   loadApi().then((YT) => {
@@ -38,7 +40,7 @@ export const mountPlayer: MountPlayer = (el, { id, start, onState, onError }) =>
     el.replaceChildren(holder);
     player = new YT.Player(holder, {
       videoId: id, width: '100%', height: '100%',
-      playerVars: { playsinline: 1, rel: 0, start },
+      playerVars: { playsinline: 1, rel: 0, start, ...(play ? { autoplay: 1 } : {}) },
       events: {
         onStateChange: (e: { data: number }) => { if (!closed) onState(STATES[e.data] ?? 'other'); },
         onError: (e: { data: number }) => { if (!closed) onError(e.data); },

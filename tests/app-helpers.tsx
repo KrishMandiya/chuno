@@ -29,6 +29,8 @@ export async function start(o: { settings?: Settings | null; videos?: Video[]; p
   // Everything was checked just now, so no update runs unless the test asks for one.
   const { CHANNELS } = await import('../src/catalog/channels');
   if (o.update === undefined) for (const c of CHANNELS) await store.saveChannelState({ id: c.id, pages: 4, next: null, updatedAt: NOW });
+  const { COURSES } = await import('../src/catalog/playlists');
+  for (const c of COURSES) await store.savePlaylist({ id: c.id, ids: [], fetchedAt: NOW });
   await o.prepare?.(store);
   vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(o.online ?? true);
   const keys: string[] = [];

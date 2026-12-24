@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { currentStep, finish, goTo, mainsFor, newPath, nextStepId } from '../feed/path';
 import type { Places } from '../player/place';
-import type { Saved, Store, TopicVideos } from '../store/db';
+import type { Playlist, Saved, Store, TopicVideos } from '../store/db';
 import type { Chapter, PathState, Place, Settings, SubjectId, Topic, Video } from '../types';
 
 export interface Data {
@@ -15,6 +15,7 @@ export interface Data {
   /** Goes up when the feed must be built again. Otherwise the feed stays still while scrolling. */
   version: number;
   topics: Topic[];
+  playlists: Map<string, Playlist>;
   topicVideos: Map<string, TopicVideos>;
   /** The same as `version`, for Explore. */
   exploreVersion: number;
@@ -47,9 +48,9 @@ export function useAppData(store: Store, places: Places, now: () => number) {
   useEffect(() => {
     let stopped = false;
     void (async () => {
-      const [settings, videos, paths, removed, gone, placeMap, saved, topics, topicVideos] = await Promise.all([store.settings(), store.videos(), store.paths(), store.removed(), store.gone(), places.load(), store.saved(), store.topics(), store.topicVideos()]);
+      const [settings, videos, paths, removed, gone, placeMap, saved, topics, topicVideos, playlists] = await Promise.all([store.settings(), store.videos(), store.paths(), store.removed(), store.gone(), places.load(), store.saved(), store.topics(), store.topicVideos(), store.playlists()]);
       if (stopped) return;
-      latest.current = { settings, videos: new Map(videos.map((v) => [v.id, v])), paths, removed, gone, places: placeMap, saved, version: 0, topics, topicVideos: new Map(topicVideos.map((t) => [t.id, t])), exploreVersion: 0 };
+      latest.current = { settings, videos: new Map(videos.map((v) => [v.id, v])), paths, removed, gone, places: placeMap, saved, version: 0, playlists: new Map(playlists.map((p) => [p.id, p])), topics, topicVideos: new Map(topicVideos.map((t) => [t.id, t])), exploreVersion: 0 };
       setData(latest.current);
     })();
     return () => { stopped = true; };
@@ -78,6 +79,13 @@ export function useAppData(store: Store, places: Places, now: () => number) {
         withoutPlace(id);
         savePath(r.path, r.opened);
         return r.opened ? { subject: v.subject, from: currentStep(path)!.name } : null;
+      },
+      /** A Short that was watched or passed. It does not come back, and there is nothing to undo. */
+      seen(id: string) {
+        const v = d().videos.get(id);
+        if (!v) return;
+        const p = pathOf(d(), v.subject);
+        if (!p.done.includes(id)) savePath({ ...p, done: [...p.done, id] }, false);
       },
       notUseful(id: string) { keep(); refuse(id); },
       cannotPlay(id: string) { before.current = null; refuse(id); },
@@ -150,9 +158,9 @@ export function useAppData(store: Store, places: Places, now: () => number) {
       async saveSettings(settings: Settings) { await store.saveSettings(settings); change({ settings }, true); },
       /** After an update. The feed is only built again when that does not disturb reading. */
       async reload(mayRebuild: () => boolean) {
-        const [videos, gone] = await Promise.all([store.videos(), store.gone()]);
+        const [videos, gone, playlists] = await Promise.all([store.videos(), store.gone(), store.playlists()]);
         const first = d().videos.size === 0 && videos.length > 0;
-        change({ videos: new Map(videos.map((v) => [v.id, v])), gone }, first || mayRebuild());
+        change({ videos: new Map(videos.map((v) => [v.id, v])), gone, playlists: new Map(playlists.map((p) => [p.id, p])) }, first || mayRebuild());
       },
     };
   }, [store, places, change, now]);

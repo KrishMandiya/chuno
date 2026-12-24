@@ -6,12 +6,13 @@ import { currentStep, stepIndex } from '../feed/path';
 import type { FeedItem, SubjectId, Topic, Video } from '../types';
 import { pathOf, progress, type AppData, type Data } from './data';
 import { minutes } from './format';
+import { courseForStep, Courses } from './courses';
 import { Explore, type ExploreState } from './explore';
 import { FeedList } from './feed-list';
 import { Icon, Row } from './parts';
 
 export type Tab = 'all' | SubjectId;
-export type FeedName = 'steps' | 'explore';
+export type FeedName = 'steps' | 'explore' | 'courses';
 
 function Bars({ done, all }: { done: number; all: number }) {
   return <span class="bars">{Array.from({ length: all }, (_, i) => <i key={i} class={i < done ? 'full' : ''} />)}</span>;
@@ -31,7 +32,7 @@ function SubjectCard({ data, id, onOpen }: { data: Data; id: SubjectId; onOpen: 
   );
 }
 
-function StepPanel({ app, id, onSteps, onToast }: { app: AppData; id: SubjectId; onSteps: () => void; onToast: (text: string) => void }) {
+function StepPanel({ app, id, onSteps, onCourse, onToast }: { app: AppData; id: SubjectId; onSteps: () => void; onCourse: (id: string) => void; onToast: (text: string) => void }) {
   const s = subject(id), path = pathOf(app.data, id), k = stepIndex(path), step = s.steps[k];
   if (!step) {
     return (
@@ -43,6 +44,7 @@ function StepPanel({ app, id, onSteps, onToast }: { app: AppData; id: SubjectId;
     );
   }
   const { done, all } = progress(app.data, id), next = s.steps[k + 1], finished = done >= all;
+  const course = courseForStep(app.data, id, step.id);
   const skip = () => { app.skip(id); onToast(`Moved on from ${step.name}.`); };
   return (
     <section class="panel large">
@@ -55,6 +57,7 @@ function StepPanel({ app, id, onSteps, onToast }: { app: AppData; id: SubjectId;
         {path.easy && <button class="button wide" onClick={() => { app.showAll(id); onToast('Showing all videos.'); }}>Easier videos are on. Show all videos</button>}
         <button class={finished ? 'button wide' : 'button'} onClick={onSteps}>See all steps</button>
         {!finished && <button class="button" onClick={skip}>I know this step</button>}
+        {course && <button class="button wide" onClick={() => onCourse(course.course.id)}>{`Follow a course: ${course.course.name}`}</button>}
       </div>
     </section>
   );
@@ -71,6 +74,7 @@ interface HomeProps {
   explore: ExploreState;
   onRemoveTopic: (t: Topic) => void;
   onSearch: () => void;
+  onCourse: (id: string) => void;
   /** Shown above the feed, for example "You are offline". */
   line?: ComponentChildren;
   /** Shown in place of the feed when nothing is saved on the phone. */
@@ -82,7 +86,7 @@ interface HomeProps {
   onToast: (text: string) => void;
 }
 
-export function Home({ app, tab, onTab, feed, onFeed, day, today, explore, onRemoveTopic, onSearch, line, message, onOpen, onDone, onSteps, onSettings, onToast }: HomeProps) {
+export function Home({ app, tab, onTab, feed, onFeed, day, today, explore, onRemoveTopic, onSearch, onCourse, line, message, onOpen, onDone, onSteps, onSettings, onToast }: HomeProps) {
   const { data } = app, followed = data.settings!.subjects;
   const shown: SubjectId[] = tab === 'all' ? followed : [tab];
   // The feed stays still while a person scrolls. Videos that arrive later are added at the end,
@@ -113,14 +117,15 @@ export function Home({ app, tab, onTab, feed, onFeed, day, today, explore, onRem
       <div class="feeds" role="group" aria-label="Feed">
         <button aria-pressed={feed === 'steps'} onClick={() => onFeed('steps')}>My steps</button>
         <button aria-pressed={feed === 'explore'} onClick={() => onFeed('explore')}>Explore</button>
+        <button aria-pressed={feed === 'courses'} onClick={() => onFeed('courses')}>Courses</button>
       </div>
       <div class="where">
-        {feed === 'explore' ? null : tab === 'all'
+        {feed !== 'steps' ? null : tab === 'all'
           ? <div class="steps-row" data-steps>{followed.map((id) => <SubjectCard key={id} data={data} id={id} onOpen={() => onTab(id)} />)}</div>
-          : <StepPanel app={app} id={tab} onSteps={() => onSteps(tab)} onToast={onToast} />}
+          : <StepPanel app={app} id={tab} onSteps={() => onSteps(tab)} onCourse={onCourse} onToast={onToast} />}
         {resume?.v && <Row video={resume.v} place={resume.p} tag="Continue watching" detail={`${minutes(resume.v.seconds - resume.p.at)} left`} onOpen={() => onOpen(resume.v!)} />}
       </div>
-      {message ?? (feed === 'explore' ? (
+      {message ?? (feed === 'courses' ? <Courses app={app} shown={shown} onCourse={onCourse} onOpen={onOpen} /> : feed === 'explore' ? (
         <Explore app={app} shown={shown} today={today} state={explore} onOpen={onOpen} onDone={onDone} onRemove={onRemoveTopic} onSearch={onSearch} />
       ) : (
         <>

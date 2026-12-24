@@ -11,7 +11,7 @@ import { Icon, Row } from './parts';
 
 const SAVE_EVERY = 5000;
 /** Deleted, private, or not allowed outside YouTube. */
-const CANNOT_PLAY = [100, 101, 150];
+export const CANNOT_PLAY = [100, 101, 150];
 
 interface WatchProps {
   app: AppData;
@@ -19,6 +19,8 @@ interface WatchProps {
   mountPlayer: MountPlayer;
   loadChapters: (id: string) => Promise<void>;
   backText: string;
+  /** Set when the video was opened from a course. */
+  course?: { name: string; lessons: Video[] };
   /** Offers to add a topic, after a search. */
   offer?: ComponentChildren;
   onBack: () => void;
@@ -28,7 +30,7 @@ interface WatchProps {
   onNotUseful: () => void;
 }
 
-export function Watch({ app, video, mountPlayer, loadChapters, backText, offer, onBack, onOpen, onDone, onTooHard, onNotUseful }: WatchProps) {
+export function Watch({ app, video, mountPlayer, loadChapters, backText, course, offer, onBack, onOpen, onDone, onTooHard, onNotUseful }: WatchProps) {
   const { data } = app;
   const [start] = useState(() => data.places.get(video.id)?.at ?? 0);
   const [large, setLarge] = useState(false);
@@ -97,7 +99,9 @@ export function Watch({ app, video, mountPlayer, loadChapters, backText, offer, 
   const isMain = currentStep(path)?.main.includes(video.id);
   // "Too hard" makes the current step easier, so it only makes sense for its videos.
   const inStep = !video.found && placeVideo(video) === stepIndex(path);
-  const next = remaining(path, data.removed, data.settings!.langs, data.gone).map((id) => data.videos.get(id)).find((v) => v && v.id !== video.id);
+  const lesson = course ? course.lessons.findIndex((v) => v.id === video.id) : -1;
+  const nextLesson = course?.lessons.slice(lesson + 1).find((v) => !pathOf(data, v.subject).done.includes(v.id));
+  const next = course ? nextLesson : remaining(path, data.removed, data.settings!.langs, data.gone).map((id) => data.videos.get(id)).find((v) => v && v.id !== video.id);
   const leave = (then: () => void) => () => { leaving.current = true; then(); };
 
   return (
@@ -111,7 +115,7 @@ export function Watch({ app, video, mountPlayer, loadChapters, backText, offer, 
         {!large && (
           <div class="body">
             {trouble && <p class="trouble" role="alert"><span>{trouble}</span> <a href={`https://www.youtube.com/watch?v=${video.id}`} target="_blank" rel="noopener">Open it on YouTube</a></p>}
-            {isMain && <span class="tag">Main lesson</span>}
+            {course && lesson >= 0 ? <span class="tag">{`Lesson ${lesson + 1} of ${course.lessons.length} in ${course.name}`}</span> : isMain && <span class="tag">Main lesson</span>}
             <h1>{video.title}</h1>
             <p class="quiet">{`${video.channelTitle}, ${minutes(video.seconds)}${start ? `. Continues from ${clock(start)}` : ''}`}</p>
             <div class="buttons">
@@ -124,7 +128,7 @@ export function Watch({ app, video, mountPlayer, loadChapters, backText, offer, 
             <Topics video={video} at={at} load={loadChapters} onJump={(s) => { jumpTo.current(s); screen.current?.scrollTo?.(0, 0); }} />
             {next && (
               <>
-                <h2>Next main lesson</h2>
+                <h2>{course ? 'Next lesson' : 'Next main lesson'}</h2>
                 <Row video={next} place={data.places.get(next.id)} detail={`${next.channelTitle}, ${minutes(next.seconds)}`} onOpen={onOpen} />
               </>
             )}

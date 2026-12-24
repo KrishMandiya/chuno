@@ -96,4 +96,6 @@ export interface Settings {
   privacyAt: number;
   subjects: SubjectId[];
   langs: Lang[];
+  /** The Shorts tab. On unless it was turned off. */
+  shorts?: boolean;
 }

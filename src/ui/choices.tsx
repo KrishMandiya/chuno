@@ -8,6 +8,8 @@ export const LANGS: { id: Lang; name: string; text: string }[] = [
 const ABOUT: Record<SubjectId, string> = { ai: 'Using AI, prompting, tools and agents', content: 'Editing, hooks, scripts and storytelling' };
 export const SUBJECT_CHOICES = SUBJECTS.map((s) => ({ id: s.id, name: s.name, text: ABOUT[s.id] }));
 
+export const SHORTS_CHOICE = [{ id: 'on' as const, name: 'Shorts', text: 'A tab with videos of 3 minutes or less from your subjects' }];
+
 /** A list of tick boxes. With `keepOne`, the last ticked box cannot be turned off. */
 export function Choices<T extends string>({ options, chosen, onChange, keepOne }: { options: { id: T; name: string; text: string }[]; chosen: T[]; onChange: (c: T[]) => void; keepOne?: boolean }) {
   return (
