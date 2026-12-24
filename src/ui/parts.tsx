@@ -7,6 +7,7 @@ const PATHS = {
   tick: <path d="M5 12.5l4.5 4.5L19 7.5" />,
   back: <path d="M15 5l-7 7 7 7" />,
   home: <path d="M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-5v-6h-4v6H5a1 1 0 0 1-1-1z" />,
+  search: <><circle cx="11" cy="11" r="6.5" /><path d="M16 16l4.500 4.500" /></>,
   save: <path d="M6 4h12v16l-6-4.5L6 20z" />,
   settings: <path d="M4 7h9M17 7h3M4 17h3M11 17h9M13 7a2 2 0 1 0 4 0 2 2 0 1 0-4 0M7 17a2 2 0 1 0 4 0 2 2 0 1 0-4 0" />,
 };

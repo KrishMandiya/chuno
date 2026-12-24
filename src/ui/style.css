@@ -67,7 +67,7 @@ code { background: var(--soft); padding: 4px 8px; border-radius: 8px; user-selec
 footer { padding: 34px 20px 130px; text-align: center; display: grid; gap: 14px; }
 .message { padding: 30px 24px 130px; text-align: center; display: grid; gap: 10px; justify-items: center; }
 .message .button { min-width: 180px; }
-.dock { position: fixed; left: 50%; translate: -50% 0; bottom: calc(14px + env(safe-area-inset-bottom)); width: min(300px, calc(100vw - 32px)); height: 66px; border-radius: 26px; background: var(--bg); box-shadow: 0 0 0 1px var(--line), 0 12px 30px -8px #0005; display: grid; grid-template-columns: 1fr 1fr; padding: 6px; z-index: 3; }
+.dock { position: fixed; left: 50%; translate: -50% 0; bottom: calc(14px + env(safe-area-inset-bottom)); width: min(360px, calc(100vw - 32px)); height: 66px; border-radius: 26px; background: var(--bg); box-shadow: 0 0 0 1px var(--line), 0 12px 30px -8px #0005; display: grid; grid-template-columns: repeat(3, 1fr); padding: 6px; z-index: 3; }
 .dock button { display: grid; place-items: center; align-content: center; font-size: 12.5px; font-weight: 600; border-radius: 20px; color: var(--quiet); }
 .dock [aria-current] { background: var(--main); color: var(--on-main); }
 
@@ -76,6 +76,24 @@ footer { padding: 34px 20px 130px; text-align: center; display: grid; gap: 14px;
 .page h1 { padding: 22px 20px 16px; }
 .page > .quiet { padding: 0 20px; }
 .page > .note { padding-top: 26px; }
+
+/* Search */
+.search form { display: grid; grid-template-columns: minmax(0, 1fr) 54px; gap: 8px; padding: 0 16px 16px; }
+.search input { font: inherit; width: 100%; min-height: 54px; padding: 0 18px; border-radius: 18px; border: 2px solid transparent; background: var(--soft); color: var(--ink); }
+.search input::placeholder { color: var(--quiet); opacity: 1; }
+.search form .button { min-height: 54px; border-radius: 18px; }
+.search > h2 { padding: 26px 20px 12px; }
+.search > h2 + .quiet { padding-bottom: 14px; }
+.search > .link { margin: 10px 20px 0; }
+.search > .ideas { padding: 0 20px; }
+.ideas { display: flex; flex-wrap: wrap; gap: 8px; }
+.ideas span { align-self: center; font-weight: 700; margin-right: 4px; }
+.chip { min-height: 44px; padding: 0 17px; border-radius: 15px; background: var(--soft); font-weight: 600; font-size: 15px; }
+.panel .chip { background: var(--bg); }
+.chip[aria-pressed=true], .panel .chip[aria-pressed=true] { background: var(--ink); color: var(--bg); }
+.ask { width: auto; margin: 28px 16px 0; display: grid; gap: 12px; }
+.ask h3 { font-size: 20px; font-weight: 800; }
+.ask .trouble { background: var(--bg); margin: 0; }
 
 /* Screens on top of Home */
 .screen { position: fixed; inset: 0; background: var(--bg); overflow-y: auto; z-index: 5; padding-top: env(safe-area-inset-top); }

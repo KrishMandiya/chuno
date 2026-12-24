@@ -45,6 +45,33 @@ test('jumping to a topic, which stays the place to continue', async ({ page }) =
   await page.goBack();
   await expect(page.getByRole('button', { name: /Continue watching.*20 min left/ })).toBeVisible();
 });
+test('searching our channels, then all of YouTube', async ({ page, youtube }) => {
+  await setUp(page);
+  await expect(card(page, first)).toBeVisible();
+  await page.getByRole('navigation', { name: 'Menu' }).getByRole('button', { name: 'Search' }).tap();
+  const search = page.getByRole('region', { name: 'Search' });
+  await search.getByLabel('Search videos').fill('sound design');
+  await expect(search.getByText(/^Sound design basics/).first()).toBeVisible();
+  expect(youtube.searches).toEqual([]);
+  await search.getByRole('button', { name: 'Search all of YouTube' }).tap();
+  await expect(search.getByText('Found on YouTube 1')).toBeVisible();
+  await expect(search.getByText(/99 searches left today/)).toBeVisible();
+  expect(youtube.searches).toEqual(['sound design content creator']);
+  await search.locator('[data-open="searched001"]').tap();
+  await expect(page.getByRole('heading', { name: 'Found on YouTube 1' })).toBeVisible();
+  await page.waitForFunction(() => (window as unknown as { player?: { id: string } }).player?.id === 'searched001');
+  await play(page, 1200);
+  await page.getByRole('button', { name: 'Back to search' }).tap();
+  await expect(search.getByText('Found on YouTube 2')).toBeVisible();
+  // The same search again, also after closing the app, is free.
+  await page.reload();
+  await expect(page.getByRole('button', { name: /Continue watching.*40 min left/ })).toBeVisible();
+  await page.getByRole('navigation', { name: 'Menu' }).getByRole('button', { name: 'Search' }).tap();
+  await search.getByLabel('Search videos').fill('Sound design');
+  await search.getByRole('button', { name: 'Search all of YouTube' }).tap();
+  await expect(search.getByText('Found on YouTube 1')).toBeVisible();
+  expect(youtube.searches).toHaveLength(1);
+});
 test('without internet the app opens and the feed is there', async ({ page, context }) => {
   await setUp(page);
   await expect(card(page, first)).toBeVisible();
@@ -126,5 +153,13 @@ for (const colorScheme of ['light', 'dark'] as const) {
     await page.goBack();
     await page.getByRole('navigation', { name: 'Menu' }).getByRole('button', { name: 'Saved' }).tap();
     await check('saved');
+    await page.getByRole('navigation', { name: 'Menu' }).getByRole('button', { name: 'Search' }).tap();
+    await check('search');
+    await page.getByLabel('Search videos').fill('hooks for reels');
+    await page.getByText(/Uses 1 of your/).scrollIntoViewIfNeeded();
+    await check('search-ask');
+    await page.getByRole('button', { name: 'Search all of YouTube' }).tap();
+    await page.getByText('Found on YouTube 1').scrollIntoViewIfNeeded();
+    await check('search-results');
   });
 }

@@ -22,7 +22,7 @@ export function fakePlayer() {
   return { p, mount };
 }
 
-export async function start(o: { settings?: Settings | null; videos?: Video[]; prepare?: (s: Store) => Promise<void>; keyProblem?: (key: string) => Problem | null; update?: Problem | null; online?: boolean; description?: string | Problem } = {}) {
+export async function start(o: { settings?: Settings | null; videos?: Video[]; prepare?: (s: Store) => Promise<void>; keyProblem?: (key: string) => Problem | null; update?: Problem | null; online?: boolean; description?: string | Problem; youtube?: { id: string; title: string }[] | Problem } = {}) {
   const store = await openStore(`app-${++n}`);
   if (o.settings !== null) await store.saveSettings(o.settings ?? settings);
   await store.putVideos(o.videos ?? catalogVideos(NOW));
@@ -32,6 +32,7 @@ export async function start(o: { settings?: Settings | null; videos?: Video[]; p
   await o.prepare?.(store);
   vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(o.online ?? true);
   const keys: string[] = [];
+  const searches: Record<string, string>[] = [];
   const asked: string[] = []; // videos whose description was asked for
   const makeClient = (key: string): Client => ({
     test: async () => { keys.push(key); const problem = o.keyProblem?.(key); if (problem) throw new YouTubeError(problem); },
@@ -41,6 +42,13 @@ export async function start(o: { settings?: Settings | null; videos?: Video[]; p
         if (o.description === 'server' || o.description === 'offline') throw new YouTubeError(o.description);
         return { items: [{ id: params.id, snippet: { description: o.description } }] };
       }
+      if (path === 'search') {
+        searches.push(params);
+        if (typeof o.youtube === 'string') { if (o.youtube === 'limit') await store.blockSearches('2026-12-24'); throw new YouTubeError(o.youtube); }
+        await store.addSearch('2026-12-24');
+        return { items: (o.youtube ?? []).map((i) => ({ id: { videoId: i.id } })) };
+      }
+      if (Array.isArray(o.youtube) && path === 'videos') return { items: o.youtube.map((i) => ({ id: i.id, snippet: { title: i.title, description: '', channelId: 'UCnew', channelTitle: 'New channel', publishedAt: '2026-05-01T00:00:00Z', liveBroadcastContent: 'none' }, contentDetails: { duration: 'PT10M' }, status: { privacyStatus: 'public', embeddable: true } })) };
       if (o.update) throw new YouTubeError(o.update);
       return { items: [] };
     },
@@ -48,7 +56,7 @@ export async function start(o: { settings?: Settings | null; videos?: Video[]; p
   const { p, mount } = fakePlayer();
   const view = render(<App store={store} makeClient={makeClient} mountPlayer={mount} quick={localStorage} now={() => NOW} />);
   await waitFor(() => { if (!document.querySelector('main, form, [role=status]')) throw new Error('not ready'); });
-  return { store, keys, asked, player: p, view };
+  return { store, keys, asked, searches, player: p, view };
 }
 export const button = (name: string | RegExp, inside: HTMLElement = document.body) => within(inside).getByRole('button', { name });
 export { screen, waitFor, within };

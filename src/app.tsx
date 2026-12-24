@@ -2,19 +2,22 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'preact/hooks'
 import { createPlaces } from './player/place';
 import type { MountPlayer } from './player/player';
 import type { Store } from './store/db';
+import { searchYouTube } from './search/youtube';
 import { runUpdate } from './sync/update';
-import type { SubjectId } from './types';
+import type { SubjectId, Video } from './types';
 import { useAppData, progress, type Opened } from './ui/data';
 import { Home, type Tab } from './ui/home';
 import { Line, Message, PROBLEMS, siteAddress } from './ui/message';
 import { Icon } from './ui/parts';
 import { SavedList } from './ui/saved';
+import { SearchPage } from './ui/search';
 import { SettingsScreen } from './ui/settings';
 import { Setup } from './ui/setup';
 import { OpenedSheet, StepsSheet } from './ui/sheets';
 import { Watch } from './ui/watch';
 import { readChapters } from './youtube/chapters';
 import type { Client, Problem } from './youtube/client';
+import { pacificDate } from './youtube/usage';
 
 export interface AppProps {
   store: Store;
@@ -25,6 +28,8 @@ export interface AppProps {
 }
 /** What is open on top of Home. Kept in the browser history, so the phone's Back works. */
 type Over = { watch: string } | { settings: true } | null;
+type Page = 'home' | 'search' | 'saved';
+const BACK: Record<Page, string> = { home: 'Back to feed', search: 'Back to search', saved: 'Back to Saved' };
 type Dialog = { steps: SubjectId } | { opened: Opened } | null;
 
 const readOver = (state: unknown): Over => {
@@ -35,7 +40,7 @@ const readOver = (state: unknown): Over => {
 export function App({ store, makeClient, mountPlayer, quick, now }: AppProps) {
   const places = useMemo(() => createPlaces({ store, quick, now }), [store, quick, now]);
   const app = useAppData(store, places, now);
-  const [page, setPage] = useState<'home' | 'saved'>('home');
+  const [page, setPage] = useState<Page>('home');
   const [tab, setTab] = useState<Tab>('all');
   const [over, setOver] = useState<Over>(null);
   const [dialog, setDialog] = useState<Dialog>(null);
@@ -172,6 +177,8 @@ export function App({ store, makeClient, mountPlayer, quick, now }: AppProps) {
 
   const watching = over && 'watch' in over ? data.videos.get(over.watch) : undefined;
   const openVideo = (id: string) => open({ watch: id });
+  const openFound = (v: Video) => { app.keep(v); openVideo(v.id); };
+  const goPage = (p: Page) => { setPage(p); window.scrollTo(0, 0); };
   const covered = over !== null;
 
   return (
@@ -184,16 +191,23 @@ export function App({ store, makeClient, mountPlayer, quick, now }: AppProps) {
             onToast={(text) => { say(text); window.scrollTo(0, 0); }}
           />
         </div>
+        <div hidden={page !== 'search'}>
+          <SearchPage
+            app={app} online={online} now={now} getUsage={() => store.usage(pacificDate(now()))}
+            searchAll={(text, id) => searchYouTube({ store, client: makeClient(data.settings!.key), now }, text, id, data.settings!.langs)} onOpen={openFound}
+          />
+        </div>
         {page === 'saved' && <SavedList app={app} onOpen={openVideo} />}
         <nav class="dock" aria-label="Menu">
-          <button aria-current={page === 'home' ? 'page' : undefined} onClick={() => { setPage('home'); window.scrollTo(0, 0); }}><Icon name="home" />Home</button>
-          <button aria-current={page === 'saved' ? 'page' : undefined} onClick={() => { setPage('saved'); window.scrollTo(0, 0); }}><Icon name="save" />Saved</button>
+          <button aria-current={page === 'home' ? 'page' : undefined} onClick={() => goPage('home')}><Icon name="home" />Home</button>
+          <button aria-current={page === 'search' ? 'page' : undefined} onClick={() => goPage('search')}><Icon name="search" />Search</button>
+          <button aria-current={page === 'saved' ? 'page' : undefined} onClick={() => goPage('saved')}><Icon name="save" />Saved</button>
         </nav>
       </div>
 
       {watching && (
         <Watch
-          key={watching.id} app={app} video={watching} mountPlayer={mountPlayer} loadChapters={loadChapters} onBack={() => back()} onOpen={openVideo}
+          key={watching.id} app={app} video={watching} mountPlayer={mountPlayer} loadChapters={loadChapters} backText={BACK[page]} onBack={() => back()} onOpen={openVideo}
           onDone={() => back(() => done(watching.id))}
           onTooHard={() => back(() => { app.tooHard(watching.id); say('Removed. Showing easier videos.'); window.scrollTo(0, 0); })}
           onNotUseful={() => back(() => { app.notUseful(watching.id); say('Removed from your feed.'); })}

@@ -7,12 +7,17 @@ export const main = (s: 'ai' | 'content', step: number) => subject(s).steps[step
 
 export class FakeYouTube {
   requests: string[] = [];
+  searches: string[] = [];
   /** Set to an error reason to make every request fail. */
   refuse: { status: number; reason: string } | null = null;
   answer(url: URL) {
     this.requests.push(url.pathname + url.search);
     if (this.refuse) return { status: this.refuse.status, body: { error: { details: [{ reason: this.refuse.reason }], errors: [{ reason: this.refuse.reason }] } } };
     const p = url.searchParams, path = url.pathname.split('/').at(-1);
+    if (path === 'search') {
+      this.searches.push(p.get('q')!);
+      return { status: 200, body: { items: ['searched001', 'searched002', 'searched003'].map((videoId) => ({ id: { videoId } })) } };
+    }
     if (path === 'channels') return { status: 200, body: { items: p.get('id')!.split(',').map((id) => ({ id, contentDetails: { relatedPlaylists: { uploads: 'UU' + id.slice(2) } } })) } };
     if (path === 'playlistItems') {
       const page = Number(p.get('pageToken') ?? 0), key = p.get('playlistId')!.slice(2, 8);
@@ -22,7 +27,7 @@ export class FakeYouTube {
   }
   private details(id: string) {
     const c = CHANNELS.find((x) => x.id.slice(2, 8) === id.slice(0, 6)), n = Number(id.slice(6)) || 0;
-    return { id, snippet: { description: '0:00 Welcome\n10:00 The main idea\n40:00 Practice', title: c ? `${TITLES[n % TITLES.length]} ${n}` : `Lesson ${id}`, tags: [], channelId: c?.id ?? 'UCother', channelTitle: c?.name ?? 'Another channel', publishedAt: '2026-06-01T00:00:00Z', liveBroadcastContent: 'none' }, contentDetails: { duration: 'PT1H0M0S' }, status: { privacyStatus: 'public', embeddable: true } };
+    return { id, snippet: { description: '0:00 Welcome\n10:00 The main idea\n40:00 Practice', title: c ? `${TITLES[n % TITLES.length]} ${n}` : id.startsWith('searched') ? `Found on YouTube ${id.at(-1)}` : `Lesson ${id}`, tags: [], channelId: c?.id ?? 'UCother', channelTitle: c?.name ?? 'Another channel', publishedAt: '2026-06-01T00:00:00Z', liveBroadcastContent: 'none' }, contentDetails: { duration: 'PT1H0M0S' }, status: { privacyStatus: 'public', embeddable: true } };
   }
 }
 

@@ -1,13 +1,14 @@
 import { useEffect, useState } from 'preact/hooks';
 import type { Store, UpdateNote, Usage } from '../store/db';
 import type { Problem } from '../youtube/client';
-import { DAILY_UNITS, pacificDate } from '../youtube/usage';
+import { DAILY_SEARCHES, DAILY_UNITS, pacificDate } from '../youtube/usage';
 import { Choices, LANGS, SUBJECT_CHOICES } from './choices';
 import type { AppData } from './data';
 import { KeyField } from './key-field';
 import { PROBLEMS } from './message';
 import { Icon } from './parts';
 import { PrivacyText } from './privacy';
+import { searchesLeft } from './search';
 
 export function SettingsScreen({ app, store, testKey, now, onBack }: { app: AppData; store: Store; testKey: (key: string) => Promise<void>; now: () => number; onBack: () => void }) {
   const settings = app.data.settings!;
@@ -34,6 +35,7 @@ export function SettingsScreen({ app, store, testKey, now, onBack }: { app: AppD
           {status && <ul class="status">
             <li>{`Last update: ${status.note.at ? new Date(status.note.at).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' }) : 'not yet'}`}</li>
             <li>{`${status.usage.units.toLocaleString('en-US')} of ${DAILY_UNITS.toLocaleString('en-US')} units used today`}</li>
+            <li>{`${searchesLeft(status.usage)} of ${DAILY_SEARCHES} searches left today`}</li>
             <li>{`Last problem: ${status.note.error ? PROBLEMS[status.note.error as Problem]?.title ?? status.note.error : 'none'}`}</li>
           </ul>}
           <h2>About</h2>

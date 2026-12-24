@@ -16,6 +16,7 @@ interface WatchProps {
   video: Video;
   mountPlayer: MountPlayer;
   loadChapters: (id: string) => Promise<void>;
+  backText: string;
   onBack: () => void;
   onOpen: (id: string) => void;
   onDone: () => void;
@@ -23,7 +24,7 @@ interface WatchProps {
   onNotUseful: () => void;
 }
 
-export function Watch({ app, video, mountPlayer, loadChapters, onBack, onOpen, onDone, onTooHard, onNotUseful }: WatchProps) {
+export function Watch({ app, video, mountPlayer, loadChapters, backText, onBack, onOpen, onDone, onTooHard, onNotUseful }: WatchProps) {
   const { data } = app;
   const [start] = useState(() => data.places.get(video.id)?.at ?? 0);
   const [large, setLarge] = useState(false);
@@ -97,7 +98,7 @@ export function Watch({ app, video, mountPlayer, loadChapters, onBack, onOpen, o
     <section ref={screen} class={`screen watch${large ? ' max' : ''}`} aria-label="Watch">
       <div class="inner">
         <div class="bar">
-          <button class="back" onClick={onBack}><Icon name="back" />Back to feed</button>
+          <button class="back" onClick={onBack}><Icon name="back" />{backText}</button>
           <button class="back" aria-pressed={large} onClick={() => setLarge(!large)}>{large ? 'Normal view' : 'Large view'}</button>
         </div>
         <div class="player" ref={holder} />
@@ -110,8 +111,9 @@ export function Watch({ app, video, mountPlayer, loadChapters, onBack, onOpen, o
             <div class="buttons">
               <button class="button main" onClick={leave(onDone)}>Done</button>
               <button class="button" aria-pressed={isSaved} onClick={() => app.toggleSaved(video.id)}><Icon name="save" />{isSaved ? 'Saved' : 'Save'}</button>
-              <button class="button" onClick={leave(onTooHard)}>Too hard</button>
-              <button class="button" onClick={leave(onNotUseful)}>Not useful</button>
+              {/* These two change the feed, and a video from a YouTube search is not in it. */}
+              {!video.found && <button class="button" onClick={leave(onTooHard)}>Too hard</button>}
+              {!video.found && <button class="button" onClick={leave(onNotUseful)}>Not useful</button>}
             </div>
             <Topics video={video} at={at} load={loadChapters} onJump={(s) => { jumpTo.current(s); screen.current?.scrollTo?.(0, 0); }} />
             {next && (

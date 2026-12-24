@@ -111,6 +111,13 @@ export function useAppData(store: Store, places: Places, now: () => number) {
         void (has ? store.unsave(id) : store.save(id, when));
         change({ saved: has ? d().saved.filter((s) => s.id !== id) : [{ id, when }, ...d().saved] });
       },
+      /** Keeps a video from a YouTube search when it is opened, so its place and Save work. */
+      keep(v: Video) {
+        if (d().videos.has(v.id)) return;
+        void store.putVideos([v]);
+        if (v.found) void store.saveFound({ id: v.id, subject: v.subject, lang: v.lang });
+        change({ videos: new Map(d().videos).set(v.id, v) });
+      },
       /** Topics for a video that was saved before the app read them. */
       setChapters(id: string, chapters: Chapter[]) {
         const v = d().videos.get(id);

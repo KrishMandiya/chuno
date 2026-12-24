@@ -42,9 +42,10 @@ test('the saved key is never shown', async () => {
   expect(document.body.innerHTML).not.toContain('saved-key');
 });
 test('status: last update, units used and the last problem', async () => {
-  await start({ prepare: async (s) => { await s.addUsage('2026-12-24', 1234); await s.saveNote({ at: NOW - 3_600_000, error: 'server' }); } });
+  await start({ prepare: async (s) => { await s.addUsage('2026-12-24', 1234); await s.addSearch('2026-12-24'); await s.saveNote({ at: NOW - 3_600_000, error: 'server' }); } });
   const page = await open();
   expect(await within(page).findByText('1,234 of 10,000 units used today')).toBeTruthy();
+  expect(within(page).getByText('99 of 100 searches left today')).toBeTruthy();
   expect(within(page).getByText(/^Last update: /).textContent).not.toContain('not yet');
   expect(within(page).getByText('Last problem: YouTube did not answer')).toBeTruthy();
 });
