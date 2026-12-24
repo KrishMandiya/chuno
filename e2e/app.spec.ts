@@ -96,6 +96,45 @@ test('a topic from a search comes into Explore, and stays after closing the app'
   await page.getByRole('button', { name: 'Remove sound design' }).tap();
   await expect(card(page, 'searched002')).toHaveCount(0);
 });
+test('a course, lesson by lesson, also after closing the app', async ({ page }) => {
+  await setUp(page);
+  await page.getByRole('group', { name: 'Feed' }).getByRole('button', { name: 'Courses' }).tap();
+  await page.getByRole('button', { name: /Claude Code from zero/ }).tap();
+  const course = page.getByRole('region', { name: 'Course' });
+  await course.getByRole('button', { name: 'Start lesson 1' }).tap();
+  await expect(page.getByText('Lesson 1 of 6 in Claude Code from zero')).toBeVisible();
+  await page.getByRole('region', { name: 'Watch' }).getByRole('button', { name: 'Done' }).tap();
+  await expect(course.getByText('1 of 6 lessons done')).toBeVisible();
+  await course.getByRole('button', { name: 'Continue with lesson 2' }).tap();
+  await expect(page.getByText('Lesson 2 of 6 in Claude Code from zero')).toBeVisible();
+  await page.goBack();
+  await expect(course.getByRole('button', { name: 'Continue with lesson 2' })).toBeVisible();
+  await page.goBack();
+  await expect(course).toHaveCount(0);
+  await page.reload();
+  await page.getByRole('group', { name: 'Feed' }).getByRole('button', { name: 'Courses' }).tap();
+  await expect(page.getByRole('button', { name: /Claude Code from zero.*1 of 6 lessons done/ })).toBeVisible();
+});
+test('Shorts, one at a time', async ({ page }) => {
+  await setUp(page);
+  const info = () => page.evaluate(() => { const p = (window as unknown as { player: { id: string; playing: boolean } }).player; return { id: p.id, playing: p.playing }; });
+  await expect.poll(() => page.locator('[data-card]').count()).toBeGreaterThan(8);
+  await page.waitForTimeout(800); // the first update
+  await page.getByRole('navigation', { name: 'Menu' }).getByRole('button', { name: 'Shorts' }).tap();
+  await expect(page.locator('.short-player')).toBeVisible();
+  await expect.poll(async () => (await info()).playing).toBe(false);
+  const first = await info();
+  // Nothing of ours is on top of the player, and everything fits on the screen.
+  const free = await page.evaluate(() => {
+    const player = document.querySelector('.short-player')!.getBoundingClientRect(), menu = document.querySelector('.dock')!.getBoundingClientRect(), buttons = document.querySelector('.short-buttons')!.getBoundingClientRect();
+    const on = document.elementFromPoint(player.left + player.width / 2, player.top + player.height / 2)!;
+    return { covered: !on.closest('.short-player'), buttonsAboveMenu: buttons.bottom <= menu.top, below: buttons.top >= player.bottom, shape: Math.round((player.width / player.height) * 100) / 100 };
+  });
+  expect(free).toEqual({ covered: false, buttonsAboveMenu: true, below: true, shape: 0.56 });
+  await page.getByRole('button', { name: 'Next' }).tap();
+  await expect.poll(async () => (await info()).id).not.toBe(first.id);
+  expect((await info()).playing).toBe(true);
+});
 test('without internet the app opens and the feed is there', async ({ page, context }) => {
   await setUp(page);
   await expect(card(page, first)).toBeVisible();
@@ -191,5 +230,14 @@ for (const colorScheme of ['light', 'dark'] as const) {
     await expect(page.getByRole('button', { name: /^Remove/ })).toBeVisible();
     await page.evaluate(() => scrollTo(0, 0));
     await check('explore');
+    await page.getByRole('group', { name: 'Feed' }).getByRole('button', { name: 'Courses' }).tap();
+    await expect(page.getByRole('button', { name: /Claude Code from zero/ })).toBeVisible();
+    await check('courses');
+    await page.getByRole('button', { name: /Claude Code from zero/ }).tap();
+    await check('course');
+    await page.goBack();
+    await page.getByRole('navigation', { name: 'Menu' }).getByRole('button', { name: 'Shorts' }).tap();
+    await expect(page.locator('.short-player')).toBeVisible();
+    await check('shorts');
   });
 }

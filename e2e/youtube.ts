@@ -19,6 +19,10 @@ export class FakeYouTube {
       return { status: 200, body: { items: ['searched001', 'searched002', 'searched003'].map((videoId) => ({ id: { videoId } })) } };
     }
     if (path === 'channels') return { status: 200, body: { items: p.get('id')!.split(',').map((id) => ({ id, contentDetails: { relatedPlaylists: { uploads: 'UU' + id.slice(2) } } })) } };
+    if (path === 'playlistItems' && p.get('playlistId')!.startsWith('PL')) {
+      const key = p.get('playlistId')!.slice(-6);
+      return { status: 200, body: { items: Array.from({ length: 6 }, (_, i) => ({ contentDetails: { videoId: `${key}0000${i + 1}` } })) } };
+    }
     if (path === 'playlistItems') {
       const page = Number(p.get('pageToken') ?? 0), key = p.get('playlistId')!.slice(2, 8);
       return { status: 200, body: { items: Array.from({ length: 50 }, (_, i) => ({ contentDetails: { videoId: `${key}${String(page * 50 + i).padStart(5, '0')}` } })), nextPageToken: String(page + 1) } };
@@ -27,13 +31,13 @@ export class FakeYouTube {
   }
   private details(id: string) {
     const c = CHANNELS.find((x) => x.id.slice(2, 8) === id.slice(0, 6)), n = Number(id.slice(6)) || 0;
-    return { id, snippet: { description: '0:00 Welcome\n10:00 The main idea\n40:00 Practice', title: c ? `${TITLES[n % TITLES.length]} ${n}` : id.startsWith('searched') ? `Sound design: Found on YouTube ${id.at(-1)}` : `Lesson ${id}`, tags: [], channelId: c?.id ?? 'UCother', channelTitle: c?.name ?? 'Another channel', publishedAt: '2026-06-01T00:00:00Z', liveBroadcastContent: 'none' }, contentDetails: { duration: 'PT1H0M0S' }, status: { privacyStatus: 'public', embeddable: true } };
+    return { id, snippet: { description: '0:00 Welcome\n10:00 The main idea\n40:00 Practice', title: c ? `${TITLES[n % TITLES.length]} ${n}` : id.startsWith('searched') ? `Sound design: Found on YouTube ${id.at(-1)}` : `Lesson ${id}`, tags: [], channelId: c?.id ?? 'UCother', channelTitle: c?.name ?? 'Another channel', publishedAt: '2026-06-01T00:00:00Z', liveBroadcastContent: 'none' }, contentDetails: { duration: c && n % 10 === 9 ? 'PT40S' : 'PT1H0M0S' }, status: { privacyStatus: 'public', embeddable: true } };
   }
 }
 
 /** A pretend player that a test can control through window.player. */
 const PLAYER = `window.YT = { Player: class { constructor(el, o) { this.o = o; this.t = o.playerVars.start; this.id = o.videoId; window.player = this; el.textContent = 'player'; }
-  getCurrentTime() { return this.t; } seekTo(s) { this.t = s; } playVideo() { this.state(1); } destroy() {} state(n) { this.o.events.onStateChange({ data: n }); } } }; window.onYouTubeIframeAPIReady();`;
+  getCurrentTime() { return this.t; } get playing() { return this.o.playerVars.autoplay === 1; } seekTo(s) { this.t = s; } playVideo() { this.state(1); } destroy() {} state(n) { this.o.events.onStateChange({ data: n }); } } }; window.onYouTubeIframeAPIReady();`;
 const DOT = Buffer.from('R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7', 'base64');
 
 export const test = base.extend<{ youtube: FakeYouTube; troubles: string[] }>({
