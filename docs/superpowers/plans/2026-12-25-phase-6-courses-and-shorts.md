@@ -5,7 +5,7 @@
 
 ## Decisions
 **Courses** (third feed in Home: My steps, Explore, Courses)
-- 12 playlists chosen by hand on 25 December 2026, after looking at their real order. The catalog has only IDs and our own names. `newestFirst` turns a list around; `skip` leaves out a lesson that does not fit.
+- 11 playlists chosen by hand on 25 December 2026, after looking at their real order and first lessons. The catalog has only IDs and our own names. `newestFirst` turns a list around; `skip` leaves out a lesson that does not fit.
 - A lesson is done with **Done** or by watching to the end, the same as everywhere else. **Continue** opens the first lesson that is not done.
 - Courses in progress come first, then those for the current step. A step shows its own course.
 - "Agents with code" needs Python, so a full Python course for beginners is offered there.

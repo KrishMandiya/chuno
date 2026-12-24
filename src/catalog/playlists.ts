@@ -27,7 +27,6 @@ export const COURSES: Course[] = [
 
   { id: 'PLTukPelH6ee5_v3nky06GOXzELQ7Em-Ck', name: 'Premiere Pro in 12 classes', by: 'Raj Photo Editing', subject: 'content', step: 'premiere', lang: 'hinglish' },
   { id: 'PLgc0GNip2uYVLx-9dimbfCL7Lgkyqjqaf', name: 'Premiere Pro basics', by: 'Think Media', subject: 'content', step: 'premiere', lang: 'english' },
-  { id: 'PLapvAxPg-2Du3S0DT3LLajKdJQki0fIcU', name: 'Editing for YouTube videos', by: 'DecodingYT', subject: 'content', step: 'better-edits', lang: 'hinglish', skip: ['M5uR26kiHuU'] },
   { id: 'PLEzQZpmbzckV0_a2QCO2qF9Yfe-LKSDha', name: 'Camera shots, angles and movement', by: 'StudioBinder', subject: 'content', step: 'better-edits', lang: 'english' },
   { id: 'PLEKnlKeihs_c_TwE4n8GgvOhxI6K3uuH6', name: 'How YouTubers hook you', by: 'Film Booth', subject: 'content', step: 'hooks', lang: 'english' },
   { id: 'PLgDlXPZBBb3JjX-kPTdX4wbiPlTmY7EPl', name: 'Story structure in famous films', by: 'Lessons from the Screenplay', subject: 'content', step: 'storytelling', lang: 'english' },

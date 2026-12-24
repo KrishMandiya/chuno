@@ -117,7 +117,7 @@ footer { padding: 34px 20px 130px; text-align: center; display: grid; gap: 14px;
 .page.shorts { padding-bottom: 96px; }
 .shorts-head { display: flex; justify-content: space-between; align-items: baseline; padding: 14px 20px 10px; }
 .shorts-head h1 { padding: 0; font-size: 25px; }
-.short-player { width: min(100% - 32px, max(170px, (100dvh - 312px) * 9 / 16)); aspect-ratio: 9 / 16; margin: auto; border-radius: 18px; overflow: hidden; }
+.player.short-player { width: min(100% - 32px, max(170px, (100dvh - 312px) * 9 / 16)); aspect-ratio: 9 / 16; margin: auto; border-radius: 18px; overflow: hidden; }
 .short-info { padding: 12px 20px 0; }
 .short-info .title { font-size: 16px; -webkit-line-clamp: 2; display: -webkit-box; -webkit-box-orient: vertical; overflow: hidden; min-height: 2.56em; }
 .short-buttons { display: grid; grid-template-columns: 1fr 1.15fr 1fr; gap: 8px; margin-top: 10px; }
