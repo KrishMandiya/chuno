@@ -29,7 +29,7 @@ Based on the [plan](../specs/2026-12-24-focus-feed-design.md) and the
 | 1 | Planning | Plan and system design | Small | Done |
 | 2 | Screen design | Clickable screens with sample videos | Small | Done |
 | 3 | Quick tests | Answers to the three risks | Small | Done, except Shorts on the phone |
-| 4 | Basic app | AI and Content creation feed on your phone | Large | Online, phone check left |
+| 4 | Basic app | AI and Content creation feed on your phone | Large | Done |
 | 5 | Search | Search our channels and all of YouTube | Medium | |
 | 6 | Learning tools | Continue learning, courses, Shorts | Medium | |
 | 7 | New finds | Discovery, Trust, Hide | Medium | |
@@ -82,8 +82,11 @@ Detailed steps: [building plan](2026-12-24-phase-4-basic-app.md).
 
 - **Result, 24 December 2026:** online at <https://krishmandiya.github.io/chuno/>, code at
   <https://github.com/KrishMandiya/chuno>. The user's key works on the laptop: first update 149 units,
-  3,545 videos. Offline use and installing were checked on the live site. Still to do: install and
-  check on the user's Android phone.
+  3,545 videos. Offline use and installing were checked on the live site, and everything works on
+  the user's Android phone.
+- **Added after the phone check, at the user's request:** the topics of a video with their times, and
+  a tap to jump to one. They come from the creator's description, so videos without written times
+  have none.
 - **Small things left for later:** Undo after Done does not bring back the place in the video; after
   changing the key, a finished daily limit stays until the next reset.
 

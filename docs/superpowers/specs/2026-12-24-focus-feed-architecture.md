@@ -183,7 +183,7 @@ finished, the app believes YouTube.
 
 | Table | Main contents | Kept for |
 |---|---|---|
-| `videos` | ID, title, short description, channel, length, date, language, source, fetch time | 30 days unless refreshed |
+| `videos` | ID, title, topics with times (read from the description), channel, length, date, language, source, fetch time | 30 days unless refreshed |
 | `playlists` | ID, ordered video IDs, subject | 30 days unless refreshed |
 | `channelState` | trusted by you (with subject and language), hidden, last update | until you delete it |
 | `progress` | video ID, position, finished, last watched | until you delete it |
