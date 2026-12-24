@@ -38,6 +38,49 @@ test('an own course from a playlist and a search, also after closing the app', a
   await expect(page.getByRole('button', { name: /Python.*1 of 7 lessons done/ })).toBeVisible();
 });
 
+test('a backup moves a course and its progress to another device', async ({ page, browser, youtube }) => {
+  await setUp(page);
+  await expect(card(page, first)).toBeVisible();
+  await make(page, 'Python');
+  await course(page).getByRole('button', { name: 'Add lessons' }).tap();
+  await page.getByLabel('Search, or paste a YouTube link').fill(LIST);
+  await page.getByRole('button', { name: 'Add all 6 lessons' }).tap();
+  await page.goBack();
+  await course(page).getByRole('button', { name: 'Start lesson 1' }).tap();
+  await page.getByRole('region', { name: 'Watch' }).getByRole('button', { name: 'Done' }).tap();
+  await expect(course(page).getByText('1 of 6 lessons done')).toBeVisible();
+  await page.goBack();
+  await page.getByRole('button', { name: 'Settings' }).tap();
+  const waiting = page.waitForEvent('download');
+  await page.getByRole('button', { name: 'Save a backup' }).tap();
+  const file = await waiting, path = await file.path();
+  expect(file.suggestedFilename()).toMatch(/^chuno-backup-\d{4}-\d\d-\d\d\.json$/);
+  const { readFileSync } = await import('node:fs');
+  expect(readFileSync(path, 'utf8')).not.toContain('a-pretend-key');
+
+  const other = await browser.newContext({ viewport: { width: 412, height: 915 }, isMobile: true, hasTouch: true });
+  await youtube.serve(other);
+  const laptop = await other.newPage();
+  await laptop.goto(page.url());
+  await setUp(laptop);
+  await expect(card(laptop, first)).toBeVisible();
+  await laptop.waitForTimeout(800); // the first update
+  await laptop.getByRole('button', { name: 'Settings' }).tap();
+  const picker = laptop.waitForEvent('filechooser');
+  await laptop.getByRole('button', { name: 'Restore a backup' }).tap();
+  await (await picker).setFiles(path);
+  await expect(laptop.getByText(/1 course and 1 finished video/)).toBeVisible();
+  await laptop.screenshot({ path: 'test-results/look/backup-ask.png' });
+  await laptop.getByRole('button', { name: 'Restore', exact: true }).tap();
+  await expect(laptop.getByText(/^Restored\./)).toBeVisible();
+  await laptop.goBack();
+  await courses(laptop);
+  await laptop.getByRole('region', { name: 'My courses' }).getByRole('button', { name: /Python.*1 of 6 lessons done/ }).tap();
+  await course(laptop).getByRole('button', { name: 'Continue with lesson 2' }).tap();
+  await expect(laptop.getByText('Lesson 2 of 6 in Python')).toBeVisible();
+  await other.close();
+});
+
 /** A real finger: the browser decides itself whether it scrolls or drags. */
 async function finger(page: Page) {
   const cdp = await page.context().newCDPSession(page);

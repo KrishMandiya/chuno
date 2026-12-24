@@ -226,6 +226,11 @@ form { display: grid; gap: 14px; justify-items: start; }
 .help ol { padding-left: 22px; display: grid; gap: 10px; }
 .status { list-style: none; padding: 0; display: grid; gap: 6px; }
 
+.backup { display: grid; gap: 10px; }
+.backup .ask { margin: 6px 0; }
+.backup .trouble { margin: 0; }
+.backup .ask .buttons { margin-top: 4px; }
+
 /* Sheets and toast */
 .sheet { border: 0; padding: 24px 20px calc(26px + env(safe-area-inset-bottom)); background: var(--bg); color: var(--ink); width: min(480px, 100vw); max-width: none; max-height: 88vh; margin: auto auto 0; border-radius: 28px 28px 0 0; }
 .sheet::backdrop { background: #0008; }

@@ -2,6 +2,7 @@ import { useEffect, useState } from 'preact/hooks';
 import type { Store, UpdateNote, Usage } from '../store/db';
 import type { Problem } from '../youtube/client';
 import { DAILY_SEARCHES, DAILY_UNITS, pacificDate } from '../youtube/usage';
+import { BackupPart } from './backup';
 import { Choices, LANGS, SHORTS_CHOICE, SUBJECT_CHOICES } from './choices';
 import type { AppData } from './data';
 import { KeyField } from './key-field';
@@ -10,7 +11,7 @@ import { Icon } from './parts';
 import { PrivacyText } from './privacy';
 import { searchesLeft } from './search';
 
-export function SettingsScreen({ app, store, testKey, now, onBack }: { app: AppData; store: Store; testKey: (key: string) => Promise<void>; now: () => number; onBack: () => void }) {
+export function SettingsScreen({ app, store, testKey, now, onRestored, onBack }: { app: AppData; onRestored: () => Promise<void>; store: Store; testKey: (key: string) => Promise<void>; now: () => number; onBack: () => void }) {
   const settings = app.data.settings!;
   const [status, setStatus] = useState<{ usage: Usage; note: UpdateNote } | null>(null);
   const [saved, setSaved] = useState(false);
@@ -29,6 +30,8 @@ export function SettingsScreen({ app, store, testKey, now, onBack }: { app: AppD
           <Choices keepOne options={LANGS} chosen={settings.langs} onChange={(langs) => void app.saveSettings({ ...settings, langs })} />
           <h2>Menu</h2>
           <Choices options={SHORTS_CHOICE} chosen={settings.shorts === false ? [] : ['on']} onChange={(c) => void app.saveSettings({ ...settings, shorts: c.length > 0 })} />
+          <h2>Backup</h2>
+          <BackupPart store={store} now={now} onRestored={onRestored} />
           <h2>YouTube key</h2>
           <KeyField label="New YouTube key" action="Check and save" testKey={testKey} onGood={async (key) => { await app.saveSettings({ ...settings, key }); setSaved(true); }}>
             <p class="quiet">{saved ? 'Your new key works and is saved.' : 'A key is saved on this device. Paste a new one to replace it.'}</p>

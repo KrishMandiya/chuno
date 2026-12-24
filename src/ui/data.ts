@@ -38,6 +38,12 @@ export function progress(d: Data, id: SubjectId): { done: number; all: number } 
   return { done: mains.filter((x) => path.done.includes(x)).length, all: mains.length };
 }
 
+/** Reads everything that is saved on this device. */
+async function loadAll(store: Store, places: Places): Promise<Data> {
+  const [settings, videos, paths, removed, gone, placeMap, saved, topics, topicVideos, playlists, courses] = await Promise.all([store.settings(), store.videos(), store.paths(), store.removed(), store.gone(), places.load(), store.saved(), store.topics(), store.topicVideos(), store.playlists(), store.courses()]);
+  return { settings, videos: new Map(videos.map((v) => [v.id, v])), paths, removed, gone, places: placeMap, saved, version: 0, courses, playlists: new Map(playlists.map((p) => [p.id, p])), topics, topicVideos: new Map(topicVideos.map((t) => [t.id, t])), exploreVersion: 0 };
+}
+
 /** Everything the screens show, and everything a person can do. Null while loading. */
 export function useAppData(store: Store, places: Places, now: () => number) {
   const [data, setData] = useState<Data | null>(null);
@@ -52,12 +58,7 @@ export function useAppData(store: Store, places: Places, now: () => number) {
 
   useEffect(() => {
     let stopped = false;
-    void (async () => {
-      const [settings, videos, paths, removed, gone, placeMap, saved, topics, topicVideos, playlists, courses] = await Promise.all([store.settings(), store.videos(), store.paths(), store.removed(), store.gone(), places.load(), store.saved(), store.topics(), store.topicVideos(), store.playlists(), store.courses()]);
-      if (stopped) return;
-      latest.current = { settings, videos: new Map(videos.map((v) => [v.id, v])), paths, removed, gone, places: placeMap, saved, version: 0, courses, playlists: new Map(playlists.map((p) => [p.id, p])), topics, topicVideos: new Map(topicVideos.map((t) => [t.id, t])), exploreVersion: 0 };
-      setData(latest.current);
-    })();
+    void loadAll(store, places).then((loaded) => { if (!stopped) { latest.current = loaded; setData(loaded); } });
     return () => { stopped = true; };
   }, [store, places]);
 
@@ -203,6 +204,13 @@ export function useAppData(store: Store, places: Places, now: () => number) {
         change({ videos: new Map(d().videos).set(id, next) });
       },
       async saveSettings(settings: Settings) { await store.saveSettings(settings); change({ settings }, true); },
+      /** After restoring a backup: everything is read again. */
+      async readAgain() {
+        before.current = null;
+        const { version, exploreVersion } = d();
+        latest.current = { ...(await loadAll(store, places)), version: version + 1, exploreVersion: exploreVersion + 1 };
+        setData(latest.current);
+      },
       /** After an update. The feed is only built again when that does not disturb reading. */
       async reload(mayRebuild: () => boolean) {
         const [videos, gone, playlists] = await Promise.all([store.videos(), store.gone(), store.playlists()]);

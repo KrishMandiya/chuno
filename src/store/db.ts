@@ -15,6 +15,9 @@ export interface TopicVideos { id: string; date: string; videos: Video[] }
 /** A video from a YouTube search that was opened, with the subject it was found for. */
 export interface Found { id: string; subject: SubjectId; lang: Lang }
 
+/** Everything a person made. Written together when a backup is restored. */
+export interface Everything { settings: Settings | null; paths: PathState[]; places: Place[]; saved: Saved[]; removed: string[]; courses: OwnCourse[]; topics: Topic[]; found: Found[] }
+
 /** YouTube's rule: details may be kept for 30 days without asking again. */
 const KEEP_MS = 30 * 86_400_000;
 
@@ -138,6 +141,30 @@ export async function openStore(name = 'focus-feed') {
     saveTopicVideos: async (t: TopicVideos) => { await db.put('topicVideos', t); },
     found: () => db.getAll('found'),
     saveFound: async (f: Found) => { await db.put('found', f); },
+    /** All of it or nothing. */
+    async writeAll(e: Everything) {
+      const tx = db.transaction(['settings', 'paths', 'places', 'saved', 'removed', 'courses', 'topics', 'found'], 'readwrite');
+      tx.done.catch(() => {}); // the error is given below
+      try {
+        const work: Promise<unknown>[] = [];
+        const add = (p: Promise<unknown>) => { p.catch(() => {}); work.push(p); };
+        if (e.settings) add(tx.objectStore('settings').put(e.settings, 'all'));
+        for (const x of e.paths) add(tx.objectStore('paths').put(x));
+        for (const x of e.places) add(tx.objectStore('places').put(x));
+        for (const x of e.saved) add(tx.objectStore('saved').put(x));
+        for (const id of e.removed) add(tx.objectStore('removed').put({ id }));
+        for (const x of e.courses) add(tx.objectStore('courses').put(x));
+        for (const x of e.topics) add(tx.objectStore('topics').put(x));
+        for (const x of e.found) add(tx.objectStore('found').put(x));
+        await Promise.all([...work, tx.done]);
+      } catch (error) {
+        try { tx.abort(); } catch { /* it has already stopped */ }
+        throw error;
+      }
+    },
+    /** When a backup file was last made on this device. */
+    backupAt: async (): Promise<number | null> => (await db.get('notes', 'backup'))?.at ?? null,
+    saveBackupAt: async (at: number) => { await db.put('notes', { at, error: null }, 'backup'); },
     note: async (): Promise<UpdateNote> => (await db.get('notes', 'update')) ?? { at: 0, error: null },
     saveNote: async (n: UpdateNote) => { await db.put('notes', n, 'update'); },
   };

@@ -18,6 +18,8 @@ export interface UpdateOptions {
   client: Pick<Client, 'get'>;
   now: () => number;
   online: () => boolean;
+  /** Also asks for own videos that are not on this device, for example after restoring a backup. */
+  missing?: boolean;
   /** Called when new videos are ready: first the chosen lessons, then after each channel. */
   onProgress?: (p: { done: number; total: number }) => void;
 }
@@ -25,7 +27,7 @@ export interface UpdateOptions {
 const chunks = <T>(list: T[]): T[][] => Array.from({ length: Math.ceil(list.length / AT_ONCE) }, (_, i) => list.slice(i * AT_ONCE, (i + 1) * AT_ONCE));
 
 /** Gets new videos and keeps old details fresh. Safe to stop at any moment: the next run continues. */
-export async function runUpdate({ store, client, now, online, onProgress }: UpdateOptions): Promise<'fresh' | 'updated' | Problem> {
+export async function runUpdate({ store, client, now, online, missing: wantMissing, onProgress }: UpdateOptions): Promise<'fresh' | 'updated' | Problem> {
   const start = now();
   if (await store.deleteOldVideos(start)) {
     // The list is too old to trust: read every channel again from the start.
@@ -130,7 +132,7 @@ export async function runUpdate({ store, client, now, online, onProgress }: Upda
     }
 
     const mine = [...[...(await store.places()), ...(await store.saved())].map((x) => x.id), ...(await store.courses()).flatMap((c) => c.ids)];
-    const wanted = new Set([...have.keys(), ...mine.filter((id) => have.has(id) || due.length > 0)]);
+    const wanted = new Set([...have.keys(), ...mine.filter((id) => have.has(id) || due.length > 0 || wantMissing)]);
     await getDetails([...wanted].filter(isOld));
   } catch (e) {
     if (!(e instanceof YouTubeError)) throw e;

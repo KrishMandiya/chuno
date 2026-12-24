@@ -34,7 +34,7 @@ Based on the [plan](../specs/2026-12-24-focus-feed-design.md) and the
 | 5b | Explore | A mixed feed from your own topics and our channels | Medium | Done |
 | 6 | Courses and Shorts | Playlists in order, full courses, Shorts | Medium | Done |
 | 6b | My courses | Your own courses from any videos and playlists | Medium | Done |
-| 6c | Backup | Save your courses and progress to a file, and restore them | Small | Next |
+| 6c | Backup | Save your courses and progress to a file, and restore them | Small | Built, phone check left |
 | 7 | Your channels | Trust and Hide channels | Medium | |
 | 8 | More subjects | AI/ML, Programming, Business, and adding your own | Medium | |
 | 9 | Finish and real use | Reminder, then 30 days of use | Medium | |
@@ -128,6 +128,7 @@ Added on 25 December 2026 at the user's request. Details: [My courses plan](2026
 Moved here from phase 9, because own courses are real work that a cleared browser would lose.
 - **I do:** save everything except the YouTube key to a file, and restore it on any device.
 - **Finished when:** courses and progress from the phone open on the laptop.
+- Details: [Backup plan](2026-12-25-backup.md).
 
 ## Phase 7: Your channels
 Finding new videos is now part of Explore (phase 5b).

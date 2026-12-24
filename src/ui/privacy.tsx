@@ -9,6 +9,8 @@ export function PrivacyText() {
       <p>The app asks YouTube for video details, using your own key. Videos play in YouTube's own player, and pictures come from YouTube. YouTube can collect data about this, such as your internet address and what you watch.</p>
       <h3>What is kept, and for how long</h3>
       <p>Video details from YouTube are refreshed or deleted within 30 days. Your own choices are kept until you delete them.</p>
+      <h3>Backup file</h3>
+      <p>A backup is a file that only you have. It holds your courses, progress and choices, but not your key.</p>
       <h3>Deleting everything</h3>
       <p>Clear this website's data in your browser's settings. This deletes your key, progress and saved videos.</p>
       <p>

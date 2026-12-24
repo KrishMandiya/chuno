@@ -1,4 +1,4 @@
-import { test as base, expect, type Page } from '@playwright/test';
+import { test as base, expect, type BrowserContext, type Page } from '@playwright/test';
 import { CHANNELS } from '../src/catalog/channels';
 import { subject } from '../src/catalog/subjects';
 
@@ -12,6 +12,17 @@ export class FakeYouTube {
   lessons = 6;
   /** Set to an error reason to make every request fail. */
   refuse: { status: number; reason: string } | null = null;
+  /** Answers every request of this browser. */
+  async serve(context: BrowserContext) {
+    const cors = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*' };
+    await context.route('https://youtube.googleapis.com/**', (r) => {
+      if (r.request().method() === 'OPTIONS') return r.fulfill({ status: 204, headers: cors });
+      const { status, body } = this.answer(new URL(r.request().url()));
+      return r.fulfill({ status, json: body, headers: cors });
+    });
+    await context.route('https://www.youtube.com/**', (r) => r.fulfill({ contentType: 'text/javascript', body: PLAYER }));
+    await context.route('https://i.ytimg.com/**', (r) => r.fulfill({ contentType: 'image/gif', body: DOT }));
+  }
   answer(url: URL) {
     this.requests.push(url.pathname + url.search);
     if (this.refuse) return { status: this.refuse.status, body: { error: { details: [{ reason: this.refuse.reason }], errors: [{ reason: this.refuse.reason }] } } };
@@ -45,14 +56,7 @@ const DOT = Buffer.from('R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA
 export const test = base.extend<{ youtube: FakeYouTube; troubles: string[] }>({
   youtube: [async ({ context }, use) => {
     const y = new FakeYouTube();
-    const cors = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*' };
-    await context.route('https://youtube.googleapis.com/**', (r) => {
-      if (r.request().method() === 'OPTIONS') return r.fulfill({ status: 204, headers: cors });
-      const { status, body } = y.answer(new URL(r.request().url()));
-      return r.fulfill({ status, json: body, headers: cors });
-    });
-    await context.route('https://www.youtube.com/**', (r) => r.fulfill({ contentType: 'text/javascript', body: PLAYER }));
-    await context.route('https://i.ytimg.com/**', (r) => r.fulfill({ contentType: 'image/gif', body: DOT }));
+    await y.serve(context);
     await use(y);
   }, { auto: true }],
   /** Every error in the console. Each test must end with none. */

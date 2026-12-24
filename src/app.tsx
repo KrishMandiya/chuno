@@ -112,18 +112,26 @@ export function App({ store, makeClient, mountPlayer, quick, now }: AppProps) {
 
   /* Getting new videos */
   const running = useRef(false);
+  const again = useRef(false);
+  const updateNow = useRef(async () => {});
+  const missing = useRef(false); // true after restoring a backup, until its videos are here
   const key = app?.data.settings?.key;
   const update = useCallback(async () => {
-    if (!key || running.current) return;
+    if (!key) return;
+    if (running.current) { again.current = true; return; }
     running.current = true;
+    again.current = false;
     setUpdating(true);
+    const all = missing.current;
+    missing.current = false;
     const calm = () => overNow.current === null && window.scrollY < 200;
     try {
       const result = await runUpdate({
-        store, client: makeClient(key), now, online: () => navigator.onLine,
+        store, client: makeClient(key), now, online: () => navigator.onLine, missing: all,
         // Show the chosen lessons at once, and the rest after every round through the channels.
         onProgress: ({ done, total }) => { if (done <= 1 || done === total) void appNow.current?.reload(() => false); },
       });
+      if (all && result !== 'fresh' && result !== 'updated') missing.current = true; // try again with the next update
       setProblem(result === 'fresh' || result === 'updated' ? null : result);
       if (result !== 'fresh') await appNow.current?.reload(() => result === 'updated' && calm());
     } catch {
@@ -131,8 +139,10 @@ export function App({ store, makeClient, mountPlayer, quick, now }: AppProps) {
     } finally {
       running.current = false;
       setUpdating(false);
+      if (again.current && missing.current) void updateNow.current();
     }
   }, [store, makeClient, now, key]);
+  updateNow.current = update;
   useEffect(() => { void update(); }, [update]);
   useEffect(() => {
     const onOnline = () => { setOnline(true); void update(); };
@@ -265,7 +275,7 @@ export function App({ store, makeClient, mountPlayer, quick, now }: AppProps) {
           onNotUseful={() => back(() => { app.notUseful(watching.id, ownCourse?.id); say(ownCourse ? 'Removed from this course and your feed.' : 'Removed from your feed.'); })}
         />
       )}
-      {over && 'settings' in over && <SettingsScreen app={app} store={store} testKey={testKey} now={now} onBack={() => back()} />}
+      {over && 'settings' in over && <SettingsScreen app={app} store={store} testKey={testKey} now={now} onBack={() => back()} onRestored={async () => { await app.readAgain(); missing.current = true; void update(); }} />}
 
       {dialog && 'steps' in dialog && <StepsSheet app={app} id={dialog.steps} onClose={() => setDialog(null)} onToast={(text) => { say(text); window.scrollTo(0, 0); }} />}
       {dialog && 'opened' in dialog && (
