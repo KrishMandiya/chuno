@@ -1,14 +1,16 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
-import { makeBackup, readBackup, restoreBackup, type Backup } from '../backup/file';
+import { downloadBackup } from '../backup/download';
+import { readBackup, restoreBackup, type Backup } from '../backup/file';
 import type { Store } from '../store/db';
 
 const day = (at: number) => new Date(at).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
+const BIGGEST = 20_000_000; // a real one is far below 1 MB
 const WRONG = { other: 'This is not a Chuno backup. Choose the file whose name starts with chuno-backup.', newer: 'This backup was made by a newer version of Chuno. Close the app, open it again, and try once more.' };
 
 /** "2 courses, 14 finished videos and 1 saved video" */
 function inside(b: Backup): string {
   const count = (n: number, one: string) => (n ? [`${n} ${one}${n === 1 ? '' : 's'}`] : []);
-  const parts = [...count(b.courses.length, 'course'), ...count(new Set(b.paths.flatMap((p) => p.done)).size, 'finished video'), ...count(b.saved.length, 'saved video'), ...count(b.topics.length, 'topic')];
+  const parts = [...count(b.mine.length, 'own subject'), ...count(b.courses.length, 'course'), ...count(new Set(b.paths.flatMap((p) => p.done)).size, 'finished video'), ...count(b.saved.length, 'saved video'), ...count(b.topics.length, 'topic')];
   return parts.length ? parts.join(', ').replace(/, ([^,]*)$/, ' and $1') : 'only your settings';
 }
 
@@ -31,20 +33,14 @@ export function BackupPart({ store, now, onRestored }: { store: Store; now: () =
   async function save() {
     fresh();
     const at = now();
-    const url = URL.createObjectURL(new Blob([JSON.stringify(await makeBackup(store, at))], { type: 'application/json' }));
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = `chuno-backup-${new Date(at).toLocaleDateString('en-CA')}.json`; // 2026-12-25
-    link.click();
-    setTimeout(() => URL.revokeObjectURL(url), 60_000);
-    await store.saveBackupAt(at);
+    try { await downloadBackup(store, at); } catch { setTrouble('The backup could not be made. Close the app, open it again, and try once more.'); return; }
     setLast(at);
     setSaid('The file goes to Downloads. Put a copy in Google Drive too, so you still have it if you lose this device.');
   }
   async function choose(file: File | undefined) {
     if (!file) return;
     fresh();
-    const b = await file.text().then(readBackup, () => 'other' as const);
+    const b = file.size > BIGGEST ? 'other' : await file.text().then(readBackup, () => 'other' as const);
     if (typeof b === 'string') setTrouble(WRONG[b]); else setChosen(b);
     field.current!.value = ''; // the same file can be chosen again
   }
@@ -65,7 +61,7 @@ export function BackupPart({ store, now, onRestored }: { store: Store; now: () =
 
   return (
     <div class="backup">
-      <p class="quiet">Keeps your courses, progress, saved videos and choices in a file. Use it on a new phone, or if this browser is cleared. Your YouTube key is not in the file.</p>
+      <p class="quiet">Keeps your subjects, courses, progress, saved videos and choices in a file. Use it on a new phone, or if this browser is cleared. Your YouTube key is not in the file.</p>
       <button class="button main wide" onClick={() => void save()}>Save a backup</button>
       <button class="button wide" onClick={() => field.current!.click()}>Restore a backup</button>
       <input ref={field} type="file" hidden aria-label="Choose a backup file" onChange={(e) => void choose(e.currentTarget.files?.[0])} />

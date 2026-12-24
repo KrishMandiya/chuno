@@ -6,11 +6,11 @@ export function PrivacyText() {
     <div class="text">
       <p>{APP.name} has no account and no server. Your key, your progress and your saved videos stay in this browser. Everything you choose stays on this device.</p>
       <h3>What goes to YouTube</h3>
-      <p>The app asks YouTube for video details, using your own key. Videos play in YouTube's own player, and pictures come from YouTube. YouTube can collect data about this, such as your internet address and what you watch.</p>
+      <p>The app asks YouTube for video details, using your own key. When you search all of YouTube, look for teachers or follow a topic, the words go to YouTube too. Videos play in YouTube's own player, and pictures come from YouTube. YouTube can collect data about this, such as your internet address and what you watch.</p>
       <h3>What is kept, and for how long</h3>
       <p>Video details from YouTube are refreshed or deleted within 30 days. Your own choices are kept until you delete them.</p>
       <h3>Backup file</h3>
-      <p>A backup is a file that only you have. It holds your courses, progress and choices, but not your key.</p>
+      <p>A backup is a file that only you have. It holds your subjects, courses, progress and choices, but not your key.</p>
       <h3>Deleting everything</h3>
       <p>Clear this website's data in your browser's settings. This deletes your key, progress and saved videos.</p>
       <p>

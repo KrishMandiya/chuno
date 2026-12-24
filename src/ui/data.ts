@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { CHANNELS } from '../catalog/channels';
-import { isKnown, isReady, setOwnSubjects } from '../catalog/subjects';
+import { isReady, setOwnSubjects, SUBJECTS } from '../catalog/subjects';
 import { moveTo } from '../courses/own';
 import { offFeed, withChannels } from '../feed/channels';
 import { currentStep, finish, goTo, mainsFor, NEED, newPath, nextStepId, stepIndex } from '../feed/path';
@@ -39,7 +39,7 @@ export interface Data {
 const ours = new Set(CHANNELS.map((c) => c.id));
 const isOurs = (id: string) => ours.has(id);
 /** What Undo puts back. */
-interface Before extends Pick<Data, 'paths' | 'refused' | 'topics'> { lesson?: { course: string; id: string; at: number }; hidden?: string }
+interface Before extends Pick<Data, 'paths' | 'refused' | 'topics'> { lesson?: { course: string; id: string; at: number }; hidden?: string; place?: Place }
 export interface Opened { subject: SubjectId; from: string }
 export type AppData = NonNullable<ReturnType<typeof useAppData>>;
 
@@ -73,13 +73,23 @@ const hideOff = (d: Data): Data => ({ ...d, removed: offFeed(d.refused, d.channe
 /** Every video in its subject. */
 const inSubjects = (d: Pick<Data, 'channels' | 'settings' | 'mine'>, videos: Iterable<Video>): Map<string, Video> => new Map(withChannels([...videos], d.channels, d.settings?.subjects ?? ['ai'], d.mine).map((v) => [v.id, v]));
 
+type Own = Pick<Data, 'settings' | 'paths' | 'refused' | 'places' | 'saved' | 'topics' | 'courses' | 'channels' | 'mine'>;
+/** Reads everything the person made or chose. */
+async function loadOwn(store: Store, places: Places): Promise<Own> {
+  const [saveds, paths, refused, placeMap, saved, topics, courses, channels, mine] = await Promise.all([store.settings(), store.paths(), store.removed(), places.load(), store.saved(), store.topics(), store.courses(), store.choices(), store.subjects()]);
+  const subjects = saveds?.subjects.filter((id) => SUBJECTS.some((s) => s.id === id) || mine.some((s) => s.id === id)) ?? [];
+  return { settings: saveds && { ...saveds, subjects: subjects.length ? subjects : ['ai'] }, paths, refused, places: placeMap, saved, topics, courses, channels, mine };
+}
+const inRow = <T,>(list: Iterable<T>, key: (x: T) => string): T[] => [...list].sort((a, b) => (key(a) < key(b) ? -1 : 1));
+const idOf = (x: { id: string }) => x.id;
+/** The same text for the same things, in whatever order they were read. */
+const printOf = (o: Own): string => JSON.stringify([o.settings, inRow(o.paths, (p) => p.subject), [...o.refused].sort(), ...[o.places.values(), o.saved, o.topics, o.courses, o.channels, o.mine].map((list) => inRow<{ id: string }>(list, idOf))]);
+
 /** Reads everything that is saved on this device. */
 async function loadAll(store: Store, places: Places): Promise<Data> {
-  const [saveds, videos, paths, refused, gone, placeMap, saved, topics, topicVideos, playlists, courses, channels, mine] = await Promise.all([store.settings(), store.videos(), store.paths(), store.removed(), store.gone(), places.load(), store.saved(), store.topics(), store.topicVideos(), store.playlists(), store.courses(), store.choices(), store.subjects()]);
-  setOwnSubjects(mine.map(toSubject));
-  const subjects = saveds?.subjects.filter(isKnown) ?? [];
-  const settings: Settings | null = saveds && { ...saveds, subjects: subjects.length ? subjects : ['ai'] };
-  return hideOff({ settings, channels, mine, refused, removed: refused, videos: inSubjects({ settings, channels, mine }, videos), paths, gone, places: placeMap, saved, version: 0, courses, playlists: new Map(playlists.map((p) => [p.id, p])), topics, topicVideos: new Map(topicVideos.map((t) => [t.id, t])), exploreVersion: 0 });
+  const [own, videos, gone, topicVideos, playlists] = await Promise.all([loadOwn(store, places), store.videos(), store.gone(), store.topicVideos(), store.playlists()]);
+  setOwnSubjects(own.mine.map(toSubject));
+  return hideOff({ ...own, removed: own.refused, videos: inSubjects(own, videos), gone, version: 0, playlists: new Map(playlists.map((p) => [p.id, p])), topicVideos: new Map(topicVideos.map((t) => [t.id, t])), exploreVersion: 0 });
 }
 
 /** Everything the screens show, and everything a person can do. Null while loading. */
@@ -103,7 +113,7 @@ export function useAppData(store: Store, places: Places, now: () => number) {
 
   const actions = useMemo(() => {
     const d = () => latest.current!;
-    const keep = (more: Pick<Before, 'lesson' | 'hidden'> = {}) => { before.current = { paths: d().paths, refused: d().refused, topics: d().topics, ...more }; };
+    const keep = (more: Pick<Before, 'lesson' | 'hidden' | 'place'> = {}) => { before.current = { paths: d().paths, refused: d().refused, topics: d().topics, ...more }; };
     const saveCourse = (c: OwnCourse) => {
       void store.saveCourse(c);
       change({ courses: d().courses.some((x) => x.id === c.id) ? d().courses.map((x) => (x.id === c.id ? c : x)) : [c, ...d().courses] });
@@ -170,6 +180,13 @@ export function useAppData(store: Store, places: Places, now: () => number) {
       return mine;
     };
 
+    const readAgain = async () => {
+      before.current = null;
+      const { version, exploreVersion } = d();
+      latest.current = { ...(await loadAll(store, places)), version: version + 1, exploreVersion: exploreVersion + 1 };
+      setData(latest.current);
+    };
+
     return {
       /** The newest data, also inside a function that was made earlier. */
       current: d,
@@ -177,7 +194,7 @@ export function useAppData(store: Store, places: Places, now: () => number) {
       done(id: string): Opened | null {
         const v = d().videos.get(id);
         if (!v) return null;
-        keep();
+        keep({ place: d().places.get(id) });
         const path = pathOf(d(), v.subject), own = savedPath(d(), v.subject).done;
         const r = finish(path, id, d().removed, d().settings!.langs, d().gone, placeVideo(v) === stepIndex(path));
         withoutPlace(id);
@@ -192,12 +209,12 @@ export function useAppData(store: Store, places: Places, now: () => number) {
         if (!p.done.includes(id)) savePath({ ...p, done: [...p.done, id] }, false);
       },
       /** Inside an own course the video also leaves that course. */
-      notUseful(id: string, course?: string) { keep(); const lesson = course && takeOut(course, id); if (lesson) before.current!.lesson = lesson; refuse(id); },
+      notUseful(id: string, course?: string) { keep({ place: d().places.get(id) }); const lesson = course && takeOut(course, id); if (lesson) before.current!.lesson = lesson; refuse(id); },
       cannotPlay(id: string) { before.current = null; refuse(id); },
       tooHard(id: string) {
         const v = d().videos.get(id);
         if (!v) return;
-        keep();
+        keep({ place: d().places.get(id) });
         refuse(id);
         savePath({ ...savedPath(d(), v.subject), easy: true }, true);
       },
@@ -216,7 +233,9 @@ export function useAppData(store: Store, places: Places, now: () => number) {
         if (c && !c.ids.includes(old.lesson!.id)) saveCourse({ ...c, ids: c.ids.toSpliced(old.lesson!.at, 0, old.lesson!.id) });
         if (old.hidden) saveHidden((d().settings!.hidden ?? []).filter((x) => x !== old.hidden));
         for (const t of old.topics) if (!d().topics.includes(t)) void store.saveTopic(t);
-        change({ paths, refused: old.refused, topics: old.topics, exploreVersion: d().exploreVersion + (old.topics === d().topics ? 0 : 1) }, moved);
+        const { place } = old;
+        if (place) places.restore(place);
+        change({ ...(place ? { places: new Map(d().places).set(place.id, place) } : {}), paths, refused: old.refused, topics: old.topics, exploreVersion: d().exploreVersion + (old.topics === d().topics ? 0 : 1) }, moved);
       },
       remember(id: string, at: number) {
         const v = d().videos.get(id);
@@ -346,12 +365,9 @@ export function useAppData(store: Store, places: Places, now: () => number) {
         await store.saveSettings(settings);
       },
       /** After restoring a backup: everything is read again. */
-      async readAgain() {
-        before.current = null;
-        const { version, exploreVersion } = d();
-        latest.current = { ...(await loadAll(store, places)), version: version + 1, exploreVersion: exploreVersion + 1 };
-        setData(latest.current);
-      },
+      readAgain,
+      /** Chuno can be open twice, in a tab and as an app. What was done in the other window is read when this one is used again. */
+      async refresh() { if (printOf(await loadOwn(store, places)) !== printOf(d())) await readAgain(); },
       /** After an update. The feed is only built again when that does not disturb reading. */
       async reload(mayRebuild: () => boolean) {
         const [videos, gone, playlists] = await Promise.all([store.videos(), store.gone(), store.playlists()]);

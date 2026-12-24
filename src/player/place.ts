@@ -48,5 +48,7 @@ export function createPlaces({ store, quick, now }: PlacesOptions) {
       return place;
     },
     forget,
+    /** Brings back a place that was forgotten a moment ago. */
+    restore(place: Place) { saveQuick(place); void store.savePlace(place); },
   };
 }

@@ -3,13 +3,18 @@ import '@fontsource/mukta/devanagari-400.css';
 import '@fontsource/mukta/devanagari-700.css';
 import { render } from 'preact';
 import { App } from './app';
+import { downloadBackup } from './backup/download';
 import { mountPlayer } from './player/player';
 import { openStore } from './store/db';
+import { Safe } from './ui/safe';
 import './ui/style.css';
 import { createClient } from './youtube/client';
 
 const root = document.getElementById('app')!;
 openStore().then(
-  (store) => render(<App store={store} makeClient={(key) => createClient({ key, store })} mountPlayer={mountPlayer} quick={localStorage} now={Date.now} />, root),
+  (store) => render(
+    <Safe onBackup={() => downloadBackup(store, Date.now())} onReload={() => location.reload()}>
+      <App store={store} makeClient={(key) => createClient({ key, store })} mountPlayer={mountPlayer} quick={localStorage} now={Date.now} />
+    </Safe>, root),
   () => { root.textContent = 'This browser does not let the app save anything. Open it in a normal window, not a private one.'; },
 );

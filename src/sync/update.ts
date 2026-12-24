@@ -59,6 +59,8 @@ export async function runUpdate({ store, client, now, online, missing: wantMissi
   const total = channels.length + 1;
   let asked = false;
   let failure: Problem | null = null;
+  /** Nothing asked means nothing new, so the screens need not read everything again. */
+  const tell = (done: number) => { if (asked) onProgress?.({ done, total }); };
 
   async function getDetails(ids: string[]) {
     for (const part of chunks(ids)) {
@@ -104,7 +106,7 @@ export async function runUpdate({ store, client, now, online, missing: wantMissi
     const missing = (id: string) => isOld(id) && (!gone.has(id) || due.length > 0);
     await getDetails(picks.filter(missing));
     let done = total - due.length;
-    onProgress?.({ done, total }); // Home can be shown now
+    tell(done); // Home can be shown now
     for (const c of lists.filter((x) => [x, ...(x.also ?? [])].some((at) => followed.includes(at.subject)) && start - (playlists.get(x.id)?.fetchedAt ?? -Infinity) >= REFRESH_COURSES)) {
       const ids: string[] = [];
       try {
@@ -122,7 +124,7 @@ export async function runUpdate({ store, client, now, online, missing: wantMissi
       await getDetails(ids.filter((id) => !have.has(id)));
       await store.savePlaylist({ id: c.id, ids: [...new Set(ids)], fetchedAt: start });
     }
-    onProgress?.({ done, total });
+    tell(done);
 
     const older = () => channels.filter((c) => { const s = stateOf(c); return s.next !== null && s.pages < MAX_PAGES; });
     if (due.length || older().length) {
@@ -135,11 +137,11 @@ export async function runUpdate({ store, client, now, online, missing: wantMissi
       for (const c of due) {
         const list = uploads.get(c.id);
         await tryChannel(c, async () => { if (!list) throw new YouTubeError('other'); await getPage(c, list, null); });
-        onProgress?.({ done: ++done, total });
+        tell(++done);
       }
       for (let list = older(); list.length; list = older()) {
         for (const c of list) await tryChannel(c, async () => { const from = uploads.get(c.id); if (!from) throw new YouTubeError('other'); await getPage(c, from, stateOf(c).next); });
-        onProgress?.({ done: total, total });
+        tell(total);
       }
     }
 

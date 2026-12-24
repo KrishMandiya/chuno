@@ -3,7 +3,7 @@ import { useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { isReady, subject } from '../catalog/subjects';
 import { coursesInOrder } from '../courses/build';
 import { buildFeed } from '../feed/build';
-import { currentStep, stepIndex } from '../feed/path';
+import { currentStep, remaining, stepIndex } from '../feed/path';
 import { focusOf } from '../subjects/followed';
 import type { FeedItem, OwnId, SubjectId, Topic, Video } from '../types';
 import { pathOf, progress, unit, type AppData, type Data } from './data';
@@ -50,12 +50,13 @@ function StepPanel({ app, id, onSteps, onCourse, onToast, findMore }: { app: App
   const { done, all } = progress(app.data, id), next = s.steps[k + 1], own = !isReady(id), stays = own && !next; // the last step of an own subject stays open
   const finished = done >= all && !stays;
   const course = courseForStep(app.data, id, step.id);
+  const { data } = app, left = remaining(path, data.removed, data.settings!.langs, data.gone).reduce((sum, x) => sum + (data.videos.get(x)?.seconds ?? 0) - (data.places.get(x)?.at ?? 0), 0);
   const skip = () => { app.skip(id); onToast(`Moved on from ${step.name}.`); };
   return (
     <section class="panel large">
       <span class="quiet">Step {k + 1} of {s.steps.length}</span>
       <h2>{step.name}</h2>
-      <p class="quiet">{`${stays ? 'This is the last step. It stays open, and new videos come here.' : `${done} of ${all} ${unit(id)} ${own ? 'finished' : 'done'}.`}${next && !finished ? ` Finish them to open ${next.name}.` : ''}${step.note ? ` ${step.note}` : ''}`}</p>
+      <p class="quiet">{`${stays ? 'This is the last step. It stays open, and new videos come here.' : `${done} of ${all} ${unit(id)} ${own ? 'finished' : 'done'}${left > 0 ? `, ${minutes(left)} to go` : ''}.`}${next && !finished ? ` Finish them to open ${next.name}.` : ''}${step.note ? ` ${step.note}` : ''}`}</p>
       {!stays && <Bars done={done} all={all} />}
       <div class="buttons">
         {finished && <button class="button main wide" onClick={skip}>{next ? `Open ${next.name}` : 'Finish this path'}</button>}

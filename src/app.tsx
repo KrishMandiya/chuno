@@ -167,12 +167,24 @@ export function App({ store, makeClient, mountPlayer, quick, now }: AppProps) {
   useEffect(() => {
     const onOnline = () => { setOnline(true); void update(); };
     const onOffline = () => setOnline(false);
-    const onShow = () => { if (document.visibilityState === 'visible') void update(); };
+    const onShow = () => { if (document.visibilityState === 'visible') void appNow.current?.refresh().then(update); };
     addEventListener('online', onOnline);
     addEventListener('offline', onOffline);
     document.addEventListener('visibilitychange', onShow);
     return () => { removeEventListener('online', onOnline); removeEventListener('offline', onOffline); document.removeEventListener('visibilitychange', onShow); };
   }, [update]);
+
+  /* Keeping what a person did */
+  const [notSaved, setNotSaved] = useState(false);
+  useEffect(() => {
+    const onProblem = (e: PromiseRejectionEvent) => { if (e.reason instanceof DOMException) setNotSaved(true); }; // the database could not write
+    addEventListener('unhandledrejection', onProblem);
+    return () => removeEventListener('unhandledrejection', onProblem);
+  }, []);
+  const isSetUp = Boolean(app?.data.settings);
+  useEffect(() => { // so the browser does not clear the data when the phone gets full
+    if (isSetUp) void navigator.storage?.persisted?.().then((safe) => { if (!safe) void navigator.storage.persist?.(); });
+  }, [isSetUp]);
 
   /* New videos for topics: once a day, and only when Explore is open */
   const topicsRunning = useRef(false);
@@ -193,7 +205,7 @@ export function App({ store, makeClient, mountPlayer, quick, now }: AppProps) {
   const { data } = app;
   const testKey = (k: string) => makeClient(k).test();
   if (!data.settings) {
-    return <Setup testKey={testKey} now={now} onFinish={(s) => { void app.saveSettings(s); void navigator.storage?.persist?.(); }} />;
+    return <Setup testKey={testKey} now={now} onFinish={(s) => void app.saveSettings(s)} />;
   }
 
   const { subjects } = data.settings;
@@ -249,7 +261,8 @@ export function App({ store, makeClient, mountPlayer, quick, now }: AppProps) {
     : current === 'offline' ? <Message title="Connect to the internet" text="Your lessons need to be loaded again. Your progress is safe."><button class="button" onClick={() => { setOnline(navigator.onLine); void update(); }}>Try again</button></Message>
     : said ? <Message title={said.title} text={said.text}>{fix}</Message>
     : <Message title="Getting your lessons" text="This takes a few seconds the first time." />;
-  const line = !empty && said ? <Line title={said.title} text={said.text + works}>{fix}</Line> : undefined;
+  const line = notSaved ? <Line title="Your last change was not saved" text="This device may be full. Free some space, then close the app and open it again." />
+    : !empty && said ? <Line title={said.title} text={said.text + works}>{fix}</Line> : undefined;
 
   const watching = over && 'watch' in over ? data.videos.get(over.watch) : undefined;
   const openVideo = (id: string) => open({ watch: id });

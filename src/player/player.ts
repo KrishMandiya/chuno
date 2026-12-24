@@ -18,13 +18,16 @@ declare global {
   interface Window { YT?: YTApi; onYouTubeIframeAPIReady?: () => void }
 }
 
+const WAIT = 20_000;
 let loading: Promise<YTApi> | null = null;
 function loadApi(): Promise<YTApi> {
   return (loading ??= new Promise((done, fail) => {
-    window.onYouTubeIframeAPIReady = () => done(window.YT!);
     const script = document.createElement('script');
+    const giveUp = () => { clearTimeout(late); loading = null; script.remove(); fail(new Error('player did not load')); };
+    const late = setTimeout(giveUp, WAIT); // otherwise a slow connection leaves a black square without a word
+    window.onYouTubeIframeAPIReady = () => { clearTimeout(late); done(window.YT!); };
     script.src = 'https://www.youtube.com/iframe_api';
-    script.onerror = () => { loading = null; script.remove(); fail(new Error('player did not load')); };
+    script.onerror = giveUp;
     document.head.append(script);
   }));
 }

@@ -35,6 +35,7 @@ describe('problems', () => {
   test.each<[string, () => Response | Error, Problem]>([
     ['wrong key', () => refusal(400, { detail: 'API_KEY_INVALID' }), 'bad-key'],
     ['website not allowed', () => refusal(403, { detail: 'API_KEY_HTTP_REFERRER_BLOCKED' }), 'blocked-site'],
+    ['website not allowed, as YouTube really answers since December 2026', () => refusal(403, { detail: 'ACCESS_DENIED', error: 'forbidden' }), 'blocked-site'],
     ['YouTube not turned on', () => refusal(403, { detail: 'SERVICE_DISABLED' }), 'api-off'],
     ['YouTube not turned on, old style', () => refusal(403, { error: 'accessNotConfigured' }), 'api-off'],
     ['key limited to other services', () => refusal(403, { detail: 'API_KEY_SERVICE_BLOCKED' }), 'api-off'],

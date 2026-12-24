@@ -16,6 +16,7 @@ const REASONS: Record<string, Problem> = {
   API_KEY_INVALID: 'bad-key',
   keyInvalid: 'bad-key',
   API_KEY_HTTP_REFERRER_BLOCKED: 'blocked-site',
+  ACCESS_DENIED: 'blocked-site', // what YouTube really answers (checked on 25 December 2026)
   SERVICE_DISABLED: 'api-off',
   accessNotConfigured: 'api-off',
   API_KEY_SERVICE_BLOCKED: 'api-off',
