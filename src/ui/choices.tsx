@@ -1,0 +1,29 @@
+import { SUBJECTS } from '../catalog/subjects';
+import type { Lang, SubjectId } from '../types';
+
+export const LANGS: { id: Lang; name: string; text: string }[] = [
+  { id: 'hinglish', name: 'Hinglish', text: 'Indian creators mixing Hindi and English' },
+  { id: 'english', name: 'English', text: 'Creators speaking English' },
+];
+const ABOUT: Record<SubjectId, string> = { ai: 'Using AI, prompting, tools and agents', content: 'Editing, hooks, scripts and storytelling' };
+export const SUBJECT_CHOICES = SUBJECTS.map((s) => ({ id: s.id, name: s.name, text: ABOUT[s.id] }));
+
+/** A list of tick boxes. With `keepOne`, the last ticked box cannot be turned off. */
+export function Choices<T extends string>({ options, chosen, onChange, keepOne }: { options: { id: T; name: string; text: string }[]; chosen: T[]; onChange: (c: T[]) => void; keepOne?: boolean }) {
+  return (
+    <div class="choices">
+      {options.map((o) => {
+        const on = chosen.includes(o.id);
+        return (
+          <label key={o.id}>
+            <input
+              type="checkbox" checked={on} disabled={keepOne && on && chosen.length === 1}
+              onChange={() => onChange(options.map((x) => x.id).filter((id) => (id === o.id ? !on : chosen.includes(id))))}
+            />
+            <span><b>{o.name}</b> <span class="quiet">{o.text}</span></span>
+          </label>
+        );
+      })}
+    </div>
+  );
+}

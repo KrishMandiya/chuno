@@ -1,0 +1,53 @@
+import type { ComponentChildren } from 'preact';
+import { useEffect, useRef } from 'preact/hooks';
+import type { Place, Video } from '../types';
+import { clock } from './format';
+
+const PATHS = {
+  tick: <path d="M5 12.5l4.5 4.5L19 7.5" />,
+  back: <path d="M15 5l-7 7 7 7" />,
+  home: <path d="M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-5v-6h-4v6H5a1 1 0 0 1-1-1z" />,
+  save: <path d="M6 4h12v16l-6-4.5L6 20z" />,
+  settings: <path d="M4 7h9M17 7h3M4 17h3M11 17h9M13 7a2 2 0 1 0 4 0 2 2 0 1 0-4 0M7 17a2 2 0 1 0 4 0 2 2 0 1 0-4 0" />,
+};
+export const Icon = ({ name }: { name: keyof typeof PATHS }) => <svg viewBox="0 0 24 24" aria-hidden="true">{PATHS[name]}</svg>;
+
+/** YouTube's picture of a video, its length, and how far it was watched. */
+export function Picture({ video, place, large }: { video: Video; place?: Place; large?: boolean }) {
+  const small = `https://i.ytimg.com/vi/${video.id}/mqdefault.jpg`;
+  return (
+    <span class="picture">
+      <img
+        src={large ? `https://i.ytimg.com/vi/${video.id}/hq720.jpg` : small} alt="" loading="lazy"
+        onError={(e) => { const i = e.currentTarget; if (i.src !== small) i.src = small; else i.style.visibility = 'hidden'; }}
+      />
+      <span class="length">{clock(video.seconds)}</span>
+      {place && <span class="watched"><i style={{ width: `${Math.min(100, (place.at / video.seconds) * 100)}%` }} /></span>}
+    </span>
+  );
+}
+
+/** A small video row with a picture on the left. */
+export function Row({ video, place, tag, detail, onOpen, card }: { video: Video; place?: Place; tag?: string; detail: string; onOpen: (id: string) => void; card?: boolean }) {
+  return (
+    <button class="row" data-open={video.id} data-card={card ? video.id : undefined} onClick={() => onOpen(video.id)}>
+      <Picture video={video} place={place} />
+      <span>
+        {tag && <span class="tag">{tag}</span>}
+        <span class="title">{video.title}</span>
+        <span class="quiet">{detail}</span>
+      </span>
+    </button>
+  );
+}
+
+/** A sheet from the bottom of the screen. Closes with Escape or the phone's Back gesture on dialogs. */
+export function Sheet({ children, onClose }: { children: ComponentChildren; onClose: () => void }) {
+  const ref = useRef<HTMLDialogElement>(null);
+  useEffect(() => {
+    const d = ref.current!;
+    if (d.showModal) d.showModal(); else d.setAttribute('open', '');
+    return () => d.close?.();
+  }, []);
+  return <dialog ref={ref} class="sheet" onCancel={(e) => { e.preventDefault(); onClose(); }}>{children}</dialog>;
+}

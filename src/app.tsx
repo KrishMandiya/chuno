@@ -1,0 +1,206 @@
+import { useCallback, useEffect, useMemo, useRef, useState } from 'preact/hooks';
+import { createPlaces } from './player/place';
+import type { MountPlayer } from './player/player';
+import type { Store } from './store/db';
+import { runUpdate } from './sync/update';
+import type { SubjectId } from './types';
+import { useAppData, progress, type Opened } from './ui/data';
+import { Home, type Tab } from './ui/home';
+import { Line, Message, PROBLEMS, siteAddress } from './ui/message';
+import { Icon } from './ui/parts';
+import { SavedList } from './ui/saved';
+import { SettingsScreen } from './ui/settings';
+import { Setup } from './ui/setup';
+import { OpenedSheet, StepsSheet } from './ui/sheets';
+import { Watch } from './ui/watch';
+import type { Client, Problem } from './youtube/client';
+
+export interface AppProps {
+  store: Store;
+  makeClient: (key: string) => Client;
+  mountPlayer: MountPlayer;
+  quick: Storage;
+  now: () => number;
+}
+/** What is open on top of Home. Kept in the browser history, so the phone's Back works. */
+type Over = { watch: string } | { settings: true } | null;
+type Dialog = { steps: SubjectId } | { opened: Opened } | null;
+
+const readOver = (state: unknown): Over => {
+  const s = state as { watch?: unknown; settings?: unknown } | null;
+  return typeof s?.watch === 'string' ? { watch: s.watch } : s?.settings === true ? { settings: true } : null;
+};
+
+export function App({ store, makeClient, mountPlayer, quick, now }: AppProps) {
+  const places = useMemo(() => createPlaces({ store, quick, now }), [store, quick, now]);
+  const app = useAppData(store, places, now);
+  const [page, setPage] = useState<'home' | 'saved'>('home');
+  const [tab, setTab] = useState<Tab>('all');
+  const [over, setOver] = useState<Over>(null);
+  const [dialog, setDialog] = useState<Dialog>(null);
+  const [toast, setToast] = useState<{ text: string; undo: boolean } | null>(null);
+  const [online, setOnline] = useState(() => navigator.onLine);
+  const [updating, setUpdating] = useState(false);
+  const [problem, setProblem] = useState<Problem | null>(null);
+  const [showAddress, setShowAddress] = useState(false);
+  const afterBack = useRef<(() => void) | null>(null);
+  const overNow = useRef<Over>(null);
+  overNow.current = over;
+
+  /* Moving between screens */
+  useEffect(() => {
+    if (history.state) history.replaceState(null, ''); // after a reload, start at the feed
+    const onPop = (e: PopStateEvent) => {
+      setOver(readOver(e.state));
+      const then = afterBack.current;
+      afterBack.current = null;
+      then?.();
+    };
+    addEventListener('popstate', onPop);
+    return () => removeEventListener('popstate', onPop);
+  }, []);
+  const open = (next: NonNullable<Over>) => {
+    if (overNow.current) history.replaceState(next, ''); else history.pushState(next, '');
+    setToast(null);
+    setOver(next);
+  };
+  const back = (then?: () => void) => { afterBack.current = then ?? null; history.back(); };
+  useEffect(() => {
+    document.documentElement.classList.toggle('covered', over !== null);
+  }, [over]);
+
+  /* Toast */
+  useEffect(() => {
+    if (!toast) return;
+    const t = setTimeout(() => setToast(null), 6000);
+    return () => clearTimeout(t);
+  }, [toast]);
+  const say = (text: string, undo = true) => setToast({ text, undo });
+
+  /* Getting new videos */
+  const running = useRef(false);
+  const key = app?.data.settings?.key;
+  const appNow = useRef(app);
+  appNow.current = app;
+  const update = useCallback(async () => {
+    if (!key || running.current) return;
+    running.current = true;
+    setUpdating(true);
+    const calm = () => overNow.current === null && window.scrollY < 200;
+    try {
+      const result = await runUpdate({
+        store, client: makeClient(key), now, online: () => navigator.onLine,
+        onProgress: ({ done }) => { if (done <= 1 || appNow.current?.data.videos.size === 0) void appNow.current?.reload(() => false); },
+      });
+      setProblem(result === 'fresh' || result === 'updated' ? null : result);
+      if (result !== 'fresh') await appNow.current?.reload(() => result === 'updated' && calm());
+    } catch {
+      setProblem('other');
+    } finally {
+      running.current = false;
+      setUpdating(false);
+    }
+  }, [store, makeClient, now, key]);
+  useEffect(() => { void update(); }, [update]);
+  useEffect(() => {
+    const onOnline = () => { setOnline(true); void update(); };
+    const onOffline = () => setOnline(false);
+    const onShow = () => { if (document.visibilityState === 'visible') void update(); };
+    addEventListener('online', onOnline);
+    addEventListener('offline', onOffline);
+    document.addEventListener('visibilitychange', onShow);
+    return () => { removeEventListener('online', onOnline); removeEventListener('offline', onOffline); document.removeEventListener('visibilitychange', onShow); };
+  }, [update]);
+
+  if (!app) return null;
+  const { data } = app;
+  const testKey = (k: string) => makeClient(k).test();
+  if (!data.settings) {
+    return <Setup testKey={testKey} now={now} onFinish={(s) => { void app.saveSettings(s); void navigator.storage?.persist?.(); }} />;
+  }
+
+  const { subjects } = data.settings;
+  const shownTab: Tab = subjects.length === 1 ? subjects[0]! : tab !== 'all' && !subjects.includes(tab) ? 'all' : tab;
+  const goTab = (t: Tab) => { setTab(t); window.scrollTo(0, 0); };
+
+  const done = (id: string) => {
+    const v = app.current().videos.get(id);
+    if (!v) return;
+    const before = progress(app.current(), v.subject);
+    const opened = app.done(id);
+    if (opened) {
+      setToast(null);
+      setDialog({ opened });
+      window.scrollTo(0, 0);
+      return;
+    }
+    const after = progress(app.current(), v.subject);
+    say(after.done > before.done ? `Done. ${after.done} of ${after.all} main lessons.` : 'Done.');
+  };
+
+  /* Messages */
+  const current: Problem | null = online ? problem : 'offline';
+  const said = current ? PROBLEMS[current] : null;
+  const fix = said && (
+    <>
+      {said.fix === 'settings' && <button class="link" onClick={() => open({ settings: true })}>Open settings</button>}
+      {said.fix === 'address' && (showAddress ? <code>{siteAddress()}</code> : <button class="link" onClick={() => setShowAddress(true)}>Show the address</button>)}
+      {(said.fix === 'again' || said.fix === 'address') && !updating && <button class="link" onClick={() => void update()}>Try again</button>}
+    </>
+  );
+  const works = current === 'limit' || current === 'server' || current === 'other' ? ' Your feed still works.' : '';
+  const empty = data.videos.size === 0;
+  const message = !empty ? undefined
+    : current === 'offline' ? <Message title="Connect to the internet" text="Your lessons need to be loaded again. Your progress is safe."><button class="button" onClick={() => { setOnline(navigator.onLine); void update(); }}>Try again</button></Message>
+    : said ? <Message title={said.title} text={said.text}>{fix}</Message>
+    : <Message title="Getting your lessons" text="This takes a few seconds the first time." />;
+  const line = !empty && said ? <Line title={said.title} text={said.text + works}>{fix}</Line> : undefined;
+
+  const watching = over && 'watch' in over ? data.videos.get(over.watch) : undefined;
+  const openVideo = (id: string) => open({ watch: id });
+  const covered = over !== null;
+
+  return (
+    <>
+      <div class="base" aria-hidden={covered || undefined} inert={covered}>
+        <div hidden={page !== 'home'}>
+          <Home
+            app={app} tab={shownTab} onTab={goTab} day={new Date(now()).toDateString()} line={line} message={message}
+            onOpen={openVideo} onDone={done} onSteps={(steps) => setDialog({ steps })} onSettings={() => open({ settings: true })}
+            onToast={(text) => { say(text); window.scrollTo(0, 0); }}
+          />
+        </div>
+        {page === 'saved' && <SavedList app={app} onOpen={openVideo} />}
+        <nav class="dock" aria-label="Menu">
+          <button aria-current={page === 'home' ? 'page' : undefined} onClick={() => { setPage('home'); window.scrollTo(0, 0); }}><Icon name="home" />Home</button>
+          <button aria-current={page === 'saved' ? 'page' : undefined} onClick={() => { setPage('saved'); window.scrollTo(0, 0); }}><Icon name="save" />Saved</button>
+        </nav>
+      </div>
+
+      {watching && (
+        <Watch
+          key={watching.id} app={app} video={watching} mountPlayer={mountPlayer} onBack={() => back()} onOpen={openVideo}
+          onDone={() => back(() => done(watching.id))}
+          onTooHard={() => back(() => { app.tooHard(watching.id); say('Removed. Showing easier videos.'); window.scrollTo(0, 0); })}
+          onNotUseful={() => back(() => { app.notUseful(watching.id); say('Removed from your feed.'); })}
+        />
+      )}
+      {over && 'settings' in over && <SettingsScreen app={app} store={store} testKey={testKey} now={now} onBack={() => back()} />}
+
+      {dialog && 'steps' in dialog && <StepsSheet app={app} id={dialog.steps} onClose={() => setDialog(null)} onToast={(text) => { say(text); window.scrollTo(0, 0); }} />}
+      {dialog && 'opened' in dialog && (
+        <OpenedSheet
+          app={app} opened={dialog.opened} onClose={() => setDialog(null)}
+          onShow={() => { setTab(dialog.opened.subject); setPage('home'); setDialog(null); window.scrollTo(0, 0); }}
+          onUndo={() => { app.undo(); setDialog(null); }}
+        />
+      )}
+      {toast && (
+        <div class="toast" role="status">
+          <span>{toast.text}</span>
+          {toast.undo && <button onClick={() => { app.undo(); setToast(null); }}>Undo</button>}
+        </div>
+      )}
+    </>
+  );
+}

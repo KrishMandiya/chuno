@@ -1,0 +1,52 @@
+export type PlayerState = 'playing' | 'paused' | 'ended' | 'other';
+/** Our own number for "the player did not load". Real YouTube errors are 2 and higher. */
+export const NOT_LOADED = 0;
+
+export interface PlayerOptions {
+  id: string;
+  start: number;
+  onState: (s: PlayerState) => void;
+  onError: (code: number) => void;
+}
+export type MountPlayer = (el: HTMLElement, o: PlayerOptions) => { time: () => number; destroy: () => void };
+
+interface YTPlayer { getCurrentTime?: () => number; destroy?: () => void }
+interface YTApi { Player: new (el: HTMLElement, o: unknown) => YTPlayer }
+declare global {
+  interface Window { YT?: YTApi; onYouTubeIframeAPIReady?: () => void }
+}
+
+let loading: Promise<YTApi> | null = null;
+function loadApi(): Promise<YTApi> {
+  return (loading ??= new Promise((done, fail) => {
+    window.onYouTubeIframeAPIReady = () => done(window.YT!);
+    const script = document.createElement('script');
+    script.src = 'https://www.youtube.com/iframe_api';
+    script.onerror = () => { loading = null; script.remove(); fail(new Error('player did not load')); };
+    document.head.append(script);
+  }));
+}
+const STATES: Record<number, PlayerState> = { 0: 'ended', 1: 'playing', 2: 'paused' };
+
+/** YouTube's own player. It never starts by itself. */
+export const mountPlayer: MountPlayer = (el, { id, start, onState, onError }) => {
+  let player: YTPlayer | null = null;
+  let closed = false;
+  loadApi().then((YT) => {
+    if (closed) return;
+    const holder = document.createElement('div'); // YouTube replaces this element with its player
+    el.replaceChildren(holder);
+    player = new YT.Player(holder, {
+      videoId: id, width: '100%', height: '100%',
+      playerVars: { playsinline: 1, rel: 0, start },
+      events: {
+        onStateChange: (e: { data: number }) => { if (!closed) onState(STATES[e.data] ?? 'other'); },
+        onError: (e: { data: number }) => { if (!closed) onError(e.data); },
+      },
+    });
+  }, () => { if (!closed) onError(NOT_LOADED); });
+  return {
+    time: () => player?.getCurrentTime?.() ?? 0,
+    destroy: () => { closed = true; player?.destroy?.(); el.replaceChildren(); },
+  };
+};
