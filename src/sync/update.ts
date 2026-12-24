@@ -1,6 +1,5 @@
-import { COURSES } from '../catalog/playlists';
+import { COURSES, LISTS, type Course, type List } from '../catalog/playlists';
 import { pickedIds, SUBJECTS } from '../catalog/subjects';
-import { courseIn } from '../courses/build';
 import { teachersOf, type Teacher } from '../feed/channels';
 import type { ChannelState, Store } from '../store/db';
 import type { Lang, SubjectId } from '../types';
@@ -43,7 +42,8 @@ export async function runUpdate({ store, client, now, online, missing: wantMissi
   // What is known about videos from teachers outside our channels.
   const others = new Map<string, { subject: SubjectId; lang: Lang }>((await store.found()).map((f) => [f.id, f]));
   const playlists = new Map((await store.playlists()).map((p) => [p.id, p]));
-  for (const c of COURSES) for (const id of playlists.get(c.id)?.ids ?? []) others.set(id, c);
+  const lists: (List & Partial<Course>)[] = [...COURSES, ...LISTS];
+  for (const c of lists) for (const id of playlists.get(c.id)?.ids ?? []) others.set(id, c);
   const [settings, own] = await Promise.all([store.settings(), store.subjects()]);
   const followed = settings?.subjects ?? SUBJECTS.map((s) => s.id);
   const searched = own.filter((s) => followed.includes(s.id)).flatMap((s) => Object.values(s.more ?? {}).flat()); // for the steps of own subjects
@@ -103,7 +103,7 @@ export async function runUpdate({ store, client, now, online, missing: wantMissi
     await getDetails(picks.filter(missing));
     let done = total - due.length;
     onProgress?.({ done, total }); // Home can be shown now
-    for (const c of COURSES.filter((x) => courseIn(x, followed) && start - (playlists.get(x.id)?.fetchedAt ?? -Infinity) >= REFRESH_COURSES)) {
+    for (const c of lists.filter((x) => [x, ...(x.also ?? [])].some((at) => followed.includes(at.subject)) && start - (playlists.get(x.id)?.fetchedAt ?? -Infinity) >= REFRESH_COURSES)) {
       const ids: string[] = [];
       try {
         for (let page = 0, next: string | undefined = ''; next !== undefined && page < MAX_PAGES; page++) {

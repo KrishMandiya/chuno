@@ -1,4 +1,4 @@
-import { COURSES, type Course } from '../catalog/playlists';
+import { COURSES, LISTS, type Course, type List } from '../catalog/playlists';
 import { subject } from '../catalog/subjects';
 import { judge } from '../feed/judge';
 import { stepIndex } from '../feed/path';
@@ -7,7 +7,7 @@ import type { Playlist } from '../store/db';
 import type { Lang, PathState, SubjectId, Video } from '../types';
 
 /** The lessons of a course, first to last. Lessons that YouTube no longer has are left out. */
-export function lessonsOf(course: Course, list: Playlist | undefined, videos: Map<string, Video>, removed: Set<string>): Video[] {
+export function lessonsOf(course: List & Partial<Course>, list: Playlist | undefined, videos: Map<string, Video>, removed: Set<string>): Video[] {
   const lessons = (list?.ids ?? []).flatMap((id) => videos.get(id) ?? []).filter((v) => !removed.has(v.id) && !course.skip?.includes(v.id));
   if (course.numbered) return lessons.sort((a, b) => numberIn(a.title) - numberIn(b.title));
   return course.newestFirst ? lessons.reverse() : lessons;
@@ -18,8 +18,8 @@ const numberIn = (title: string): number => Number(/\d+/.exec(title)?.[0] ?? Inf
 /** Where a course belongs in one of these subjects. */
 export const courseIn = (c: Course, shown: SubjectId[]) => [c, ...(c.also ?? [])].find((x) => shown.includes(x.subject));
 
-/** The lessons of all suggested courses. In some subjects they only appear in their course, because each one needs the one before it. */
-export const inCourses = (lists: Map<string, Playlist>): Set<string> => new Set(COURSES.flatMap((c) => lists.get(c.id)?.ids ?? []));
+/** The lessons of every playlist we read, first to last. */
+export const coursesInOrder = (lists: Map<string, Playlist>, videos: Map<string, Video>): string[][] => [...LISTS, ...COURSES].map((c) => lessonsOf(c, lists.get(c.id), videos, new Set()).map((v) => v.id));
 
 /** How many lessons are done, and the first one that is not. */
 export function courseProgress(lessons: Video[], paths: PathState[]): { done: number; next: Video | undefined } {

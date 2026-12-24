@@ -2,6 +2,7 @@ import { subject } from '../catalog/subjects';
 import { judge } from '../feed/judge';
 import { stepIndex } from '../feed/path';
 import { isUnwanted, placeVideo } from '../feed/place';
+import { partOf } from '../feed/series';
 import { steady } from '../feed/steady';
 import type { FeedItem, Lang, PathState, Topic, Video } from '../types';
 
@@ -40,7 +41,9 @@ export function buildExplore({ videos, topics, paths, removed, langs, today, inC
     const p = path.get(v.subject);
     if (!p || v.found || !langs.includes(v.lang) || !judge(v).ok || (!v.picked && isUnwanted(v))) continue;
     const step = placeVideo(v);
-    if (step === stepIndex(p) || (!v.picked && inCourse?.has(v.id) && subject(p.subject).lessonsOnly)) continue;
+    // Lessons that need the ones before them stay in My steps and Courses, where the order is kept.
+    const later = !v.picked && subject(p.subject).lessonsOnly && (inCourse?.has(v.id) || (partOf(v)?.n ?? 0) > 1);
+    if (step === stepIndex(p) || later) continue;
     channel.push({ item: { video: v, why: 'channel', stepName: '' }, order: steady(v.id + today) + age(v.published, today) + (step < 0 ? 0.4 : 0) }); // lessons before news and talk
   }
   const fromChannels = sorted(channel);

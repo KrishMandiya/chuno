@@ -59,3 +59,22 @@ export const COURSES: Course[] = [
   { id: 'PLd9tDukllEeoC1ybK9jVjpEGaVcGRZuqW', name: 'Learn to sell', by: 'Sahil Khanna', subject: 'business', step: 'biz-sell', lang: 'hinglish', newestFirst: true },
   { id: 'PLd9tDukllEepGimqr-eiBtvPEahDkUShQ', name: 'Marketing for a small business', by: 'Sahil Khanna', subject: 'business', step: 'biz-market', lang: 'hinglish', newestFirst: true },
 ];
+
+export type List = Pick<Course, 'id' | 'by' | 'subject' | 'lang'>;
+/** Older lessons of our teachers. They come into the feed, step by step, but are not offered as a course. */
+export const LISTS: List[] = [
+  { id: 'PLZPZq0r_RZOOkUQbat8LyQii36cJf2SWT', by: 'Bro Code', subject: 'programming', lang: 'english' },
+  { id: 'PLblh5JKOoLUICTaGLRoHQDuF_7q2GfuJF', by: 'StatQuest', subject: 'aiml', lang: 'english' }, // machine learning
+  { id: 'PLblh5JKOoLUK0FLuzwntyYI10UQFUhsY9', by: 'StatQuest', subject: 'aiml', lang: 'english' }, // statistics
+  { id: 'PLQ-uHSnFig5PjfCy7mE77XMGhgky9HV3o', by: 'Y Combinator', subject: 'business', lang: 'english' }, // Startup School 2020
+  { id: 'PLQ-uHSnFig5OMuEYI4rnNz08BIHxhxdHG', by: 'Y Combinator', subject: 'business', lang: 'english' }, // 2019
+  { id: 'PLQ-uHSnFig5NVnJ_cLWM7dLuMQRDeekoX', by: 'Y Combinator', subject: 'business', lang: 'english' }, // 2018
+  { id: 'PLzKJi2GjpkEHHf_Ter92iaophXTa7Ae2j', by: 'The Futur', subject: 'business', lang: 'english' }, // pricing
+  { id: 'PLzKJi2GjpkEE5gCgf98vhnAf4ynZTCFfx', by: 'The Futur', subject: 'business', lang: 'english' }, // starting
+  { id: 'PLd9tDukllEepTKfQr7Cen06yC9hjADvbG', by: 'Sahil Khanna', subject: 'business', lang: 'hinglish' }, // how companies earn
+  { id: 'PLd9tDukllEepC2Ga6oqBcuMmuUOR8z6Ev', by: 'Sahil Khanna', subject: 'business', lang: 'hinglish' }, // starting
+  { id: 'PLd9tDukllEepWe_LU1m0anjlERuVEvd0s', by: 'Sahil Khanna', subject: 'business', lang: 'hinglish' }, // entrepreneurship
+  { id: 'PLd9tDukllEeoEV_iwkpnedKHBIv1eX9ww', by: 'Sahil Khanna', subject: 'business', lang: 'hinglish' }, // marketing
+  { id: 'PLd9tDukllEeqwsrsiNmUEFaQvPpOitH7N', by: 'Sahil Khanna', subject: 'business', lang: 'hinglish' }, // managing
+  { id: 'PLd9tDukllEerj1lg4yUyQcCpnaJugFUSv', by: 'Sahil Khanna', subject: 'business', lang: 'hinglish' }, // getting things done
+];

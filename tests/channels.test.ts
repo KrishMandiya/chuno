@@ -1,7 +1,7 @@
 import 'fake-indexeddb/auto';
 import { beforeEach, expect, test } from 'vitest';
 import { CHANNELS } from '../src/catalog/channels';
-import { COURSES } from '../src/catalog/playlists';
+import { COURSES, LISTS } from '../src/catalog/playlists';
 import { pickedIds, subject, VIDEO_LANG } from '../src/catalog/subjects';
 import { makeBackup, readBackup, restoreBackup } from '../src/backup/file';
 import { teachersOf, withChannels } from '../src/feed/channels';
@@ -23,7 +23,7 @@ const get: Client['get'] = async (path, p) => {
 /** Everything of our own is fresh, so only new work is asked for. */
 async function calm() {
   for (const c of CHANNELS) await store.saveChannelState({ id: c.id, pages: 4, next: null, updatedAt: NOW });
-  for (const c of COURSES) await store.savePlaylist({ id: c.id, ids: [], fetchedAt: NOW });
+  for (const c of [...COURSES, ...LISTS]) await store.savePlaylist({ id: c.id, ids: [], fetchedAt: NOW });
   await store.putVideos(pickedIds().map((id) => video({ id, picked: true, fetchedAt: NOW })));
 }
 const run = (now = NOW) => runUpdate({ store, client: { get }, now: () => now, online: () => true });

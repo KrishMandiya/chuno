@@ -3,6 +3,7 @@ import type { FeedItem, Lang, PathState, SubjectId, Video } from '../types';
 import { judge } from './judge';
 import { mainsFor, remaining, stepIndex } from './path';
 import { level, mayEnter, placeVideo } from './place';
+import { inOrder } from './series';
 import { steady } from './steady';
 
 export interface FeedInput {
@@ -15,8 +16,8 @@ export interface FeedInput {
   day: string;
   /** Subjects that get more places. */
   focus?: SubjectId[];
-  /** Lessons of the suggested courses. */
-  inCourse?: Set<string>;
+  /** The lessons of each suggested course, first to last. */
+  courses?: string[][];
 }
 
 /** Of every 5 places, 3 are for subjects in focus. */
@@ -27,7 +28,7 @@ const NEXT_PLACE = 5; // the 6th of every 10
 const CHANNEL_GAP = 3;
 
 /** The same input always gives the same order. */
-export function buildFeed({ videos, paths, removed, langs, gone, day, focus = [], inCourse }: FeedInput): FeedItem[] {
+export function buildFeed({ videos, paths, removed, langs, gone, day, focus = [], courses = [] }: FeedInput): FeedItem[] {
   const byId = new Map(videos.map((v) => [v.id, v]));
   const refused = new Map<string, number>();
   for (const id of removed) {
@@ -36,7 +37,7 @@ export function buildFeed({ videos, paths, removed, langs, gone, day, focus = []
   }
 
   const queues = paths.map((p) => {
-    const { steps, lessonsOnly } = subject(p.subject), inFocus = focus.includes(p.subject);
+    const { steps } = subject(p.subject), inFocus = focus.includes(p.subject);
     const k = stepIndex(p);
     const step = steps[k];
     if (!step) return { inFocus, now: [], next: [] };
@@ -49,18 +50,17 @@ export function buildFeed({ videos, paths, removed, langs, gone, day, focus = []
     // Early steps and "easier videos" care more about level.
     const levelWeight = k < 2 || p.easy ? 2 : 1;
     const extras = videos
-      .filter((v) => v.subject === p.subject && mayEnter(v, step) && !out.has(v.id) && !mainIds.has(v.id) && langs.includes(v.lang) && judge(v).ok && placeVideo(v) === k && !(p.easy && level(v) === 2)
-        && !(lessonsOnly && !v.picked && inCourse?.has(v.id))) // it needs the lessons before it
+      .filter((v) => v.subject === p.subject && mayEnter(v, step) && !out.has(v.id) && !mainIds.has(v.id) && langs.includes(v.lang) && judge(v).ok && placeVideo(v) === k && !(p.easy && level(v) === 2))
       .map((v) => ({
         v,
         // Lower comes first. Refused channels come later, never disappear.
         order: level(v) * levelWeight + steady(v.id + day) * 1.5 + Math.min(1, (refused.get(v.channelId) ?? 0) * 0.12) - (v.picked ? 0.6 : 0),
       }))
       .sort((a, b) => a.order - b.order || (a.v.id < b.v.id ? -1 : 1))
-      .map(({ v }): FeedItem => ({ video: v, why: 'step', stepName: step.name }));
+      .map(({ v }) => v);
 
     const after = steps[k + 1];
-    return { inFocus, now: [...mains, ...extras], next: after ? asItems(mainsFor(after, langs, gone), 'next', after.name) : [] };
+    return { inFocus, now: [...mains, ...inOrder(extras, courses).map((video): FeedItem => ({ video, why: 'step', stepName: step.name }))], next: after ? asItems(mainsFor(after, langs, gone), 'next', after.name) : [] };
   });
 
   const feed: FeedItem[] = [];

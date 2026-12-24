@@ -74,3 +74,17 @@ test('the new subjects show nothing that is not a lesson', () => {
   expect(say('programming', 'Python loops')).toBe(true);
   expect(say('ai', 'AI news of this week')).toBe(true); // AI and Content stay as they were
 });
+test.each<[SubjectId, string, number]>([
+  ['programming', 'Reverse a string - Leetcode 344 - Python', -1], ['programming', 'Python threading for beginners: the threading module', -1], ['programming', 'Python iterators and iterables', 3], ['programming', 'Creating zip files in Python', 3],
+  ['aiml', 'A 7 day study plan to learn statistics', -1], ['aiml', 'Mean squared error in linear regression', 3], ['aiml', 'Chain rule in backward propagation', 4], ['aiml', 'CatBoost part 1: target encoding', 3], ['aiml', 'Detailed notes for deep learning', -1], ['aiml', 'Free deep learning courses', -1], ['aiml', 'Will this replace transformers?', -1],
+  ['business', 'I burnt 300Cr to teach you branding', -1], ['business', 'Why healthcare prices are broken', -1], ['business', 'Building a brand: podcast ep. 352', -1], ['business', 'A brutal warning before you start a business', -1],
+])('%s: "%s" goes to %i', (s, t, k) => expect(at(s)(t)).toBe(k));
+// Titles like these were in the wrong step when the rules met real videos.
+test.each<[SubjectId, string, number]>([
+  ['programming', 'Python tip: secrets in environment variables', -1], ['programming', 'Machine learning tutorial in Python: linear regression with one variable', -1], ['programming', 'Operator overloading in Python', 3],
+  ['programming', 'How to set the path for Python on Windows', -1], ['programming', 'Python names from a CSV to an HTML list', 3], ['programming', 'Virtual environments in Python: the venv module', 4], ['programming', 'Python requests: download images and read JSON', 4],
+  ['programming', 'Announcing a new DSA series', -1], ['programming', 'Python itertools for efficient looping', -1],
+  ['aiml', 'Outlier removal with standard deviation', 2], ['aiml', 'Imbalanced data: undersampling and oversampling', 3], ['aiml', 'Decision trees part 2: missing data', 3], ['aiml', 'Power transformer: Box-Cox transform', 2], ['aiml', 'Derivative of the sigmoid function', 4],
+  ['business', 'Transfer pricing: how big companies pay less tax', -1], ['business', 'The valuation mistake founders make in negotiation', 5], ['business', 'Network marketing: why your money depends on friends', -1], ['business', 'Push and pull marketing: why price decides', 4],
+  ['business', 'Cost leadership and other generic strategies', -1], ['business', 'Sales training 10: a customer for life, with a business model', 3], ['business', 'Pricing questions, AMA', -1],
+])('%s: "%s" goes to %i (from real videos)', (s, t, k) => expect(at(s)(t)).toBe(k));

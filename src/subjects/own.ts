@@ -40,14 +40,15 @@ export function movedStep(p: PathState, before: OwnSubject, after: OwnSubject): 
 }
 
 /** Clear clickbait, adverts, and languages the person did not ask for. */
-const isPoor = (v: Video, name: string) => [OWN_JUNK, ADVERT, SKIP].some((words) => words.test(v.title) && !words.test(name));
+const isPoor = (v: Video, name: string) => [OWN_JUNK, ADVERT, SKIP].some((words) => words.test(v.title) && !words.test(name)) || (SKIP.test(v.channelTitle) && !SKIP.test(name));
 
 export interface FoundTeacher { id: string; /** From YouTube: shown, but never saved. */ name: string; lang: Lang; lessons: number; examples: string[] }
 
-/** Searches YouTube twice for people who teach this. Those with the most fitting lessons come first; views do not matter. */
-export async function findTeachers(o: SearchOptions, name: string, langs: Lang[], hidden: string[]): Promise<FoundTeacher[]> {
-  const asks: [Lang, string][] = langs.length > 1 ? [['hinglish', `${name} tutorial in Hindi`], ['english', `${name} tutorial`]]
-    : langs[0] === 'hinglish' ? [['hinglish', `${name} tutorial in Hindi`], ['hinglish', `${name} full course in Hindi`]] : [['english', `${name} tutorial`], ['english', `${name} full course`]];
+/** Searches YouTube twice for people who teach this. Those with the most fitting lessons come first; views do not matter. `more` uses other words. */
+export async function findTeachers(o: SearchOptions, name: string, langs: Lang[], hidden: string[], more = false): Promise<FoundTeacher[]> {
+  const [first, second] = more ? ['lessons', 'step by step'] : ['tutorial', 'full course'];
+  const ask = (lang: Lang, words: string): [Lang, string] => [lang, `${name} ${words}${lang === 'hinglish' ? ' in Hindi' : ''}`];
+  const asks = langs.length > 1 ? langs.map((lang) => ask(lang, first!)) : [ask(langs[0]!, first!), ask(langs[0]!, second!)];
   const answers = await Promise.allSettled(asks.map(([lang, words]) => searchWords(o, words, 'my-0', [lang])));
   const videos = answers.flatMap((a) => (a.status === 'fulfilled' ? a.value : []));
   const failed = answers.find((a) => a.status === 'rejected');

@@ -69,3 +69,8 @@ test('no channel twice within 3 videos while others are available', () => {
   for (let i = 1; i < 20; i++) expect(f.slice(Math.max(0, i - 3), i)).not.toContain(f[i]);
 });
 test('only the chosen languages', () => expect(build({ videos: many(5, { lang: 'english' }), topics: [{ topic: topic('a'), videos: found(5, { lang: 'english' }) }], langs: ['hinglish'] })).toEqual([]));
+test('in the new subjects, the later parts of a series and lessons of a course stay where their order is kept', () => {
+  const part = (n: number) => video({ subject: 'programming', title: `Python pandas tutorial (part ${n})` }), one = part(1), seven = part(7), lesson = video({ subject: 'programming', title: 'Python classes' });
+  const f = buildExplore({ videos: [one, seven, lesson], topics: [], paths: [newPath('programming')], removed: new Set(), langs: ['english'], today: '2026-12-25', inCourse: new Set([lesson.id]) });
+  expect(f.map((x) => x.video.id)).toEqual([one.id]);
+});

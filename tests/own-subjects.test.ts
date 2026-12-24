@@ -135,6 +135,13 @@ test('hidden channels are not offered, and with one language both searches use i
   expect(yt.asked.map((a) => a.relevanceLanguage)).toEqual(['en', 'en']);
   expect(yt.asked[0]!.q).not.toBe(yt.asked[1]!.q);
 });
+test('teachers in other Indian languages are not offered, and more teachers are searched with other words', async () => {
+  const yt = youtube([[hit('a1', 'UCa', 'Photoshop layers'), hit('t1', 'UCతెలుగు', 'Photoshop basics')], [], [hit('n1', 'UCnew', 'Photoshop masks')], []]);
+  const o = { store, client: yt.client, now: () => T0 };
+  expect((await findTeachers(o, 'Photoshop', langs, [])).map((t) => t.id)).toEqual(['UCa']);
+  expect((await findTeachers(o, 'Photoshop', langs, [], true)).map((t) => t.id)).toEqual(['UCnew']);
+  expect(new Set(yt.asked.map((a) => a.q)).size).toBe(4);
+});
 test('more videos for a step: 1 search, and only those about the step', async () => {
   const yt = youtube([[hit('r1', 'UCx', 'Cooking rice and dal'), hit('r2', 'UCx', 'Holiday vlog'), hit('r3', 'UCx', 'Rice and dal prank')]]);
   const found = await readMore({ store, client: yt.client, now: () => T0 }, 'my-2', subject('my-2').steps[1]!, langs);

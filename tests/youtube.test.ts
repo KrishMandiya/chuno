@@ -1,5 +1,6 @@
 import { describe, expect, test, vi } from 'vitest';
 import { createClient, YouTubeError, type Problem } from '../src/youtube/client';
+import { langOf } from '../src/youtube/details';
 import { nextReset, pacificDate } from '../src/youtube/usage';
 
 const KEY = 'SECRET-KEY';
@@ -132,4 +133,10 @@ describe('searches', () => {
 });
 test.each([['2026-12-24T12:00:00Z', '2026-12-25T08:00:00.000Z'], ['2026-07-01T06:59:00Z', '2026-07-01T07:00:00.000Z'], ['2026-07-01T07:00:00Z', '2026-07-02T07:00:00.000Z'], ['2026-03-08T09:00:00Z', '2026-03-09T07:00:00.000Z'], ['2026-11-01T08:00:00Z', '2026-11-02T08:00:00.000Z']])('after %s the limits start again at %s', (now, reset) => {
   expect(new Date(nextReset(Date.parse(now))).toISOString()).toBe(reset);
+});
+test.each([
+  ['Share market kaise sikhe', undefined, 'hinglish'], ['Photoshop tutorial in Hindi', undefined, 'hinglish'], ['Guitar lesson 1 (Hindi)', undefined, 'hinglish'], ['फोटोशॉप सीखें', undefined, 'hinglish'], ['Learn guitar', 'hi', 'hinglish'],
+  ['Photoshop for beginners', undefined, 'english'], ['Learn guitar', 'en-US', 'english'], ['The history of Hindi films', undefined, 'english'],
+])('the language of "%s" (%s) is %s', (title, defaultAudioLanguage, lang) => {
+  expect(langOf({ id: 'x', snippet: { title, channelId: 'c', channelTitle: 'c', publishedAt: '', ...(defaultAudioLanguage ? { defaultAudioLanguage } : {}) } })).toBe(lang);
 });

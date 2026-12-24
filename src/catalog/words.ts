@@ -37,12 +37,12 @@ export const ADVERT = words(['launching', 'discounts?', 'enrol\\w*', 'waitlist',
 export const GADGET = words(['dji', 'canon', 'sony', 'nikon', 'kodak', 'tamron', 'fujifilm', 'gopro', 'insta ?360', 'iphone', 'webcams?', 'microphones?', 'mics?', 'mouse', 'earbuds?', 'headphones?', 'lens(?:es)?', 'tripods?', 'gimbals?', 'gear', 'amazon', 'unboxing', 'best (?:\\w+ )?cameras?', 'action cameras?', 'setup tour', 'dream \\w+ setup', 'desk setup', 'budget light', 'buy this setup', 'black friday', 'deals']);
 
 /** Money promises and "growth system" titles. */
-export const HYPE = /\$\s?[\d.,]+\s?[km]?\b|₹\s?\d|\bsell\b|make money|rich|parasite|followers|0 ?se ?\d|dark secret|viral karne ka secret|destroys|killer\?|live\)|करोड़|high.income|freelanc/i;
+export const HYPE = /\$\s?[\d.,]+\s?[km]?\b|₹\s?\d|\bsell\b|make money|rich|parasite|followers|0 ?se ?\d|dark secret|viral karne ka secret|destroys|killer (?:is|\?)|killer\?|live\)|करोड़|high.income|freelanc/i;
 
 /** In Business, selling is a lesson. Getting rich and tricks are not. */
-const BUSINESS_HYPE = /\$\s?\d|₹|\brs\.? ?\d|\bcrores?\b|\blakhs?\b|m[iu]ll?ionaires?|billionaires?|\brich\b|make money|money online|passive income|\bpaisa\b|ameer|\bdark\b|\bsecrets?\b|\btricks?\b|\bscams?\b|\bhacks?\b|insane|destroy|\bfigures?\b|करोड़|लाख|अमीर|\blive\b/i;
-/** Jobs, news and talk about learning: not lessons in programming or AI/ML. */
-const CAREER = /\bsalar(?:y|ies)\b|\bjobs?\b|\bcareers?\b|\bhired?\b|\bplacements?\b|\bresume\b|\binterview\w*|\blay ?offs?\b|\broad ?maps?\b|\blpa\b|\bfaang\b|\binternships?\b|\bnews\b|\bpodcasts?\b|\blive\b/i;
+const BUSINESS_HYPE = /\$\s?\d|₹|\d ?cr\b|\bpodcast\b|\bep\.? ?\d|\bepisode\b|fireside|\bbrutal\b|\bwarning\b|ugly truth|disaster|shark tank|network marketing|\bama\b|\brs\.? ?\d|\bcrores?\b|\blakhs?\b|m[iu]ll?ionaires?|billionaires?|\brich\b|make money|money online|passive income|\bpaisa\b|ameer|\bdark\b|\bsecrets?\b|\btricks?\b|\bscams?\b|\bhacks?\b|insane|destroy|\bfigures?\b|करोड़|लाख|अमीर|\blive\b/i;
+/** Jobs, news and talk about learning: not lessons in programming or AI/ML. LeetCode videos solve one small puzzle. */
+const CAREER = /leet ?code|study plan|\bnotes\b|\bfree\b.{0,30}\bcourses?\b|\bfaq\b|\bdoubts?\b|\btransition|\breplace[sd]?\b|better than|\bbuzz\b|\bsalar(?:y|ies)\b|\bjobs?\b|\bcareers?\b|\bhired?\b|\bplacements?\b|\bresume\b|\binterview\w*|\blay ?offs?\b|\broad ?maps?\b|\blpa\b|\bfaang\b|\binternships?\b|\bnews\b|\bpodcasts?\b|\blive\b/i;
 const either = (a: RegExp, b: RegExp) => new RegExp(`${a.source}|${b.source}`, 'i');
 /** Titles that promise something, or only talk about the subject. */
 export const PROMISES: Record<ReadyId, RegExp> = { ai: HYPE, content: HYPE, programming: either(HYPE, CAREER), aiml: either(HYPE, CAREER), business: BUSINESS_HYPE };
@@ -51,7 +51,7 @@ export const PROMISES: Record<ReadyId, RegExp> = { ai: HYPE, content: HYPE, prog
 export const OWN_JUNK = words(['shocking', 'you won.?t believe', 'gone wrong', 'exposed', 'get rich', 'crorepati', 'earn (?:money|₹|\\$|rs)', 'secret trick', '100% (?:guarantee|profit)', 'free money', 'giveaway', 'prank', 'live ?stream', '(?:course|cohort|batch) announcement', 'my other channels?']);
 
 /** Adverts, live talks, other languages, and things that are not lessons. */
-export const SKIP = /announcement|course details|fee structure|induction|bootcamp|udemy|vidya ai|live (?:session|q&a)|telugu|tamil|malayalam|kannada|tagalog|urdu|barashada|contact \d|\p{Script=Arabic}|\p{Script=Telugu}|\p{Script=Tamil}|\p{Script=Bengali}|\p{Script=Malayalam}|\p{Script=Kannada}|lunch & learn|🐙|another video to get/iu;
+export const SKIP = /announc(?:ing|ement)|course details|fee structure|induction|bootcamp|udemy|vidya ai|live (?:session|q&a)|telugu|tamil|malayalam|kannada|tagalog|urdu|barashada|contact \d|\p{Script=Arabic}|\p{Script=Telugu}|\p{Script=Tamil}|\p{Script=Bengali}|\p{Script=Malayalam}|\p{Script=Kannada}|lunch & learn|🐙|another video to get/iu;
 
 /** The user edits in Premiere Pro on a laptop. */
 export const OTHER_APP = /davinci|resolve|filmora|cap ?cut|kine ?master|inshot|alight|photoshop|photopea|canva|edits app|\bvn\b|\bmobile\b|\bphone\b|মোবাইল/i;

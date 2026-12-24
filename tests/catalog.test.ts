@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest';
 import { CHANNELS } from '../src/catalog/channels';
-import { COURSES } from '../src/catalog/playlists';
+import { COURSES, LISTS } from '../src/catalog/playlists';
 import { SUBJECTS, VIDEO_LANG, pickedIds, subject } from '../src/catalog/subjects';
 import { mainsFor } from '../src/feed/path';
 import type { Lang } from '../src/types';
@@ -55,7 +55,9 @@ test('the three questioned channels are included', () => {
   for (const n of ['IBM Technology', 'StudioBinder', 'Lessons from the Screenplay']) expect(CHANNELS.some((c) => c.name === n), n).toBe(true);
 });
 test('courses belong to a real step, and IDs look right', () => {
-  expect(new Set(COURSES.map((c) => c.id)).size).toBe(COURSES.length);
+  const all = [...COURSES, ...LISTS];
+  expect(new Set(all.map((c) => c.id)).size).toBe(all.length);
+  for (const l of LISTS) { expect(l.id).toMatch(/^PL[\w-]{16,40}$/); expect(CHANNELS.find((c) => c.name === l.by)?.subjects, l.by).toContain(l.subject); }
   for (const c of COURSES) {
     expect(c.id, c.name).toMatch(/^PL[\w-]{16,40}$/);
     for (const place of [c, ...(c.also ?? [])]) expect(subject(place.subject).steps.some((s) => s.id === place.step), c.name).toBe(true);

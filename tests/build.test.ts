@@ -93,9 +93,22 @@ test('when the subjects in focus have nothing left, the others fill the feed', (
   const v = [...queue('ai', 'What is generative AI', 2), ...queue('programming', 'Python variables', 10)];
   expect(feed(v, [newPath('ai'), newPath('programming')], { focus: ['ai'] })).toHaveLength(12);
 });
-test('a lesson from the middle of a course does not appear alone in the new subjects', () => {
-  const [alone, part] = queue('programming', 'Python variables', 2) as [Video, Video], agents = video({ title: 'Prompting part 7' });
-  const inCourse = new Set([part.id, agents.id]);
-  expect(ids(feed([alone, part], [newPath('programming')], { inCourse }))).toEqual([alone.id]);
-  expect(ids(feed([agents], [at(1)], { inCourse }))).toEqual([agents.id]); // AI stays as it was
+test('lessons of a course come in the order of the teacher', () => {
+  const lessons = queue('programming', 'Python variables', 12), others = queue('programming', 'Python operators', 12);
+  const courses = [lessons.map((v) => v.id).reverse()];
+  for (const day of ['a', 'b', 'c']) {
+    const f = ids(feed([...lessons, ...others], [newPath('programming')], { courses, day }));
+    expect(f).toHaveLength(24);
+    expect(f.filter((id) => courses[0]!.includes(id))).toEqual(courses[0]);
+  }
+});
+test('numbered parts of one teacher come in order, also without a course', () => {
+  const part = (n: number, channelId = 'UCquest') => video({ subject: 'aiml', title: `Random forests part ${n} (of 4)`, channelId });
+  const mine = [part(3), part(1), part(4), part(2)], other = [part(2, 'UCother'), part(1, 'UCother')];
+  const at = { ...newPath('aiml'), stepId: 'ml-models' };
+  for (const day of ['a', 'b', 'c']) {
+    const f = feed([...mine, ...other], [at], { day }).map((x) => x.video);
+    expect(f.filter((v) => v.channelId === 'UCquest').map((v) => v.title.match(/\d/)![0])).toEqual(['1', '2', '3', '4']);
+    expect(f.filter((v) => v.channelId === 'UCother').map((v) => v.title.match(/\d/)![0])).toEqual(['1', '2']);
+  }
 });

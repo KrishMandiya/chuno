@@ -20,8 +20,10 @@ export interface Details {
   status?: { privacyStatus?: string; embeddable?: boolean };
 }
 
-/** YouTube's own language for the video when it has one, and otherwise the letters of the title. */
-export const langOf = (d: Details): Lang => (/^hi\b/i.test(d.snippet.defaultAudioLanguage ?? '') || /\p{Script=Devanagari}|\bin hindi\b|[([|]\s*hindi\b|\bhinglish\b/iu.test(d.snippet.title) ? 'hinglish' : 'english');
+/** Hindi letters, "in Hindi", or Hindi words in English letters. */
+const HINGLISH = /\p{Script=Devanagari}|\bin hindi\b|[([|]\s*hindi\b|\bhinglish\b|\bkaise\b|\bkya (?:hai|hain|hota)\b|\bsikh(?:e|en|o|iye)\b|\bseekh\w*|\bkarein\b/iu;
+/** YouTube's own language for the video when it has one, and otherwise the title. */
+export const langOf = (d: Details): Lang => (/^hi\b/i.test(d.snippet.defaultAudioLanguage ?? '') || HINGLISH.test(d.snippet.title) ? 'hinglish' : 'english');
 
 /**
  * Null when the video cannot be used in the app. `found` is what is known about a video

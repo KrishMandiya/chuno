@@ -27,13 +27,13 @@ function useSearch({ app, store, makeClient, now, online }: Omit<FormProps, 'onB
   const time = () => new Date(nextReset(now())).toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit' });
   const say = (p: Problem, n: number) => (p === 'offline' ? 'You are offline. Connect to the internet and try again.' : p === 'limit' && n < SEARCHES ? `Today's searches are used up. New searches start at ${time()}.` : `${PROBLEMS[p].title}. ${PROBLEMS[p].text}`);
 
-  async function find(name: string): Promise<Teacher[]> {
+  async function find(name: string, more = false): Promise<Teacher[]> {
     setTrouble(null);
     if (!online) { setTrouble(say('offline', 0)); return []; }
     setBusy(true);
     try {
       const { channels, settings } = app.data;
-      const found = await findTeachers({ store, client: makeClient(), now }, name, settings!.langs, channels.filter((c) => c.choice === 'hidden').map((c) => c.id));
+      const found = await findTeachers({ store, client: makeClient(), now }, name, settings!.langs, channels.filter((c) => c.choice === 'hidden').map((c) => c.id), more);
       await count();
       if (!found.length) setTrouble(`No teachers found for “${name}”. Try a shorter or more common name.`);
       return found.map(({ id, name: by, lang, examples }) => ({ id, name: by, lang, examples: examples.slice(0, 2), on: false }));
@@ -46,6 +46,18 @@ function useSearch({ app, store, makeClient, now, online }: Omit<FormProps, 'onB
     }
   }
   return { busy, trouble, left, find, setTrouble };
+}
+
+/** The new ones go to the end of the list. */
+const joined = (now: Teacher[], found: Teacher[]) => [...now, ...found.filter((t) => !now.some((x) => x.id === t.id))];
+
+function FindMore({ search, onClick }: { search: ReturnType<typeof useSearch>; onClick: () => void }) {
+  return (
+    <>
+      {search.trouble && <p class="trouble" role="alert">{search.trouble}</p>}
+      <button class="button wide" disabled={search.busy} onClick={onClick}>{search.busy ? 'Searching' : 'Find more teachers'}</button>
+    </>
+  );
 }
 
 function TeacherList({ list, withLang, onChange }: { list: Teacher[]; withLang: boolean; onChange: (list: Teacher[]) => void }) {
@@ -125,6 +137,7 @@ export function NewSubject({ part, onPart, onAdded, ...rest }: FormProps & { par
               <h1>Choose your teachers</h1>
               <p class="quiet">{`Tick the people you want to learn ${called} from. Three to five is a good number.${langs.length > 1 ? ' Tap a language if it is wrong.' : ''}`}</p>
               <TeacherList list={list} withLang={langs.length > 1} onChange={setList} />
+              <FindMore search={search} onClick={() => void search.find(called, true).then((found) => setList((now) => joined(now, found)))} />
               <button class="button main wide" disabled={!chosen(list).length} onClick={() => onPart(3)}>Continue</button>
             </>
           )}
@@ -152,10 +165,6 @@ export function EditSubject({ own, onSaved, onDelete, ...rest }: FormProps & { o
   const [list, setList] = useState<Teacher[]>(() => own.teachers.map((t) => ({ ...t, name: nameOf(t.id), on: true, examples: [...videos.values()].filter((v) => v.channelId === t.id && v.subject === own.id).slice(0, 2).map((v) => v.title) })));
   const search = useSearch(rest), called = name.trim().replace(/\s+/g, ' '), only = subjects.length === 1 && subjects[0] === own.id;
 
-  async function findMore() {
-    const found = await search.find(called);
-    setList((now) => [...now, ...found.filter((t) => !now.some((x) => x.id === t.id))]);
-  }
   const save = () => { app.changeSubject({ ...own, name: called, teachers: chosen(list), steps: stepsOf(steps) }); onSaved(); };
   return (
     <section class="screen" aria-label="Edit subject">
@@ -168,9 +177,7 @@ export function EditSubject({ own, onSaved, onDelete, ...rest }: FormProps & { o
           </label>
           <h2>Teachers</h2>
           <TeacherList list={list} withLang={langs.length > 1} onChange={setList} />
-          {search.trouble && <p class="trouble" role="alert">{search.trouble}</p>}
-          <button class="button wide" disabled={!called || search.busy} onClick={() => void findMore()}>{search.busy ? 'Searching' : 'Find more teachers'}</button>
-          <p class="quiet">{`Uses ${SEARCHES} searches.`}</p>
+          <FindMore search={search} onClick={() => void search.find(called || own.name).then((found) => setList((now) => joined(now, found)))} />
           <h2>Steps</h2>
           <StepChoice steps={steps} onChange={setSteps} />
           <button class="button main wide" disabled={!called || !chosen(list).length || (steps.own && !stepsOf(steps).length)} onClick={save}>Save changes</button>

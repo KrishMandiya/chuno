@@ -1,7 +1,7 @@
 import type { ComponentChildren } from 'preact';
 import { useMemo, useRef, useState } from 'preact/hooks';
 import { isReady, subject } from '../catalog/subjects';
-import { inCourses } from '../courses/build';
+import { coursesInOrder } from '../courses/build';
 import { buildFeed } from '../feed/build';
 import { currentStep, stepIndex } from '../feed/path';
 import { focusOf } from '../subjects/followed';
@@ -104,9 +104,8 @@ export function Home({ app, tab, onTab, feed, onFeed, day, today, explore, onRem
   // and the order only starts fresh with a new version, subject or day.
   const kept = useRef<{ key: string; items: FeedItem[] }>({ key: '', items: [] });
   const key = [data.version, shown.join(), day].join('|');
-  const inCourse = useMemo(() => inCourses(data.playlists), [data.playlists]);
   const items = useMemo(() => {
-    const fresh = buildFeed({ videos: [...data.videos.values()], paths: shown.map((id) => pathOf(data, id)), removed: data.removed, langs: data.settings!.langs, gone: data.gone, day, focus: focusOf(data.settings!), inCourse });
+    const fresh = buildFeed({ videos: [...data.videos.values()], paths: shown.map((id) => pathOf(data, id)), removed: data.removed, langs: data.settings!.langs, gone: data.gone, day, focus: focusOf(data.settings!), courses: coursesInOrder(data.playlists, data.videos) });
     const old = kept.current.key === key ? kept.current.items : [];
     const has = new Set(old.map((i) => i.video.id));
     kept.current = { key, items: [...old, ...fresh.filter((i) => !has.has(i.video.id))] };

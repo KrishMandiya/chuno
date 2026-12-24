@@ -1,7 +1,7 @@
 import 'fake-indexeddb/auto';
 import { beforeEach, expect, test } from 'vitest';
 import { CHANNELS } from '../src/catalog/channels';
-import { COURSES } from '../src/catalog/playlists';
+import { COURSES, LISTS } from '../src/catalog/playlists';
 import { pickedIds, subject } from '../src/catalog/subjects';
 import { openStore, type Store } from '../src/store/db';
 import { runUpdate } from '../src/sync/update';
@@ -53,8 +53,9 @@ const run = (onProgress?: (p: { done: number; total: number }) => void) => runUp
 const main = pickedIds()[0]!;
 /** Channels whose newest videos are read. The others are only read through their courses. */
 const READ = CHANNELS.filter((c) => !c.lists);
-/** Chosen lessons, the lessons of every course, and 4 pages of every channel. */
-const ALL = (channels: number) => pickedIds().length + COURSES.length * LESSONS + channels * PAGE * 4;
+const PLAYLISTS = [...COURSES, ...LISTS];
+/** Chosen lessons, the lessons of every playlist, and 4 pages of every channel. */
+const ALL = (channels: number) => pickedIds().length + PLAYLISTS.length * LESSONS + channels * PAGE * 4;
 
 test('the first update', async () => {
   const steps: string[] = [];
@@ -214,7 +215,7 @@ test('courses are read again after 7 days, not before', async () => {
   expect(reads()).toBe(0);
   time += 1;
   await run();
-  expect(reads()).toBe(COURSES.length * 2);
+  expect(reads()).toBe(PLAYLISTS.length * 2);
 });
 test('a course that was deleted on YouTube keeps its last lessons and does not stop the update', async () => {
   await run();
@@ -228,7 +229,7 @@ test('course videos from other teachers are refreshed, not deleted', async () =>
   time += 26 * DAY;
   await run();
   expect((await store.videos()).filter((v) => v.found).every((v) => v.fetchedAt === time)).toBe(true);
-  expect((await store.videos()).filter((v) => v.found).length).toBe(COURSES.length * LESSONS);
+  expect((await store.videos()).filter((v) => v.found).length).toBe(PLAYLISTS.length * LESSONS);
 });
 test('a video found and started while an update runs keeps its details', async () => {
   yt.fail = (path) => {
