@@ -35,14 +35,16 @@ export function buildExplore({ videos, topics, paths, removed, langs, today }: E
   const channel: { item: FeedItem; order: number }[] = [];
   for (const v of videos) {
     const p = path.get(v.subject);
-    if (!p || v.found || !langs.includes(v.lang) || !judge(v).ok || (!v.picked && isUnwanted(v)) || placeVideo(v) === stepIndex(p)) continue;
-    channel.push({ item: { video: v, why: 'channel', stepName: '' }, order: steady(v.id + today) + age(v.published, today) });
+    if (!p || v.found || !langs.includes(v.lang) || !judge(v).ok || (!v.picked && isUnwanted(v))) continue;
+    const step = placeVideo(v);
+    if (step === stepIndex(p)) continue;
+    channel.push({ item: { video: v, why: 'channel', stepName: '' }, order: steady(v.id + today) + age(v.published, today) + (step < 0 ? 0.4 : 0) }); // lessons before news and talk
   }
   const fromChannels = sorted(channel);
   const fromTopics = topics.filter(({ topic }) => topic.subjects.some((s) => path.has(s))).map(({ topic, videos: list }) =>
     sorted(list.filter((v) => langs.includes(v.lang)).map((video, i) => ({
       item: { video, why: 'topic', stepName: topic.text },
-      order: steady(video.id + today) + (i / list.length) * 0.5, // the newest answers of YouTube are at the front
+      order: steady(video.id + today) + i / list.length, // the newest answers of YouTube are at the front
     }))));
 
   const day: FeedItem[] = [], used = new Set<string>();

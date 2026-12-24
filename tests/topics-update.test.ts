@@ -73,7 +73,25 @@ test('left out: other subjects, clickbait, adverts, other languages and hashtag 
   titles = ['AI video editing guide', 'Cricket highlights', 'Earn $500 per day with AI video editing', 'AI video editing course launching, enroll now', 'AI video editing in Telugu', 'AI video editing #ai #video #editing #viral', 'Editing videos'];
   await add(topic());
   await updateTopics(o(), langs);
-  expect(await videos()).toEqual(['v0', 'v6']);
+  expect(await videos()).toEqual(['v0']);
+});
+test('every word of a short topic must be in the title', async () => {
+  titles = ['Funny snake AI video tutorial', 'Fully automated video editing with Claude Code', 'How to edit videos with AI', 'Video editing for beginners'];
+  await add(topic());
+  await updateTopics(o(), langs);
+  expect(await videos()).toEqual(['v1', 'v2']); // Claude counts as AI
+});
+test('a long topic may miss one word in four', async () => {
+  titles = ['Premiere Pro colour grading for skin', 'Premiere Pro colour basics', 'Colour theory'];
+  await add(topic('premiere pro colour grading'));
+  await updateTopics(o(), langs);
+  expect(await videos()).toEqual(['v0', 'v1']);
+});
+test('titles that repeat the same words to be found are left out', async () => {
+  titles = ['ai video editing kaise kare | ai video editing kaise sikhe | ai editing', 'AI video editing kaise kare | full guide'];
+  await add(topic());
+  await updateTopics(o(), langs);
+  expect(await videos()).toEqual(['v1']);
 });
 test('an editing app is fine when the topic asks for it', async () => {
   titles = ['CapCut transitions tutorial'];

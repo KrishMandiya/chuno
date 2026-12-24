@@ -57,6 +57,11 @@ test('newer channel videos come more often', () => {
   const f = build({ videos: [...fresh, ...old] }).map((x) => x.video.published);
   expect(f.filter((p) => p === '2026-12-10').length).toBeGreaterThan(20);
 });
+test('channel videos that fit a step come more often than other talk', () => {
+  const step = many(30), other = many(30, { title: 'LLM news of the week' });
+  const f = build({ videos: [...step, ...other] }).map((x) => x.video.title);
+  expect(f.filter((t) => t.startsWith('Claude')).length).toBeGreaterThan(20);
+});
 test('no channel twice within 3 videos while others are available', () => {
   const videos = ['a', 'b', 'c', 'd', 'e'].flatMap((channelId) => many(10, { channelId }));
   const f = build({ videos }).map((x) => x.video.channelId);

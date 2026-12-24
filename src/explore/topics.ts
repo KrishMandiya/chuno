@@ -1,5 +1,5 @@
 import { ADVERT, HYPE, JUNK, SKIP } from '../catalog/words';
-import { matchShare } from '../search/own';
+import { isAbout, repeatsItself } from '../search/own';
 import { searchWords, type SearchOptions } from '../search/youtube';
 import type { Store } from '../store/db';
 import type { Lang, SubjectId, Topic, Video } from '../types';
@@ -22,7 +22,7 @@ function fits(v: Video, topic: Topic): boolean {
   const { title } = v;
   if (JUNK.test(title) || ADVERT.test(title) || HYPE.test(title) || SKIP.test(title)) return false;
   if ((title.match(/#/g) ?? []).length > 3) return false;
-  return matchShare(v, topic.text) >= 0.5;
+  return isAbout(v, topic.text) && !repeatsItself(v);
 }
 
 export const isDue = (topics: Topic[], have: { id: string; date: string }[], today: string) => topics.filter((t) => have.find((h) => h.id === t.id)?.date !== today);

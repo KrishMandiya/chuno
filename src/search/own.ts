@@ -1,3 +1,4 @@
+import { TOPIC } from '../catalog/words';
 import { judge, SHORT_SECONDS } from '../feed/judge';
 import type { Lang, SubjectId, Video } from '../types';
 
@@ -58,10 +59,19 @@ function wantedWords(text: string): string[] {
   return useful.length ? useful : all;
 }
 
-/** The part of the words, from 0 to 1, that a video has in its title, tags, channel or topics. */
-export function matchShare(v: Video, text: string): number {
+/** Is the title really about these words? Tags do not count, because many people fill them with anything. */
+export function isAbout(v: Video, text: string): boolean {
   const wanted = wantedWords(text), e = entryOf(v);
-  return wanted.length ? wanted.filter((_, i) => hit(e, wanted, i) > 0).length / wanted.length : 0;
+  if (!wanted.length) return false;
+  const found = wanted.filter((w, i) => hit(e, wanted, i) >= 3 || (w === 'ai' && TOPIC.ai.test(v.title))).length;
+  return found >= (wanted.length <= 3 ? wanted.length : Math.ceil(wanted.length * 0.75));
+}
+
+/** Titles that say the same three words twice, only to be found more often. */
+export function repeatsItself(v: Video): boolean {
+  const { title } = entryOf(v);
+  const threes = title.slice(2).map((_, i) => title.slice(i, i + 3).join(' '));
+  return new Set(threes).size < threes.length;
 }
 
 /** Finds videos that are already on the phone. Uses no internet. */
