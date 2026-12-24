@@ -8,6 +8,7 @@ A video feed you control. You choose the subjects, and the feed follows your own
 
 - **Step by step:** each subject has 6 steps with main lessons. Finish them, and the next step opens and the feed changes.
 - **Your place is kept:** every video continues where you stopped.
+- **Explore:** a mixed feed from topics you add yourself and the chosen channels. It ends after 30 videos a day.
 - **Search** the chosen channels as often as you like, or all of YouTube up to 100 times a day.
 - **Topics with times:** see what a video covers and jump to any part, when the creator wrote timestamps.
 - **Save** videos for later, or remove the ones you don't want.

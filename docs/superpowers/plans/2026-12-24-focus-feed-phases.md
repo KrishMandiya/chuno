@@ -30,9 +30,10 @@ Based on the [plan](../specs/2026-12-24-focus-feed-design.md) and the
 | 2 | Screen design | Clickable screens with sample videos | Small | Done |
 | 3 | Quick tests | Answers to the three risks | Small | Done, except Shorts on the phone |
 | 4 | Basic app | AI and Content creation feed on your phone | Large | Done |
-| 5 | Search | Search our channels and all of YouTube | Medium | Online, phone check left |
+| 5 | Search | Search our channels and all of YouTube | Medium | Done |
+| 5b | Explore | A mixed feed from your own topics and our channels | Medium | Online, phone check left |
 | 6 | Learning tools | Continue learning, courses, Shorts | Medium | |
-| 7 | New finds | Discovery, Trust, Hide | Medium | |
+| 7 | Your channels | Trust and Hide channels | Medium | |
 | 8 | More subjects | AI/ML, Programming, Business, and adding your own | Medium | |
 | 9 | Finish and real use | Backup, reminder, then 30 days of use | Medium | |
 
@@ -96,7 +97,13 @@ Detailed steps: [building plan](2026-12-24-phase-4-basic-app.md).
 - **You do:** search for things you really want to learn.
 - **Finished when:** both searches work and the counter is correct.
 - **Result, 24 December 2026:** built from the [search plan](2026-12-24-phase-5-search.md). Checked with
-  the user's 3,500 videos and one real YouTube search. Still to do: the user's phone.
+  the user's 3,500 videos and one real YouTube search, and on the user's phone.
+
+## Phase 5b: Explore
+Added on 24 December 2026 at the user's request. Details: [Explore plan](2026-12-24-explore.md).
+- **What it is:** a second feed in Home. It mixes videos about topics the user added after a search
+  with videos from our channels. It ends after 30 videos a day.
+- **Finished when:** a topic added on the phone brings good videos, on the same day and the next day.
 
 ## Phase 6: Learning tools
 - **I do:** a full Continue learning list,
@@ -105,11 +112,11 @@ Detailed steps: [building plan](2026-12-24-phase-4-basic-app.md).
 - **Finished when:** you can leave a long course and continue it later at the same
   place, and follow a playlist in order.
 
-## Phase 7: New finds
-- **I do:** daily discovery searches, stricter filter, NEW FIND label, Trust and
-  Hide channel.
-- **You do:** use it for a few days and tell me about bad results.
-- **Finished when:** most New finds are on-topic, and Trust and Hide work.
+## Phase 7: Your channels
+Finding new videos is now part of Explore (phase 5b).
+- **I do:** Trust, which adds a channel you found to your channels, and Hide, which removes one.
+- **You do:** use both for a few days and tell me about bad results.
+- **Finished when:** a trusted channel's videos enter the feed, and a hidden channel's videos leave it.
 
 ## Phase 8: More subjects
 - **I do:** channels, courses and word lists for AI/ML engineering, Programming and

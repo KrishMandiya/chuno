@@ -192,6 +192,8 @@ finished, the app believes YouTube.
 | `feedback` | video ID marked Not useful | until you delete it |
 | `searches` | words, results, date | 1 day |
 | `found` | ID, subject and language of each opened search result | until you delete it |
+| `topics` | your words for Explore, their subjects | until you delete it |
+| `topicVideos` | videos found for each topic, day of the last search | 25 days |
 | `usage` | units and searches used, by Pacific date | 30 days |
 | `settings` | fields, language, switches, privacy agreement date, YouTube key | until you delete it |
 

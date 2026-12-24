@@ -116,6 +116,9 @@ setting limits on Instagram and YouTube on Android.
 
 ## 6. The rules
 
+**Home has two feeds:** My steps, described here, and [Explore](../plans/2026-12-24-explore.md), a mixed
+feed made only from topics the user added and our channels. Watching a video never adds a topic.
+
 **The feed follows your learning steps** (approved 24 December 2026). Each subject is a path of
 about 6 steps. Each step has 3 to 5 main lessons, chosen by a person, plus extra videos.
 - In every 10 videos: 8 for the current step, 1 from the next step, 1 New find.
