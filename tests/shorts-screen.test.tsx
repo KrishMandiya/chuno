@@ -1,7 +1,10 @@
-import { act, fireEvent } from '@testing-library/preact';
+import { act, fireEvent, render } from '@testing-library/preact';
 import { expect, test } from 'vitest';
 import { subject } from '../src/catalog/subjects';
-import { button, NOW, screen, settings, start, waitFor, within } from './app-helpers';
+import type { Video } from '../src/types';
+import type { AppData } from '../src/ui/data';
+import { Shorts } from '../src/ui/shorts';
+import { button, fakePlayer, NOW, screen, settings, start, waitFor, within } from './app-helpers';
 import { catalogVideos, video } from './helpers';
 
 const shorts = Array.from({ length: 14 }, (_, i) => video({ id: `short${String(i).padStart(6, '0')}`, title: `AI tip ${i}`, seconds: 40, published: '2026-12-01', fetchedAt: NOW }));
@@ -99,4 +102,12 @@ test('Shorts can be turned off in Settings', async () => {
   fireEvent.click(button('Back to feed'));
   await waitFor(() => expect(screen.queryByRole('region', { name: 'Settings' })).toBeNull());
   expect(within(menu()).queryByRole('button', { name: 'Shorts' })).toBeNull();
+});
+test('Shorts that arrive while the page is open and empty are shown', async () => {
+  const app = (videos: Video[]) => ({ data: { settings, videos: new Map(videos.map((v) => [v.id, v])), paths: [], removed: new Set(), gone: new Set(), saved: [], places: new Map() } }) as unknown as AppData;
+  const { mount } = fakePlayer(), shown = (videos: Video[]) => <Shorts app={app(videos)} today="2026-12-24" mountPlayer={mount} onOpen={() => {}} />;
+  const { rerender } = render(shown([]));
+  expect(screen.getByText(/^No more Shorts for now/)).toBeTruthy();
+  rerender(shown([video({ title: 'Prompting tip', seconds: 40 })]));
+  expect(await screen.findByText('Prompting tip')).toBeTruthy();
 });

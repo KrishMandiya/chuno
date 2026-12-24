@@ -44,7 +44,8 @@ for (const colorScheme of ['light', 'dark'] as const) {
     await page.reload(); // the feed is made again when the app opens
     await page.getByRole('navigation', { name: 'Subjects' }).getByRole('button', { name: 'AI' }).tap();
     await expect(card(page, first)).toBeVisible();
-    await expect.poll(async () => { await page.mouse.wheel(0, 9000); return ofTeacher(page).count(); }, { timeout: 12_000 }).toBeGreaterThan(0);
+    const findTeacher = () => expect.poll(async () => { await page.mouse.wheel(0, 9000); return ofTeacher(page).count(); }, { timeout: 12_000 }).toBeGreaterThan(0);
+    await findTeacher();
     await page.evaluate(() => scrollTo(0, 0));
 
     await page.getByRole('button', { name: 'Settings' }).tap();
@@ -56,6 +57,7 @@ for (const colorScheme of ['light', 'dark'] as const) {
     await page.goBack();
     await expect(page.getByRole('region', { name: 'Settings' })).toBeVisible();
     await page.goBack();
+    await findTeacher(); // at the top, the end of an update can start the feed again
     const id = await ofTeacher(page).first().getAttribute('data-card');
     await openVideo(page, id!);
     await page.getByRole('button', { name: 'Trusted', exact: true }).tap();

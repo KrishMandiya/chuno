@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, useState } from 'preact/hooks';
+import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { remaining } from '../feed/path';
 import { NOT_LOADED, type MountPlayer } from '../player/player';
 import { buildShorts } from '../shorts/build';
@@ -33,7 +33,9 @@ function ShortPlayer({ video, play, mountPlayer, onSeen, onCannotPlay }: { video
 export function Shorts({ app, today, mountPlayer, onOpen }: { app: AppData; today: string; mountPlayer: MountPlayer; onOpen: (v: Video) => void }) {
   const { data } = app, { subjects, langs } = data.settings!;
   // Chosen when the page opens, so the list does not move while watching.
-  const [queue] = useState(() => buildShorts({ videos: data.videos.values(), paths: subjects.map((id) => pathOf(data, id)), removed: data.removed, langs, today }));
+  const build = () => buildShorts({ videos: data.videos.values(), paths: subjects.map((id) => pathOf(data, id)), removed: data.removed, langs, today });
+  const [queue, setQueue] = useState(build);
+  useEffect(() => { if (!queue.length) setQueue(build()); }, [data.videos]); // the first videos can arrive while this page is open
   const [at, setAt] = useState(0);
   const [resting, setResting] = useState(false);
   const video = queue[at];

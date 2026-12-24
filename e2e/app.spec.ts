@@ -119,8 +119,7 @@ test('Shorts, one at a time', async ({ page }) => {
   await setUp(page);
   const info = () => page.evaluate(() => { const p = (window as unknown as { player: { id: string; playing: boolean } }).player; return { id: p.id, playing: p.playing }; });
   await expect.poll(() => page.locator('[data-card]').count()).toBeGreaterThan(8);
-  await page.waitForTimeout(800); // the first update
-  await page.getByRole('navigation', { name: 'Menu' }).getByRole('button', { name: 'Shorts' }).tap();
+  await page.getByRole('navigation', { name: 'Menu' }).getByRole('button', { name: 'Shorts' }).tap(); // also when the first update is still running
   await expect(page.locator('.short-player')).toBeVisible();
   await expect.poll(async () => (await info()).playing).toBe(false);
   const first = await info();

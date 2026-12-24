@@ -7,7 +7,7 @@ const address = `http://localhost:4173${APP.path}`;
 export default defineConfig({
   testDir: 'e2e',
   fullyParallel: true,
-  workers: 6,
+  workers: 5,
   timeout: 25_000,
   expect: { timeout: 6000 },
   reporter: 'list',
