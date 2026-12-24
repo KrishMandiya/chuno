@@ -1,0 +1,84 @@
+import { subject } from '../catalog/subjects';
+import type { FeedItem, Lang, PathState, Video } from '../types';
+import { judge } from './judge';
+import { mainsFor, remaining, stepIndex } from './path';
+import { level, placeVideo } from './place';
+
+export interface FeedInput {
+  videos: Video[];
+  paths: PathState[];
+  removed: Set<string>;
+  langs: Lang[];
+  gone: Set<string>;
+  /** Changes the order of extras once a day. */
+  day: string;
+}
+
+const EVERY = 10;
+const NEXT_PLACE = 5; // the 6th of every 10
+const CHANNEL_GAP = 3;
+
+/** A steady number from 0 to 1 for a text. */
+function steady(text: string): number {
+  let h = 2166136261;
+  for (let i = 0; i < text.length; i++) h = Math.imul(h ^ text.charCodeAt(i), 16777619);
+  return ((h >>> 0) % 1000) / 1000;
+}
+
+/** The same input always gives the same order. */
+export function buildFeed({ videos, paths, removed, langs, gone, day }: FeedInput): FeedItem[] {
+  const byId = new Map(videos.map((v) => [v.id, v]));
+  const refused = new Map<string, number>();
+  for (const id of removed) {
+    const c = byId.get(id)?.channelId;
+    if (c) refused.set(c, (refused.get(c) ?? 0) + 1);
+  }
+
+  const queues = paths.map((p) => {
+    const { steps } = subject(p.subject);
+    const k = stepIndex(p);
+    const step = steps[k];
+    if (!step) return { now: [], next: [] };
+    const out = new Set([...removed, ...p.done]);
+    const asItems = (ids: string[], why: 'main' | 'next', stepName: string): FeedItem[] =>
+      ids.flatMap((id) => { const video = byId.get(id); return video && !out.has(id) ? [{ video, why, stepName }] : []; });
+
+    const mains = asItems(remaining(p, removed, langs, gone), 'main', step.name);
+    const mainIds = new Set(mains.map((m) => m.video.id));
+    // Early steps and "easier videos" care more about level.
+    const levelWeight = k < 2 || p.easy ? 2 : 1;
+    const extras = videos
+      .filter((v) => v.subject === p.subject && !out.has(v.id) && !mainIds.has(v.id) && langs.includes(v.lang) && judge(v).ok && placeVideo(v) === k && !(p.easy && level(v) === 2))
+      .map((v) => ({
+        v,
+        // Lower comes first. Refused channels come later, never disappear.
+        order: level(v) * levelWeight + steady(v.id + day) * 1.5 + Math.min(1, (refused.get(v.channelId) ?? 0) * 0.12) - (v.picked ? 0.6 : 0),
+      }))
+      .sort((a, b) => a.order - b.order || (a.v.id < b.v.id ? -1 : 1))
+      .map(({ v }): FeedItem => ({ video: v, why: 'step', stepName: step.name }));
+
+    const after = steps[k + 1];
+    return { now: [...mains, ...extras], next: after ? asItems(mainsFor(after, langs, gone), 'next', after.name) : [] };
+  });
+
+  const feed: FeedItem[] = [];
+  let turn = 0;
+  const take = (kind: 'now' | 'next'): boolean => {
+    for (let i = 0; i < queues.length; i++) {
+      const at = (turn + i) % queues.length;
+      const queue = queues[at]![kind];
+      if (!queue.length) continue;
+      const recent = feed.slice(-CHANNEL_GAP).map((x) => x.video.channelId);
+      const free = queue[0]!.why === 'main' ? 0 : queue.findIndex((x) => !recent.includes(x.video.channelId));
+      feed.push(queue.splice(Math.max(0, free), 1)[0]!);
+      turn = (at + 1) % queues.length;
+      return true;
+    }
+    return false;
+  };
+  for (let place = 0; queues.some((q) => q.now.length); place = (place + 1) % EVERY) {
+    if (place === NEXT_PLACE && take('next')) continue;
+    take('now');
+  }
+  return feed;
+}
