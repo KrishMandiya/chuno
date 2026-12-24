@@ -8,7 +8,7 @@ import { pacificDate } from '../youtube/usage';
 import { isTopic, mentions } from './words';
 
 /** Added to a search, so it stays inside the subject. */
-const SUBJECT_WORDS: Record<ReadyId, string> = { ai: 'AI', content: 'content creator', programming: 'Python', aiml: 'machine learning', business: 'business' };
+const SUBJECT_WORDS: Record<ReadyId, string> = { ai: 'AI', content: 'content creator', programming: 'Python', aiml: 'machine learning', business: 'business', communication: 'communication skills' };
 /** These are not about Python. */
 const OTHER_CODE = /^(?:java ?script|type ?script|java|c|c\+\+|c#|html|css|react|node(?: ?js)?|sql|git|git ?hub|linux|docker|dsa|php|go|rust|kotlin|swift)$/i;
 const MAX = 50;

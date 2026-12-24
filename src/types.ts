@@ -1,5 +1,5 @@
 /** The ready-made subjects. Their steps, teachers and lessons were chosen by hand. */
-export type ReadyId = 'ai' | 'content' | 'programming' | 'aiml' | 'business';
+export type ReadyId = 'ai' | 'content' | 'programming' | 'aiml' | 'business' | 'communication';
 /** A subject that the person made. */
 export type OwnId = `my-${number}`;
 export type SubjectId = ReadyId | OwnId;

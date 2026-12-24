@@ -5,7 +5,7 @@ const first = main('ai', 0)[0]!;
 test('from setup to the first feed', async ({ page, youtube }) => {
   await setUp(page);
   await expect(card(page, first)).toBeVisible();
-  await expect(page.getByRole('button', { name: /Content, step 1 of 6/ })).toBeVisible();
+  await expect(page.getByRole('button', { name: /Content, step 1 of 7/ })).toBeVisible();
   expect(youtube.requests.join()).not.toContain('a-pretend-key');
 });
 test('finishing a step changes the feed', async ({ page }) => {

@@ -12,6 +12,7 @@ test.each([
   ['an agent lesson', ai('Build your first AI agent')],
   ['a Hinglish title', ai('AI agent kya hai? पूरी जानकारी')],
   ['a topic only in the tags', ai('Lecture 12: memory', { tags: ['langchain'] })],
+  ['harness engineering, which is about agents', ai('What is harness engineering?')],
   ['video hooks', content('5 hooks that work')],
   ['a Hinglish script lesson', content('Script kaise likhe')],
   ['camera movement', content('Camera movements that tell a story')],

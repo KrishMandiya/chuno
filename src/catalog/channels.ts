@@ -22,6 +22,8 @@ export const CHANNELS: Channel[] = [
   { id: 'UCGxjDWAN1KwrkXYVi8CXtjQ', name: 'Think Media', subjects: ['content'], lang: 'english' },
   { id: 'UCSQ6ebJE6MTrEAN_P-L-fuA', name: 'Film Booth', subjects: ['content'], lang: 'english' },
   { id: 'UCErSSa3CaP_GJxmFpdjG9Jw', name: 'Lessons from the Screenplay', subjects: ['content'], lang: 'english' },
+  { id: 'UCg5WjzrwxRRUUDf7WHKPzsA', name: 'Kallaway', subjects: ['content'], lang: 'english' },
+  { id: 'UC-PaZZpjgJ61wkK9yKfpe8w', name: 'Aprilynne Alter', subjects: ['content'], lang: 'english' },
 
   { id: 'UCNQ6FEtztATuaVhZKCY28Yw', name: 'Chai aur Code', subjects: ['programming'], lang: 'hinglish', lists: true },
   { id: 'UCCezIgC97PvUuR4_gbFUs5g', name: 'Corey Schafer', subjects: ['programming'], lang: 'english' },
@@ -35,8 +37,15 @@ export const CHANNELS: Channel[] = [
   { id: 'UCXUPKJO5MZQN11PqgIvyuvQ', name: 'Andrej Karpathy', subjects: ['aiml'], lang: 'english' },
   { id: 'UCcIXc5mJsHVYTZR1maL5l9w', name: 'DeepLearning.AI', subjects: ['aiml'], lang: 'english', lists: true },
 
-  { id: 'UCBqFKDipsnzvJdt6UT0lMIg', name: 'Sandeep Maheshwari', subjects: ['business'], lang: 'hinglish', lists: true },
+  { id: 'UCBqFKDipsnzvJdt6UT0lMIg', name: 'Sandeep Maheshwari', subjects: ['business', 'communication'], lang: 'hinglish', lists: true },
   { id: 'UCcefcZRL2oaA_uBNeo5UOWg', name: 'Y Combinator', subjects: ['business'], lang: 'english' },
   { id: 'UC-b3c7kxa5vU-bnmaROgvog', name: 'The Futur', subjects: ['business'], lang: 'english' },
   { id: 'UCKZozRVHRYsYHGEyNKuhhdA', name: 'Think School', subjects: ['business'], lang: 'english' },
+
+  { id: 'UCsUBoYj2kqgj72g6kgzGPMg', name: 'English Connection', subjects: ['communication'], lang: 'hinglish', whole: true },
+  { id: 'UCV0cVX5p4nlgow146rovsaA', name: 'Public Speaking Academy', subjects: ['communication'], lang: 'hinglish', whole: true },
+  { id: 'UC9CohF5QlJr3md4h9iTLzOg', name: 'POC English', subjects: ['communication'], lang: 'english', whole: true },
+  { id: 'UCxJGMJbjokfnr2-s4_RXPxQ', name: 'Speak English With Vanessa', subjects: ['communication'], lang: 'english', whole: true },
+  { id: 'UC9K9Wnz6t4cLnCdTzAVrXqQ', name: 'Vinh Giang', subjects: ['communication'], lang: 'english', whole: true },
+  { id: 'UCie09bMB6ITYmpU3z6vv2tw', name: 'Alexander Lyon', subjects: ['communication'], lang: 'english', whole: true },
 ];

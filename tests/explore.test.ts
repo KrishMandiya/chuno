@@ -32,11 +32,13 @@ test('a topic only shows under its own subjects', () => {
 });
 test('nothing from the current step, and nothing twice', () => {
   const same = found(1)[0]!;
-  const f = build({ videos: [...catalogVideos(), ...many(10)], topics: [{ topic: topic('a'), videos: [same] }, { topic: topic('b'), videos: [same] }] });
+  const [now, later] = [subject('ai').steps[0]!.main, subject('ai').steps[4]!.main];
+  const lessons = catalogVideos().filter((v) => [...now, ...later].includes(v.id));
+  const f = build({ videos: [...lessons, ...many(10)], topics: [{ topic: topic('a'), videos: [same] }, { topic: topic('b'), videos: [same] }] });
   const ids = f.map((x) => x.video.id);
   expect(new Set(ids).size).toBe(ids.length);
-  subject('ai').steps[0]!.main.forEach((id) => expect(ids).not.toContain(id));
-  expect(ids).toContain(subject('ai').steps[4]!.main[0]);
+  now.forEach((id) => expect(ids).not.toContain(id));
+  later.forEach((id) => expect(ids).toContain(id));
 });
 test('channel videos that match no step are welcome, but not off-topic ones', () => {
   const a = video({ title: 'Quantisation of LLMs' }), b = video({ title: 'My holiday' }), c = video({ title: 'Old AI news', published: '2023-01-01' }), d = video({ title: 'AI short', seconds: 60 }), e = video({ title: 'Opened from a search, AI', found: true });

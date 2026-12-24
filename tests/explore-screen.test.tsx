@@ -27,7 +27,7 @@ test('My steps opens first, and Explore is one tap away', async () => {
   const steps = cards();
   explore();
   await waitFor(() => expect(cards().some((c) => c.startsWith('channel'))).toBe(true)); // from other steps
-  expect(screen.queryByText(/step 1 of 6/)).toBeNull();
+  expect(screen.queryByText(/step 1 of/)).toBeNull();
   expect(screen.getByText(/Search for something you like, then tap Add to Explore/)).toBeTruthy();
   fireEvent.click(button('My steps', feeds()));
   expect(cards()).toEqual(steps);

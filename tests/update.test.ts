@@ -73,7 +73,7 @@ test('the first update', async () => {
   expect(pages.slice(0, READ.length)).toEqual(READ.map((c) => `${c.id}:0`));
   expect(pages).toHaveLength(READ.length * 4);
   expect(await store.videos()).toHaveLength(ALL(READ.length));
-  expect(yt.calls.length).toBeLessThan(450);
+  expect(yt.calls.length).toBeLessThan(520); // all six subjects; a day has 10,000
   yt.calls.filter((c) => c.path === 'videos').forEach((c) => { expect(c.params.id!.split(',').length).toBeLessThanOrEqual(50); expect(c.params.part).toBe('snippet,contentDetails,status'); });
   expect(await store.note()).toEqual({ at: time, error: null });
 });

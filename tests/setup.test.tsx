@@ -72,3 +72,19 @@ test('at least one subject and one language', async () => {
   fireEvent.click(screen.getByRole('checkbox', { name: /^English/ }));
   expect((button('Start') as HTMLButtonElement).disabled).toBe(true);
 });
+test('no more than five subjects can be chosen', async () => {
+  const { store } = await fresh();
+  await toSubjects();
+  const box = (name: RegExp) => screen.getByRole('checkbox', { name }) as HTMLInputElement;
+  expect(screen.getByText(/Choose up to 5/)).toBeTruthy();
+  for (const name of [/^Programming/, /^Business/, /^Communication/]) fireEvent.click(box(name));
+  expect(box(/^AI\/ML/).disabled).toBe(true);
+  expect(box(/^Business/).disabled).toBe(false); // a chosen one can still be turned off
+  fireEvent.click(box(/^Business/));
+  expect(box(/^AI\/ML/).disabled).toBe(false);
+  fireEvent.click(box(/^Business/));
+  fireEvent.click(button('Continue'));
+  fireEvent.click(await screen.findByRole('button', { name: 'Start' }));
+  await screen.findByRole('main');
+  expect((await store.settings())?.subjects).toEqual(['ai', 'content', 'programming', 'business', 'communication']);
+});

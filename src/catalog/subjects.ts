@@ -1,6 +1,7 @@
 import type { Lang, ReadyId, Step, Subject, SubjectId } from '../types';
 import { AIML, AIML_LANG } from './aiml';
 import { BUSINESS, BUSINESS_LANG } from './business';
+import { COMMUNICATION, COMMUNICATION_LANG } from './communication';
 import { PROGRAMMING, PROGRAMMING_LANG } from './programming';
 
 /**
@@ -34,7 +35,7 @@ export const SUBJECTS: Subject[] = [
         id: 'tools',
         name: 'Useful AI tools',
         main: ['htZRCE2GgIs', 'OAUF574I7Gk', 'ntDI2fCgcb0'],
-        more: [],
+        more: ['hR1-I0YPy3U', 'W_wW6AFrqQo', 'uGwDuvSqgYI', 'NMYQt25otes', 'kKG5MDF_234', 'SDIrnL6nUkE', 'XdHXk4y_m0M', 'DepgLDmqchw'],
         has: /ai (?:tools?|apps)\b|notebooklm|perplexity|everything free|ways to use|chatgpt (?:feature|tutorial|course|full course|ai full)|every chatgpt|cowork|claude in \d|google ai studio|gemini in/i,
         not: /coding|developer|langchain|langgraph|adk|agent|prompt|resume/i,
       },
@@ -64,7 +65,17 @@ export const SUBJECTS: Subject[] = [
           '-W2JdSl1v48', 'vRZNJWw78BQ',
         ],
         has: /langgraph|langchain|building ai agents?|\bmcp\b|model context protocol|\brag\b|google adk|crew ?ai|pydantic ai|agent sdk|agentic ai/i,
-        not: /eval|attack|interview|new course/i,
+        not: /eval|attack|interview|new course|guardrail|observab|langsmith|harness|injection|secur|hallucinat|llm ?ops|to production|regression test|typescript|java ?script|(?:node|next)\.?js/i,
+      },
+      {
+        id: 'ai-engineer',
+        name: 'AI engineering',
+        note: 'Test, watch and protect the AI apps you build. You need the step before this one.',
+        main: ['cNF_MO82Qew', 'Pv4mkG2K_s8', 'uQFLY8rQVYA', 'ikzN6byFNWw', 'ruiLq0OzjkI'],
+        only: { english: ['NebOSOTp-zA', 'ruiLq0OzjkI', 'Wh3k3CelSbQ', 'soFWS8NBcSU', 'rAKtSB3c1AQ'] },
+        more: ['DcZ-XCk-O_M', 'SahaDGzN-Bk', 'S5Rz1xCmgns', '4FFspU4riHk', 'qvrbwZ3V4-o', 'SAYmsKxNDF4', 'eVRLh08jDoo'],
+        has: /\bevals?\b|evaluat(?:e|ing|ions?)\b|guardrails?|observab|langsmith|llm ?ops|harness engineering|prompt injection|hallucinat|regression test|\bllm\b.{0,12}benchmark|secur(?:e|ing|ity).{0,24}(?:\bai\b|\bagent(?:s|ic)?\b|\bllms?\b|\brag\b)|(?:\bai\b|\bagent(?:s|ic)?\b|\bllms?\b|\brag\b).{0,24}secur(?:e|ity)|\b(?:rag|llms?|agents?)\b.{0,20}to production/i,
+        not: /\bnews\b|breach|cyber|\bplus\b|interview|\bjobs?\b|careers?\b|road ?map|\blaw\b|(?:new|udemy|launch\w*).{0,16}courses?\b|course (?:announcement|launch)|supply chain|open source security|quantum|openclaw|crypto|zero days|leaders\b|trends|costs? of|bootcamp|debates?\b|heading|typescript|java ?script|(?:node|next)\.?js/i,
       },
     ],
   },
@@ -98,14 +109,14 @@ export const SUBJECTS: Subject[] = [
         name: 'Make edits look better',
         main: ['idb8wFuqQJQ', 'ZIa0s13_J8s', 'J0ydlAqg6_8', 'FjpnOstqBvs', '_8inS5VCfEM'],
         more: ['FdBPNITGTsg', '6dndWtuDfLQ', 'an07U4DWXDo', 'npHWo0Dgb28', 'JOm_EqBoW0M'],
-        has: /editing looks? (?:cheap|premium)|reviewed 50|sound design|music tricks?|copyright free music|editing (?:tricks?|hacks?|mistakes?|secrets?)|look cinematic|motion graphics|seamless transitions|what the f\*+k to edit|top 1% video editor|10 things every/i,
+        has: /editing looks? (?:cheap|premium)|reviewed 50|sound design|music tricks?|copyright free music|editing (?:tricks?|hacks?|mistakes?|secrets?|techniques?)|look cinematic|motion graphics|seamless transitions|what the f\*+k to edit|top 1% video editor|10 things every/i,
         not: /photoshop|qna|industry/i,
       },
       {
         id: 'hooks',
         name: 'Hooks',
         main: ['fPfPOQYl924', 'TQ7kuoNcni0', 'Ni8mvDajVOA'],
-        more: ['822eeaOBVII', '-WgzNFEu61o', 'sbMgYMY9Ryw'],
+        more: ['822eeaOBVII', '-WgzNFEu61o', 'sbMgYMY9Ryw', 'nok9rnFQcb4', 'onQoYdxWXdA', 'S9FlxFv9dxg', 'mtauI51tE6w'],
         has: /\bhooks?\b|first \d+ sec|retention|viewer attention|addictive|intro\b/i,
         not: /story|script/i,
       },
@@ -115,7 +126,8 @@ export const SUBJECTS: Subject[] = [
         main: ['q2bOMglypxg', '9VKsxvBoEEc', 'M3fc6wzx9eI'],
         more: [
           'Y5S4PyBR364', '9MktQ2eCR-4', 'NdSGZ-RNdTw', 'KADoPXknQCI', '30MO4LEf8cE', 'FXGj-WVtxwM',
-          'DUTb65KYjtI', 'eehsTl9o5kE', 'YjTxiyAjSZ8', 'a5438jzwVnQ',
+          'DUTb65KYjtI', 'eehsTl9o5kE', 'YjTxiyAjSZ8', 'a5438jzwVnQ', '3AybgtzmIug', 'dYFhXvuDftY',
+          '7I50PECz7SU', '0f6_pRAIJjI', '_Z11mjFh2zY',
         ],
         has: /\bscript(?:s|ing)?\b/i,
         not: /description|subscription|teleprompter|photoshop/i,
@@ -128,19 +140,40 @@ export const SUBJECTS: Subject[] = [
           'oTTaZz8PJsI', 'e8nMhb9Z7ko', 'FXKNC5izQ94', 'zhhJIkpnvsE', 'bgLSgFDMF1k', 'S0QMxzEVuDI',
           'j56WPBaiPYQ', 'ulm7bcB2xvY', 'jgZXDeGjf84', 'AvtOY0YrF-g', '1Ko9mWdqW-M', 'epTFIBFby3A',
           't5Z-Q1bg1tU', 'qNXh2P1vwg8', '5ho3oaQwWcw', '7bfWd3Pak-E', 'D5RkABUQfkM', 'UPtkVL0CrLU',
-          'xpS3jKLN3RI',
+          'xpS3jKLN3RI', 'PvWWKx1KeNE', 'Pi0yhInZRsg', 'WluuZB_ck9Q', '9K1b6dSdc50', '96HQjrqA_s4',
+          'wgXGimZvDa4', 'SDHKQbKC7gA', 'pcnrzBwoVUk',
         ],
-        has: /story ?telling|tell (?:a|any|better) stor/i,
+        has: /story ?tell(?:ing|ers?)|tell (?:a|any|better) stor/i,
         not: /kahani|cartoon|coraline/i,
+      },
+      {
+        id: 'grow',
+        name: 'Get seen and grow',
+        note: 'Ideas, titles, thumbnails and numbers. A good video needs them too.',
+        main: ['kaAdmiUEmBE', 'cF0wTWOQE1s', '9_7q6vUaRsM', 'U8Rv32ApRHc'],
+        only: { english: ['BSx1r5kj_OE', 'cF0wTWOQE1s', '0TolBiTrUg4', '8cQidXgtGmU'] },
+        more: [
+          'pGsBEo7saQc', 'abZz4IWGtcM', 'WA8qcwZswZU', 'Pd-1Xi8B-l8', '9GGr9WuKIMQ', 'xVnsVms_U-s',
+          'VcPOeH3LnoI', 'GgpNdYY7Z1E', 'VUT6HhqKkBA', '4fxPjU7PhYY', 'lf4JaTGhUoE', '2YnTxlgiO2w',
+          'IrALTVrlTUM', 'KE4zqD0ONDI', 'SXN9SMLWLzw', 'EBMhiweVN2E', 'oGjHGcmHin4', 'w-RgtfUnYVo',
+          '94ezZMYPzls', 'cAEYGdSnt9M', 'Iqy644uOOqM', 'TZQKXyE04mE', 'ZAQJHdJZ-EQ', 'AV4r2Qixb1Y',
+          'EiXCGhoA7jo', 'Nv60Vww-YZ4', 'uo7f5TDMFTs', 'k-6NOuL_J4s',
+        ],
+        has: /\bthumbnails?\b|\btitles?\b|\bctr\b|(?:video|content|reels?|shorts) ideas?\b|\bniche\b|\balgorithms?\b|(?:grow|start|build)(?:ing)? (?:a |an |your |on )?(?:\w+ )?(?:youtube|channel|instagram)|grow(?:ing)? on (?:social media|youtube|instagram)|social media (?:from scratch|strategy)|youtube (?:growth|strategy|seo|search|analytics)|(?:use|using) (?:the )?youtube studio|content (?:strategy|plan|calendar)|irresistible ideas|getting views|(?:more|get) (?:views|reach|clicks)|trending topics?|(?:stay|be) consistent/i,
+        not: /faceless|copy.?paste|moneti[sz]|watch ?(?:time|hours)|\bearn|gaming|\brpm\b|\bdead\b|delet(?:e|ing)|challenge|fiverr|i quit|same thumbnail|random|my client|\bupdate\b|beating|scorpio|\bft\b|\b\d+ ?(?:days?\b|दिन)|motivation|\btop \d+|\b\d+\+? (?:(?:best|viral|new|profitable|youtube|channel|niche|video) )+|\bhack(?:s|ed)?\b|\btricks?\b|\bsecrets?\b|चुपके|unfreeze|automation|podcast|astrology|pixel ?lab|\bviral\b|\bfast\b|income|business ideas?|channel name|\bname for\b/i,
       },
     ],
   },
   PROGRAMMING,
   AIML,
   BUSINESS,
+  COMMUNICATION,
 ];
 
 const HINGLISH = [
+  'cNF_MO82Qew', 'Pv4mkG2K_s8', 'uQFLY8rQVYA', 'ikzN6byFNWw', 'DcZ-XCk-O_M', 'SahaDGzN-Bk', 'S5Rz1xCmgns', '4FFspU4riHk', 'XdHXk4y_m0M', 'DepgLDmqchw',
+  'kaAdmiUEmBE', '9_7q6vUaRsM', 'U8Rv32ApRHc', 'pGsBEo7saQc', 'abZz4IWGtcM', 'WA8qcwZswZU', 'Pd-1Xi8B-l8', '9GGr9WuKIMQ', 'xVnsVms_U-s', 'VcPOeH3LnoI',
+  'GgpNdYY7Z1E', 'VUT6HhqKkBA', '4fxPjU7PhYY', 'lf4JaTGhUoE', '2YnTxlgiO2w', 'IrALTVrlTUM', 'PvWWKx1KeNE', 'Pi0yhInZRsg',
   'QT0587jRsHg',
   'HsFSKkPwb_s',
   'LFs2z7UUDJU', 'sOTX-Akn_CI', 'wB8pSZ3cjIM', 'YjLF6jTyAVk', '-Lt-ntUDj-g',
@@ -155,6 +188,12 @@ const HINGLISH = [
 ];
 
 const ENGLISH = [
+  'ruiLq0OzjkI', 'NebOSOTp-zA', 'Wh3k3CelSbQ', 'soFWS8NBcSU', 'rAKtSB3c1AQ', 'qvrbwZ3V4-o', 'SAYmsKxNDF4', 'eVRLh08jDoo',
+  'hR1-I0YPy3U', 'W_wW6AFrqQo', 'uGwDuvSqgYI', 'NMYQt25otes', 'kKG5MDF_234', 'SDIrnL6nUkE',
+  'BSx1r5kj_OE', 'cF0wTWOQE1s', '0TolBiTrUg4', '8cQidXgtGmU', 'KE4zqD0ONDI', 'SXN9SMLWLzw', 'EBMhiweVN2E', 'oGjHGcmHin4', 'w-RgtfUnYVo', '94ezZMYPzls',
+  'cAEYGdSnt9M', 'Iqy644uOOqM', 'TZQKXyE04mE', 'ZAQJHdJZ-EQ', 'AV4r2Qixb1Y', 'EiXCGhoA7jo', 'Nv60Vww-YZ4', 'uo7f5TDMFTs', 'k-6NOuL_J4s',
+  'nok9rnFQcb4', 'onQoYdxWXdA', 'S9FlxFv9dxg', 'mtauI51tE6w', '3AybgtzmIug', 'dYFhXvuDftY', '7I50PECz7SU', '0f6_pRAIJjI', '_Z11mjFh2zY',
+  'WluuZB_ck9Q', '9K1b6dSdc50', '96HQjrqA_s4', 'wgXGimZvDa4', 'SDHKQbKC7gA', 'pcnrzBwoVUk',
   'g-rPSF1ccEI',
   'IIY7J7N4tQo',
   'mn0agTT8lG8', 'mUw27wG7uFA', 'hhHkaZRwBBU', 'q90cWKfItQU', '4uvq8Cz3A7Y', 'OWPRU_Pc4Ng', '0MvcuIrects',
@@ -174,8 +213,8 @@ const ENGLISH = [
 
 /** The language of every chosen lesson, marked by a person. */
 export const VIDEO_LANG: Record<string, Lang> = Object.fromEntries([
-  ...[HINGLISH, PROGRAMMING_LANG.hinglish, AIML_LANG.hinglish, BUSINESS_LANG.hinglish].flat().map((id) => [id, 'hinglish'] as const),
-  ...[ENGLISH, PROGRAMMING_LANG.english, AIML_LANG.english, BUSINESS_LANG.english].flat().map((id) => [id, 'english'] as const),
+  ...[HINGLISH, PROGRAMMING_LANG.hinglish, AIML_LANG.hinglish, BUSINESS_LANG.hinglish, COMMUNICATION_LANG.hinglish].flat().map((id) => [id, 'hinglish'] as const),
+  ...[ENGLISH, PROGRAMMING_LANG.english, AIML_LANG.english, BUSINESS_LANG.english, COMMUNICATION_LANG.english].flat().map((id) => [id, 'english'] as const),
 ]);
 
 /** The other subjects were made by the person. */

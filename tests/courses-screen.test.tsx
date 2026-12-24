@@ -1,7 +1,9 @@
 import { act, fireEvent } from '@testing-library/preact';
 import { expect, test } from 'vitest';
 import { COURSES } from '../src/catalog/playlists';
+import { courseIn } from '../src/courses/build';
 import type { Store } from '../src/store/db';
+import type { SubjectId } from '../src/types';
 import { button, NOW, screen, settings, start, waitFor, within } from './app-helpers';
 import { catalogVideos, video } from './helpers';
 
@@ -97,10 +99,11 @@ test('Saved also lists everything that is not finished', async () => {
 });
 test('with many subjects, the list of suggested courses starts short', async () => {
   const lessons = catalogVideos(NOW).slice(0, 30);
-  await start({ settings: { ...settings, subjects: ['ai', 'content', 'programming', 'aiml', 'business'] }, prepare: async (s) => { for (const [i, c] of COURSES.entries()) await s.savePlaylist({ id: c.id, ids: [lessons[i % 30]!.id], fetchedAt: NOW }); } });
+  const subjects: SubjectId[] = ['ai', 'content', 'programming', 'aiml', 'business'], all = COURSES.filter((c) => courseIn(c, subjects)).length;
+  await start({ settings: { ...settings, subjects }, prepare: async (s) => { for (const [i, c] of COURSES.entries()) await s.savePlaylist({ id: c.id, ids: [lessons[i % 30]!.id], fetchedAt: NOW }); } });
   fireEvent.click(button('Courses', screen.getByRole('group', { name: 'Feed' })));
   const rows = () => screen.getAllByRole('button', { name: /lessons done$/ }).length;
   expect(rows()).toBe(8);
-  fireEvent.click(button(`Show all ${COURSES.length} courses`));
-  expect(rows()).toBe(COURSES.length);
+  fireEvent.click(button(`Show all ${all} courses`));
+  expect(rows()).toBe(all);
 });

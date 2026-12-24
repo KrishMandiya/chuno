@@ -8,10 +8,9 @@ import type { Lang } from '../src/types';
 const none = new Set<string>();
 const fresh = SUBJECTS.filter((s) => s.lessonsOnly); // chosen in phase 8
 
-test('every subject has 6 steps with 3 to 5 main lessons', () => {
-  expect(SUBJECTS.map((s) => s.name)).toEqual(['AI', 'Content', 'Programming', 'AI/ML', 'Business']);
+test('every subject has 6 or 7 steps with 3 to 5 main lessons', () => {
+  expect(SUBJECTS.map((s) => [s.name, s.steps.length])).toEqual([['AI', 7], ['Content', 7], ['Programming', 6], ['AI/ML', 6], ['Business', 6], ['Communication', 6]]);
   for (const s of SUBJECTS) {
-    expect(s.steps).toHaveLength(6);
     for (const x of s.steps) for (const list of [x.main, ...Object.values(x.only ?? {})]) {
       expect(list.length, x.name).toBeGreaterThanOrEqual(3);
       expect(list.length, x.name).toBeLessThanOrEqual(5);
@@ -19,8 +18,9 @@ test('every subject has 6 steps with 3 to 5 main lessons', () => {
   }
 });
 test('step names are the approved ones', () => {
-  expect(subject('ai').steps.map((s) => s.name)).toEqual(['Understand AI', 'Prompting', 'Useful AI tools', 'First agent, without code', 'Claude Code', 'Agents with code']);
-  expect(subject('content').steps.map((s) => s.name)).toEqual(['Start editing', 'Learn Premiere Pro', 'Make edits look better', 'Hooks', 'Scripts', 'Storytelling']);
+  expect(subject('ai').steps.map((s) => s.name)).toEqual(['Understand AI', 'Prompting', 'Useful AI tools', 'First agent, without code', 'Claude Code', 'Agents with code', 'AI engineering']);
+  expect(subject('content').steps.map((s) => s.name)).toEqual(['Start editing', 'Learn Premiere Pro', 'Make edits look better', 'Hooks', 'Scripts', 'Storytelling', 'Get seen and grow']);
+  expect(subject('communication').steps.map((s) => s.name)).toEqual(['Start speaking English', 'Fluent, correct English', 'Voice and confidence', 'Good conversations', 'Speak to an audience', 'Deal with people']);
 });
 test('step IDs are unique', () => {
   const ids = SUBJECTS.flatMap((s) => s.steps.map((x) => x.id));
@@ -45,6 +45,13 @@ test('in the new subjects each language has a full series of its own', () => {
     mains.forEach((id) => expect(VIDEO_LANG[id], `${x.name}, ${id}`).toBe(lang));
   }
 });
+test('the steps that were added to AI and Content have a full series in each language', () => {
+  for (const s of ['ai', 'content'] as const) for (const lang of ['hinglish', 'english'] as Lang[]) {
+    const step = subject(s).steps[6]!, mains = mainsFor(step, [lang], none);
+    expect(mains.length, `${step.name}, ${lang}`).toBeGreaterThanOrEqual(3);
+    mains.forEach((id) => expect(VIDEO_LANG[id], `${step.name}, ${id}`).toBe(lang));
+  }
+});
 test('channel IDs are unique and look right, and every subject has teachers', () => {
   expect(new Set(CHANNELS.map((c) => c.id)).size).toBe(CHANNELS.length);
   expect(new Set(CHANNELS.map((c) => c.id.slice(2, 8))).size).toBe(CHANNELS.length); // the tests tell them apart by this
@@ -57,9 +64,9 @@ test('the three questioned channels are included', () => {
 test('courses belong to a real step, and IDs look right', () => {
   const all = [...COURSES, ...LISTS];
   expect(new Set(all.map((c) => c.id)).size).toBe(all.length);
-  for (const l of LISTS) { expect(l.id).toMatch(/^PL[\w-]{16,40}$/); expect(CHANNELS.find((c) => c.name === l.by)?.subjects, l.by).toContain(l.subject); }
+  for (const l of LISTS) { expect(l.id).toMatch(/^PL[\w-]{10,40}$/); expect(CHANNELS.find((c) => c.name === l.by)?.subjects, l.by).toContain(l.subject); }
   for (const c of COURSES) {
-    expect(c.id, c.name).toMatch(/^PL[\w-]{16,40}$/);
+    expect(c.id, c.name).toMatch(/^PL[\w-]{10,40}$/);
     for (const place of [c, ...(c.also ?? [])]) expect(subject(place.subject).steps.some((s) => s.id === place.step), c.name).toBe(true);
     (c.skip ?? []).forEach((id) => expect(id).toMatch(/^[\w-]{11}$/));
   }

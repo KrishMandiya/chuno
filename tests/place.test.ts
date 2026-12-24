@@ -10,13 +10,15 @@ const content = (title: string) => placeVideo(video({ title, subject: 'content' 
 test.each([
   ['What is generative AI?', 0], ['How LLMs work', 0], ['5 prompting rules', 1], ['The best AI tools this year', 2], ['NotebookLM in 20 minutes', 2],
   ['n8n for beginners', 3], ['Claude Code from zero', 4], ['LangGraph memory', 5], ['Building AI agents with memory', 5],
+  ['How to evaluate LLM apps', 6], ['Guardrails with LangChain', 6], ['Observability in LangGraph', 6], ['What is harness engineering?', 6], ['Security risks in AI agents', 6],
 ])('AI: "%s" goes to step index %i', (t, k) => expect(ai(t)).toBe(k));
 test.each([
   ['How to start video editing', 0], ['Premiere Pro timeline explained', 1], ['Sound design for videos', 2], ['A hook in the first 3 seconds', 3], ['How I write a script', 4], ['Storytelling for short videos', 5],
+  ['Write better YouTube titles', 6], ['The science behind thumbnails', 6], ['How to find video ideas', 6], ['The YouTube algorithm explained', 6], ['How to grow a YouTube channel', 6], ['How to choose your niche', 6],
 ])('Content: "%s" goes to step index %i', (t, k) => expect(content(t)).toBe(k));
 
 test('AI code review is not "What is AI"', () => expect(ai('What is AI code review?')).toBe(-1));
-test('prompt injection is security, not prompting', () => expect(ai('Prompt injection attacks')).toBe(-1));
+test('prompt injection is about safe apps, not prompting', () => expect(ai('Prompt injection explained: protect your AI app')).toBe(6));
 test('other editing apps and phone editing stay out', () => {
   expect(content('DaVinci Resolve colour grading')).toBe(-1);
   expect(content('CapCut storytelling')).toBe(-1);
@@ -89,3 +91,26 @@ test.each<[SubjectId, string, number]>([
   ['business', 'Cost leadership and other generic strategies', -1], ['business', 'Sales training 10: a customer for life, with a business model', 3], ['business', 'Pricing questions, AMA', -1],
   ['business', 'How to succeed with a startup', 5], ['business', 'Growth for startups', 4], ['business', 'How to apply and succeed at our program', -1],
 ])('%s: "%s" goes to %i (from real videos)', (s, t, k) => expect(at(s)(t)).toBe(k));
+test.each([
+  ['Spoken English class for beginners', 0], ['100 daily use English sentences', 0], ['How to introduce yourself in English', 0], ['अंग्रेजी बोलना सीखें', 0], ['अंग्रे\u091c\u093cी बोलना सीखें', 0], ['अंग्रे\u095bी बोलना सीखें', 0],
+  ['How to think in English', 1], ['Common mistakes in English', 1], ['English pronunciation practice', 1], ['Learn English with the shadowing technique', 1], ['English tenses in one hour', 1], ['How to speak English fluently', 1],
+  ['Voice modulation techniques', 2], ['Confident body language tips', 2], ['How to stop using filler words', 2], ['How to speak with confidence', 2], ['9 habits for clearer speaking', 2],
+  ['How to keep a conversation going', 3], ['Active listening skills', 3], ['How to improve communication skills', 3], ['Small talk made easy', 3], ['What is emotional intelligence?', 3],
+  ['How to overcome stage fear', 4], ['Public speaking with confidence', 4], ['How to start a speech', 4], ['Talk to the camera without fear', 4], ['How to prepare a presentation', 4],
+  ['How to say no politely', 5], ['Negotiation skills', 5], ['How to have difficult conversations', 5], ['How to communicate during arguments', 5], ['How to accept criticism', 5], ['How to be assertive', 5],
+])('Communication: "%s" goes to step index %i', (t, k) => expect(at('communication')(t)).toBe(k));
+test.each<[SubjectId, string]>([
+  ['communication', 'English for kids: fruit names'], ['communication', 'IELTS speaking test: band 9 answers'], ['communication', 'Dark psychology tricks to control anyone'], ['communication', 'How to make money as a public speaker'], ['communication', 'My new book about speaking is out'],
+  ['communication', 'Public speaking in network marketing'], ['communication', 'Speak English like a rich person'], ['communication', 'Fluent English in 7 days'], ['communication', 'A communication podcast (EP#45)'], ['communication', 'Class 10 English: all poems'], ['communication', 'Conversation between a mother and her son: funny English'],
+  ['ai', 'AI news: a data breach and a new security law'], ['ai', 'The AI engineer job market'], ['ai', 'Cybersecurity trends of the year'], ['ai', 'LLM evaluation: interview questions'], ['ai', 'AI security course announcement'],
+  ['content', '10 faceless channel ideas'], ['content', 'Complete 4000 watch hours in 7 days'], ['content', 'Top 25 viral niche ideas'], ['content', 'Copy paste videos and grow your channel'], ['content', 'Make a thumbnail in Photoshop'], ['content', 'How to grow a gaming channel'], ['content', 'This trick makes your channel grow fast'],
+])('%s: "%s" is not a lesson for a step', (s, t) => expect(at(s)(t)).toBe(-1));
+// Titles like these were in the wrong step when the new rules met real videos.
+test.each<[SubjectId, string, number]>([
+  ['communication', 'Narration rules: direct and indirect speech', 1], ['communication', 'What is a noun? All types', 1], ['communication', 'You know the words but cannot speak? Practise speaking alone', 1], ['communication', 'Why you do not understand native speakers', 1],
+  ['communication', 'A confident smile: straight teeth without braces', -1], ['communication', 'Test your personality: how do you walk?', -1], ['communication', 'How to sound friendly', 2], ['communication', 'One habit for most speaking problems', 2],
+  ['communication', 'How to listen like a CEO', 3], ['communication', 'Good manners and etiquette', 3], ['communication', 'How to give advice without being pushy', 5], ['communication', 'Passive voice: the best trick', 1],
+  ['content', 'Turn your bedroom into a YouTube studio', -1], ['content', 'How to use YouTube Studio', 6], ['content', 'Thumbnail challenge: 1 minute or 1 hour', -1], ['content', 'He hacked the Shorts algorithm', -1], ['content', 'YouTube algorithm update of July', -1],
+  ['content', 'How to grow on social media', 6], ['content', 'Social media from scratch: what I would do', 6], ['content', 'How to rank first in YouTube search', 6], ['content', 'Editing techniques for more views', 2], ['content', 'How to become a master storyteller', 5],
+  ['ai', 'Input guardrails with the OpenAI SDK in TypeScript', -1], ['ai', 'Multi-agent RAG with Node.js', -1], ['ai', 'AI debates: prompt injection and other questions', -1], ['ai', 'Building AI agents with guardrails', 6], ['content', '30 दिन में YouTube channel grow', -1], ['content', 'YouTube growth motivation', -1],
+])('%s: "%s" goes to %i (from real videos of the new steps)', (s, t, k) => expect(at(s)(t)).toBe(k));

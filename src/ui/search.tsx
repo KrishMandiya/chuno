@@ -13,7 +13,7 @@ import { minutes } from './format';
 import { PROBLEMS, siteAddress } from './message';
 import { Icon, Row } from './parts';
 
-const IDEAS: Record<ReadyId, string[]> = { ai: ['agents', 'prompts'], content: ['editing', 'hooks', 'scripts'], programming: ['loops', 'functions'], aiml: ['regression', 'statistics'], business: ['pricing', 'sales'] };
+const IDEAS: Record<ReadyId, string[]> = { ai: ['agents', 'prompts'], content: ['editing', 'hooks', 'scripts'], programming: ['loops', 'functions'], aiml: ['regression', 'statistics'], business: ['pricing', 'sales'], communication: ['conversation', 'confidence'] };
 /** Words to try, from the subjects a person follows. An own subject gives the names of its steps. */
 const ideasFor = (followed: SubjectId[]) => followed.flatMap((id) => (isReady(id) ? IDEAS[id] : subject(id).steps.slice(0, 2).map((s) => s.name)));
 const PAGE = 20;

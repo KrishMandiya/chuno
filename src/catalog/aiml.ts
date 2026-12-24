@@ -58,7 +58,7 @@ export const AIML: Subject = {
       name: 'LLMs and AI apps',
       main: ['CLn76c8ESq4', 'wjZofJX0v4M', 'BjRVS2wTtcA', 'X0btK9X0Xnk', 'SrYXAd4nMvQ'],
       only: { english: ['LPZh9BOjkQs', 'wjZofJX0v4M', 'eMlx5fFNoYc', 'zjkBMFhNj_g', 'kCc8FmEb1nY'] },
-      more: ['8fX3rOjTloc', 'WJKsPchji0Q', 'JdDoMi_vqbM', '6SRifO6dmuE', 'cNF_MO82Qew', 'zxQyTK8quyY'],
+      more: ['8fX3rOjTloc', 'WJKsPchji0Q', 'JdDoMi_vqbM', '6SRifO6dmuE', 'zxQyTK8quyY'],
       has: /\btransformers?\b|\battention\b|large language models?|\bllms?\b|\bgpt(?:-?2)?\b.*(?:build|reproduce|scratch|tokenizer)|(?:build|reproduce).*\bgpt\b|tokeni[sz](?:er|ation)|fine.?tun|\blora\b|\brag\b|vector (?:databases?|stores?|search)|hugging ?face|\bbert\b|\brlhf\b|\bgrpo\b|\bmlops\b|fast ?api (?:for|\+)|(?:deploy|serving).*(?:model|\bml\b)|docker for machine/i,
       not: /agents?\b|agentic|langgraph|claude|leaderboard|interview|course launch|launching|security|jailbreak|ollama vs|news|which llm|best llm|gemini|grok|\bbeats\b|\boracle\b|crusoe|sagemaker|\bstory\b|(?:function|power|column) transformer/i,
     },
@@ -72,7 +72,7 @@ export const AIML_LANG = {
     'Rbh1rieb3zc', 'E9WGC0SLPVs', 'mJlRTUuVr04', '4HyTlbHUKSw', 'sluoVhT0ehg', '82P5N2m41jE', 'a_XrmKlaGTs', '1Yw9sC0PNwY', 'aUnNWZorGmk',
     'UZPfbG0jNec', '74DU02Fyrhk', 'abnL_GUGub4', 'IZnno-dKgVQ', 'c09drtuCS3c', 'XNXzVfItWGY', 'F9uESCHGjhA', '5shTLzwAdEc', 'dr7z7a_8lQw', 'YyFuIubbqpo',
     'fHF22Wxuyw4', 'X7iIKPoZ0Sw', 'qw7wFGgNCSU', '6M1wWQmcUjQ', 'QZsguRbcOBM', 'hDVFXf74P-U', '4KpRP-YUw6c',
-    'CLn76c8ESq4', 'BjRVS2wTtcA', 'X0btK9X0Xnk', 'SrYXAd4nMvQ', '8fX3rOjTloc', 'WJKsPchji0Q', 'JdDoMi_vqbM', '6SRifO6dmuE', 'cNF_MO82Qew',
+    'CLn76c8ESq4', 'BjRVS2wTtcA', 'X0btK9X0Xnk', 'SrYXAd4nMvQ', '8fX3rOjTloc', 'WJKsPchji0Q', 'JdDoMi_vqbM', '6SRifO6dmuE',
   ],
   english: [
     'gmvvaobm7eQ', 'Gv9_4yMHFhI', 'IpGxLWOIZy4', 'fNk_zzaMoSs', 'kYB8IZa5AuE', 'SzZ6GpcfoQY', 'rzFX5NWojp0', 'sDv4f4s2SB8', '_IgyaD7vOOA',

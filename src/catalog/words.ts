@@ -7,7 +7,7 @@ const words = (list: string[]) => new RegExp('(?<![\\p{L}\\p{N}])(?:' + list.joi
 export const TOPIC: Record<ReadyId, RegExp> = {
   ai: words(['ai', 'a\\.i\\.', 'artificial intelligence', 'gen ?ai', 'generative', 'chat ?gpt', 'gpt[- ]?\\d*\\w?', 'openai', 'claude', 'anthropic',
     'gemini', 'llms?', 'prompts?', 'prompting', 'agents?', 'agentic', 'n8n', 'langchain', 'langgraph', 'rag', 'mcp', 'copilot',
-    'notebooklm', 'perplexity', 'midjourney', 'vibe coding', 'adk', 'evals?', 'embeddings?', 'chatbots?', 'एआई']),
+    'notebooklm', 'perplexity', 'midjourney', 'vibe coding', 'harness engineering', 'adk', 'evals?', 'embeddings?', 'chatbots?', 'एआई']),
   content: words(['(?:video|photo|film|sound|audio) edit\\w*', 'edit(?:ing|or|ors|s)?', 'davinci', 'resolve', 'premiere(?: pro)?', 'cap ?cut', 'final cut', 'after effects',
     'colou?r grad\\w+', 'transitions?', 'motion graphics', 'story ?telling', 'story ?tellers?', 'tell (?:a|better|great) stor(?:y|ies)', 'screen ?plays?', 'screenwriting',
     'script(?:s|ing|writing)?', 'hooks?', 'thumbnails?', 'content creat\\w+', 'creators?', 'youtube (?:channel|algorithm|growth|videos?|shorts|studio)', 'youtubers?',
@@ -18,6 +18,8 @@ export const TOPIC: Record<ReadyId, RegExp> = {
     'decision trees?', 'random forests?', 'gradient \\w+', 'back ?propagation', 'numpy', 'pandas', 'matplotlib', 'scikit\\S*', 'sklearn', 'tensorflow', 'pytorch', 'keras', 'transformers?', 'fine.?tun\\w+', 'lora', 'cnns?', 'rnns?', 'lstms?', 'bert', 'kaggle', 'feature engineering']),
   business: words(['business\\w*', 'startups?', 'entrepreneur\\w*', '(?:co-?)?founders?', 'sales', 'sell(?:ing)?', 'marketing', 'brand(?:s|ing)?', 'customers?', 'clients?', 'pric(?:e|es|ing)', 'offers?', 'funnels?', 'leads?', 'negotiat\\w+',
     'revenue', 'profits?', 'cash ?flow', 'unit economics', 'hiring', 'leadership', 'investors?', 'fundrais\\w+', 'equity', 'product.?market fit', 'mvp', 'बिज़नेस', 'बिजनेस']),
+  communication: words(['english', 'अंग्रे(?:ज़?|\\u095b)ी', 'इंग्लिश', 'grammar', 'vocabulary', 'pronunciation', 'accents?', 'fluen(?:t|cy|tly)', 'speak(?:ing|ers?)?', 'speech(?:es)?', 'communicat\\w+', 'conversations?', 'small talk', 'listening', 'body language', 'confiden(?:t|ce)', 'voice', 'vocal',
+    'presentations?', 'audience', 'stage fear', 'soft skills?', 'personality', 'emotional intelligence', 'negotiat\\w+', 'persua\\w+', 'influence', 'assertive\\w*', 'criticism', 'leadership']),
 };
 
 /** Words that look right but mean something else. */
@@ -43,9 +45,11 @@ export const HYPE = /\$\s?[\d.,]+\s?[km]?\b|₹\s?\d|\bsell\b|make money|rich|pa
 const BUSINESS_HYPE = /\$\s?\d|₹|\d ?cr\b|\bpodcast\b|\bep\.? ?\d|\bepisode\b|fireside|\bbrutal\b|\bwarning\b|ugly truth|disaster|shark tank|network marketing|\bama\b|\brs\.? ?\d|\bcrores?\b|\blakhs?\b|m[iu]ll?ionaires?|billionaires?|\brich\b|make money|money online|passive income|\bpaisa\b|ameer|\bdark\b|\bsecrets?\b|\btricks?\b|\bscams?\b|\bhacks?\b|insane|destroy|\bfigures?\b|करोड़|लाख|अमीर|\blive\b/i;
 /** Jobs, news and talk about learning: not lessons in programming or AI/ML. LeetCode videos solve one small puzzle. */
 const CAREER = /leet ?code|study plan|\bnotes\b|\bfree\b.{0,30}\bcourses?\b|\bfaq\b|\bdoubts?\b|\btransition|\breplace[sd]?\b|better than|\bbuzz\b|\bsalar(?:y|ies)\b|\bjobs?\b|\bcareers?\b|\bhired?\b|\bplacements?\b|\bresume\b|\binterview\w*|\blay ?offs?\b|\broad ?maps?\b|\blpa\b|\bfaang\b|\binternships?\b|\bnews\b|\bpodcasts?\b|\blive\b/i;
+/** English for exams and children, tricks to control people, and money: not lessons in speaking and dealing with people. */
+const NOT_SPEAKING = /\$\s?\d|₹|\blakhs?\b|\bcrores?\b|\brich\b|millionaires?|make (?:more )?money|\bincome\b|\bdark\b|manipulat|hypnoti|वशीकरण|\bflirt|girlfriend|boyfriend|\bdating\b|\bpodcast\b|\bep\.? ?#? ?\d|\bepisode\b|\blive\b|\bielts\b|\btoefl\b|\bpte\b|\bssc\b|\bupsc\b|competitive exams?|board exams?|\bclass (?:9|10|11|12)(?:th)?\b|\bkids?\b|children|housewi(?:fe|ves)|homemakers?|\bfunny\b|comedy|riddles?|in (?:just |only )?\d+ days?|network marketing|direct selling|(?:my|new) book|book tour|\bvlog|test your personality|personality (?:test|traits)/i;
 const either = (a: RegExp, b: RegExp) => new RegExp(`${a.source}|${b.source}`, 'i');
 /** Titles that promise something, or only talk about the subject. */
-export const PROMISES: Record<ReadyId, RegExp> = { ai: HYPE, content: HYPE, programming: either(HYPE, CAREER), aiml: either(HYPE, CAREER), business: BUSINESS_HYPE };
+export const PROMISES: Record<ReadyId, RegExp> = { ai: HYPE, content: HYPE, programming: either(HYPE, CAREER), aiml: either(HYPE, CAREER), business: BUSINESS_HYPE, communication: NOT_SPEAKING };
 
 /** For subjects a person made: their words can mean anything, so only clear clickbait stays out. */
 export const OWN_JUNK = words(['shocking', 'you won.?t believe', 'gone wrong', 'exposed', 'get rich', 'crorepati', 'earn (?:money|₹|\\$|rs)', 'secret trick', '100% (?:guarantee|profit)', 'free money', 'giveaway', 'prank', 'live ?stream', '(?:course|cohort|batch) announcement', 'my other channels?']);

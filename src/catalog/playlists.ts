@@ -27,12 +27,17 @@ export const COURSES: Course[] = [
   { id: 'PLKnIA16_RmvaTbihpo4MtzVm4XOQa0ER0', name: 'AI apps with LangChain', by: 'CampusX', subject: 'ai', step: 'code-agents', lang: 'hinglish' },
   { id: 'PLKnIA16_RmvYsvB8qkUQuJmJNuiCUJFPL', name: 'AI agents with LangGraph', by: 'CampusX', subject: 'ai', step: 'code-agents', lang: 'hinglish' },
   { id: 'PLKnIA16_Rmva_oZ9F4ayUu9qcWgF7Fyc0', name: 'Connect AI to your tools with MCP', by: 'CampusX', subject: 'ai', step: 'code-agents', lang: 'hinglish' },
+  { id: 'PLKnIA16_Rmva0dRLWEHLznSHKbFD_RJfX', name: 'Let AI answer from your documents (RAG)', by: 'CampusX', subject: 'ai', step: 'code-agents', lang: 'hinglish', skip: ['K_-oWRYBkmE'] },
+  { id: 'PLC9glLK7aJd4', name: 'AI agents with Google ADK', by: 'CampusX', subject: 'ai', step: 'code-agents', lang: 'hinglish' },
+  { id: 'PLEneLIDJFpcA', name: 'Test your AI apps', by: 'CampusX', subject: 'ai', step: 'ai-engineer', also: [{ subject: 'aiml', step: 'ml-llm' }], lang: 'hinglish', skip: ['4zn-gSckVTQ'] },
+  { id: 'PLNxQDA0Hq_Nk', name: 'Safe and secure AI apps', by: 'Krish Naik', subject: 'ai', step: 'ai-engineer', lang: 'english', newestFirst: true },
 
   { id: 'PLTukPelH6ee5_v3nky06GOXzELQ7Em-Ck', name: 'Premiere Pro in 12 classes', by: 'Raj Photo Editing', subject: 'content', step: 'premiere', lang: 'hinglish' },
   { id: 'PLgc0GNip2uYVLx-9dimbfCL7Lgkyqjqaf', name: 'Premiere Pro basics', by: 'Think Media', subject: 'content', step: 'premiere', lang: 'english' },
   { id: 'PLEzQZpmbzckV0_a2QCO2qF9Yfe-LKSDha', name: 'Camera shots, angles and movement', by: 'StudioBinder', subject: 'content', step: 'better-edits', lang: 'english' },
   { id: 'PLEKnlKeihs_c_TwE4n8GgvOhxI6K3uuH6', name: 'How YouTubers hook you', by: 'Film Booth', subject: 'content', step: 'hooks', lang: 'english' },
   { id: 'PLgDlXPZBBb3JjX-kPTdX4wbiPlTmY7EPl', name: 'Story structure in famous films', by: 'Lessons from the Screenplay', subject: 'content', step: 'storytelling', lang: 'english' },
+  { id: 'PLgc0GNip2uYUOFT6t6d4A6-I7mrEdTYu5', name: 'Videos that get views', by: 'Think Media', subject: 'content', step: 'grow', lang: 'english' },
 
   { id: 'PLu0W_9lII9agwh1XjRt242xIpHhPT2llg', name: 'Python for beginners', by: 'CodeWithHarry', subject: 'programming', step: 'py-start', also: [{ subject: 'ai', step: 'code-agents' }], lang: 'hinglish', note: 'Do this first if you have never written code.' },
   { id: 'PLu71SKxNbfoBsMugTFALhdLlZ5VOqCg2s', name: 'Python with exercises', by: 'Chai aur Code', subject: 'programming', step: 'py-flow', lang: 'hinglish', skip: ['Ca5DLSDfPec', 'ADjFcApMoIs', 'mIw7HppKRys'] },
@@ -59,6 +64,15 @@ export const COURSES: Course[] = [
   { id: 'PLzKJi2GjpkEHsz_occmWo6wMxic-0PoBZ', name: 'Customers, price and offer', by: 'The Futur', subject: 'business', step: 'biz-offer', lang: 'english' },
   { id: 'PLd9tDukllEeoC1ybK9jVjpEGaVcGRZuqW', name: 'Learn to sell', by: 'Sahil Khanna', subject: 'business', step: 'biz-sell', lang: 'hinglish', newestFirst: true },
   { id: 'PLd9tDukllEepGimqr-eiBtvPEahDkUShQ', name: 'Marketing for a small business', by: 'Sahil Khanna', subject: 'business', step: 'biz-market', lang: 'hinglish', newestFirst: true },
+
+  { id: 'PLvXbn5FzrrpIXxRFREMY8WyNXsuspMl1N', name: 'Spoken English in small steps', by: 'English Connection', subject: 'communication', step: 'en-start', lang: 'hinglish', skip: ['V0defbHDd58'] },
+  { id: 'PLKWcPfZiScgC_6_u5kdcH6qg_YCyQoZ2e', name: 'Speak along with a teacher', by: 'Speak English With Vanessa', subject: 'communication', step: 'en-start', lang: 'english', note: 'Listen, stop, and repeat out loud.' },
+  { id: 'PLvXbn5FzrrpImcEzrWavZgxiXR39m2zSP', name: 'English grammar, day by day', by: 'English Connection', subject: 'communication', step: 'en-fluent', lang: 'hinglish', skip: ['WJ-bbcQnA1c', 'Y2VA65VcMqU', 'orTlE3xzwTo'] },
+  { id: 'PLWc1yfTYfqNFfeyUbhfUXY1LJrBGiPeGL', name: 'Confidence and personality', by: 'Sandeep Maheshwari', subject: 'communication', step: 'voice', lang: 'hinglish' },
+  { id: 'PLiObSxAItudKpGrbWVXxd6IzFRJ9vua94', name: 'Become a good listener', by: 'Alexander Lyon', subject: 'communication', step: 'talk', lang: 'english', newestFirst: true, skip: ['Ra6L83XwLko'] },
+  { id: 'PLSnPZxJoBf9OZl_nuB6pcxSX5e2qOd-20', name: 'Public speaking from zero', by: 'Public Speaking Academy', subject: 'communication', step: 'stage', lang: 'hinglish', newestFirst: true, skip: ['snSEt9Yyif4', 'HgLrDJDGqwM', 'hFao6yx4tLU', 'BbkNqi3geMk', 'Vmbbwz3VliA', 'vLXKDHjSjyY', 'pqY11OjENug', 'LCIS-eAAtXU', 'jAJ6BKrmOtU', 'MlJ52TU25kw'] },
+  { id: 'PLiObSxAItudJIHyZ91bhNHBn649BYz_MV', name: 'Give a good speech', by: 'Alexander Lyon', subject: 'communication', step: 'stage', lang: 'english' },
+  { id: 'PLiObSxAItudKHQ2pQrRWmW3HmeGVATXcC', name: 'Speak up without a fight', by: 'Alexander Lyon', subject: 'communication', step: 'people', lang: 'english', newestFirst: true },
 ];
 
 export type List = Pick<Course, 'id' | 'by' | 'subject' | 'lang'>;
@@ -78,4 +92,8 @@ export const LISTS: List[] = [
   { id: 'PLd9tDukllEeoEV_iwkpnedKHBIv1eX9ww', by: 'Sahil Khanna', subject: 'business', lang: 'hinglish' }, // marketing
   { id: 'PLd9tDukllEeqwsrsiNmUEFaQvPpOitH7N', by: 'Sahil Khanna', subject: 'business', lang: 'hinglish' }, // managing
   { id: 'PLd9tDukllEerj1lg4yUyQcCpnaJugFUSv', by: 'Sahil Khanna', subject: 'business', lang: 'hinglish' }, // getting things done
+  { id: 'PLvXbn5FzrrpIjUwstcuJNyc5AA9sMCjrc', by: 'English Connection', subject: 'communication', lang: 'hinglish' }, // speaking practice
+  { id: 'PLvXbn5FzrrpKmBA7q5aLGy3eSVwX6lZKT', by: 'English Connection', subject: 'communication', lang: 'hinglish' }, // common mistakes, many Shorts
+  { id: 'PLSnPZxJoBf9PcX_iezzivsdzvkXNgraYv', by: 'Public Speaking Academy', subject: 'communication', lang: 'hinglish' }, // soft skills
+  { id: 'PLa6KjAsEawqevPR1LJVjSKaYYt91P0DSY', by: 'Vinh Giang', subject: 'communication', lang: 'english' }, // older lessons
 ];

@@ -1,4 +1,5 @@
 import { useState } from 'preact/hooks';
+import { MAX_FOLLOWED } from '../subjects/followed';
 import type { Lang, ReadyId, Settings } from '../types';
 import { Choices, LANGS, SUBJECT_CHOICES } from './choices';
 import { KeyField } from './key-field';
@@ -34,8 +35,8 @@ export function Setup({ testKey, now, onFinish }: { testKey: (key: string) => Pr
       {part === 3 && (
         <form onSubmit={(e) => next(e, () => setPart(4))}>
           <h1>Choose your subjects</h1>
-          <p class="quiet">You can change this later, and add a subject of your own.</p>
-          <Choices options={SUBJECT_CHOICES} chosen={subjects} onChange={setSubjects} />
+          <p class="quiet">Choose up to {MAX_FOLLOWED}. You can change this later, and add a subject of your own.</p>
+          <Choices options={SUBJECT_CHOICES} chosen={subjects} onChange={setSubjects} max={MAX_FOLLOWED} />
           <button class="button main wide" disabled={!subjects.length}>Continue</button>
         </form>
       )}

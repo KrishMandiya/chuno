@@ -8,6 +8,7 @@ const UPLOADS: Partial<Record<string, string[]>> = {
   programming: ['Python variables for beginners', 'Python loops explained', 'Python dictionaries in 10 minutes', 'Python classes step by step', 'Build a quiz game with Python', 'Binary search explained'],
   aiml: ['Standard deviation explained', 'Pandas for beginners', 'Logistic regression explained', 'How neural networks learn', 'Attention in transformers'],
   business: ['Business model explained', 'How to find startup ideas', 'How to price your work', 'Handling objections in sales', 'How to build a marketing funnel', 'How to hire your first employee'],
+  communication: ['Spoken English for beginners', 'How to think in English', 'Voice modulation techniques', 'Active listening skills', 'How to start a speech', 'How to say no politely'],
 };
 const PHOTO = ['Photoshop for beginners: your first hour', 'Photoshop layers explained', 'Selections and masks in Photoshop', 'Text effects in Photoshop', 'Colour correction in Photoshop', 'Advanced retouching in Photoshop'];
 const PHOTO_TEACHERS = ['Asha Designs', 'Pixel Path', 'Rohan Teaches Photo Editing Step by Step', 'Studio Notes', 'Learn With Meera', 'Edit Room'];

@@ -35,6 +35,7 @@ function dice(seed: number) {
 const TITLES: Record<string, string[]> = {
   ai: ['What is generative AI', 'Prompting rules', 'n8n for beginners', 'Claude Code tip', 'LangGraph memory', 'AI news of the week'], content: ['How to start video editing', 'Premiere Pro timeline', 'A better hook', 'How I write a script', 'My new camera'],
   programming: ['Python variables', 'Python loops', 'Python dictionaries', 'Python classes', 'Binary search explained', 'My desk'], aiml: ['What is machine learning', 'Pandas for beginners', 'Logistic regression', 'Backpropagation explained', 'Attention in transformers'], business: ['What is a business model', 'How to price your work', 'Handling objections in sales', 'How to hire', 'How I got rich'],
+  communication: ['Spoken English for beginners', 'Think in English', 'Voice modulation techniques', 'Active listening skills', 'How to start a speech', 'How to say no politely', 'My trip to Goa'],
 };
 const uploads: Video[] = CHANNELS.flatMap((c, k) => c.subjects.flatMap((s) => TITLES[s]!.map((title, i) => video({ id: `up${String(k).padStart(2, '0')}${s.slice(0, 2)}${String(i).padStart(5, '0')}`, title: `${title} ${k}`, channelId: c.id, channelTitle: c.name, subject: c.subjects[0]!, lang: c.lang, seconds: i % 5 === 4 ? 60 : 900, fetchedAt: NOW }))));
 const strangers = Array.from({ length: 30 }, (_, i) => video({ id: `other${String(i).padStart(6, '0')}`, title: ['Photoshop layers', 'Knife skills', 'AI agents'][i % 3]!, channelId: `UCstranger${i % 4}`, found: true, fetchedAt: NOW }));

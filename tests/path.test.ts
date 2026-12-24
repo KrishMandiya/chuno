@@ -28,8 +28,9 @@ test('finishing twice counts once', () => {
   expect(finish(p, first.main[0]!, none, both, none).path.done).toEqual([first.main[0]]);
 });
 test('finishing the last step ends the path', () => {
-  let p = goTo(newPath('ai'), steps[5]!.id);
-  for (const id of steps[5]!.main) p = finish(p, id, none, both, none).path;
+  const last = steps.at(-1)!;
+  let p = goTo(newPath('ai'), last.id);
+  for (const id of last.main) p = finish(p, id, none, both, none).path;
   expect(p.stepId).toBe('end');
   expect(remaining(p, none, both, none)).toEqual([]);
 });
