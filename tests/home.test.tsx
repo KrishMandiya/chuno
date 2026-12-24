@@ -3,7 +3,7 @@ import { expect, test } from 'vitest';
 import { subject } from '../src/catalog/subjects';
 import type { Problem } from '../src/youtube/client';
 import { button, NOW, screen, settings, start, waitFor, within } from './app-helpers';
-import { catalogVideos } from './helpers';
+import { catalogVideos, video } from './helpers';
 
 const ai = subject('ai').steps;
 const cards = () => [...document.querySelectorAll<HTMLElement>('[data-card]')].map((c) => c.dataset.card!);
@@ -107,4 +107,17 @@ test('offline with nothing saved', async () => {
   await start({ online: false, videos: [] });
   expect(await screen.findByRole('heading', { name: 'Connect to the internet' })).toBeTruthy();
   expect(screen.getByText(/Your progress is safe/)).toBeTruthy();
+});
+test('videos that arrive later are added at the end, and nothing moves', async () => {
+  const { store } = await start({ videos: catalogVideos(NOW), settings: { ...settings, subjects: ['ai'] } });
+  const before = cards();
+  const later = Array.from({ length: 15 }, (_, i) => video({ title: `What is generative AI ${i}`, fetchedAt: NOW }));
+  await store.putVideos(later);
+  Object.defineProperty(window, 'scrollY', { value: 5000, configurable: true });
+  // A day later the app comes back to the screen and updates.
+  for (const c of await store.channelState()) await store.saveChannelState({ ...c, updatedAt: 0 });
+  document.dispatchEvent(new Event('visibilitychange'));
+  await waitFor(() => later.forEach((v) => expect(card(v.id)).toBeTruthy()));
+  expect(cards().slice(0, before.length)).toEqual(before);
+  Object.defineProperty(window, 'scrollY', { value: 0, configurable: true });
 });

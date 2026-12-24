@@ -1,0 +1,75 @@
+import { test as base, expect, type Page } from '@playwright/test';
+import { CHANNELS } from '../src/catalog/channels';
+import { subject } from '../src/catalog/subjects';
+
+const TITLES = ['Prompting idea', 'n8n for beginners', 'Claude Code tip', 'What is generative AI', 'NotebookLM trick', 'How to start video editing', 'Premiere Pro timeline', 'Sound design basics', 'A better hook', 'How I write a script', 'Storytelling rule'];
+export const main = (s: 'ai' | 'content', step: number) => subject(s).steps[step]!.main;
+
+export class FakeYouTube {
+  requests: string[] = [];
+  /** Set to an error reason to make every request fail. */
+  refuse: { status: number; reason: string } | null = null;
+  answer(url: URL) {
+    this.requests.push(url.pathname + url.search);
+    if (this.refuse) return { status: this.refuse.status, body: { error: { details: [{ reason: this.refuse.reason }], errors: [{ reason: this.refuse.reason }] } } };
+    const p = url.searchParams, path = url.pathname.split('/').at(-1);
+    if (path === 'channels') return { status: 200, body: { items: p.get('id')!.split(',').map((id) => ({ id, contentDetails: { relatedPlaylists: { uploads: 'UU' + id.slice(2) } } })) } };
+    if (path === 'playlistItems') {
+      const page = Number(p.get('pageToken') ?? 0), key = p.get('playlistId')!.slice(2, 8);
+      return { status: 200, body: { items: Array.from({ length: 50 }, (_, i) => ({ contentDetails: { videoId: `${key}${String(page * 50 + i).padStart(5, '0')}` } })), nextPageToken: String(page + 1) } };
+    }
+    return { status: 200, body: { items: p.get('id')!.split(',').map((id) => this.details(id)) } };
+  }
+  private details(id: string) {
+    const c = CHANNELS.find((x) => x.id.slice(2, 8) === id.slice(0, 6)), n = Number(id.slice(6)) || 0;
+    return { id, snippet: { title: c ? `${TITLES[n % TITLES.length]} ${n}` : `Lesson ${id}`, tags: [], channelId: c?.id ?? 'UCother', channelTitle: c?.name ?? 'Another channel', publishedAt: '2026-06-01T00:00:00Z', liveBroadcastContent: 'none' }, contentDetails: { duration: 'PT1H0M0S' }, status: { privacyStatus: 'public', embeddable: true } };
+  }
+}
+
+/** A pretend player that a test can control through window.player. */
+const PLAYER = `window.YT = { Player: class { constructor(el, o) { this.o = o; this.t = o.playerVars.start; this.id = o.videoId; window.player = this; el.textContent = 'player'; }
+  getCurrentTime() { return this.t; } destroy() {} state(n) { this.o.events.onStateChange({ data: n }); } } }; window.onYouTubeIframeAPIReady();`;
+const DOT = Buffer.from('R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7', 'base64');
+
+export const test = base.extend<{ youtube: FakeYouTube; troubles: string[] }>({
+  youtube: [async ({ context }, use) => {
+    const y = new FakeYouTube();
+    const cors = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*' };
+    await context.route('https://youtube.googleapis.com/**', (r) => {
+      if (r.request().method() === 'OPTIONS') return r.fulfill({ status: 204, headers: cors });
+      const { status, body } = y.answer(new URL(r.request().url()));
+      return r.fulfill({ status, json: body, headers: cors });
+    });
+    await context.route('https://www.youtube.com/**', (r) => r.fulfill({ contentType: 'text/javascript', body: PLAYER }));
+    await context.route('https://i.ytimg.com/**', (r) => r.fulfill({ contentType: 'image/gif', body: DOT }));
+    await use(y);
+  }, { auto: true }],
+  /** Every error in the console. Each test must end with none. */
+  troubles: [async ({ page }, use) => {
+    const list: string[] = [];
+    page.on('console', (m) => { if (m.type() === 'error') list.push(m.text()); });
+    page.on('pageerror', (e) => list.push(String(e)));
+    await use(list);
+    expect(list.filter((t) => !/Failed to load resource/.test(t))).toEqual([]);
+  }, { auto: true }],
+});
+export { expect };
+
+export async function setUp(page: Page) {
+  await page.goto('');
+  await page.getByRole('checkbox', { name: /I agree/ }).check();
+  await page.getByRole('button', { name: 'Continue' }).tap();
+  await page.getByLabel('Your YouTube key').fill('a-pretend-key');
+  await page.getByRole('button', { name: 'Check my key' }).tap();
+  await page.getByRole('button', { name: 'Continue' }).tap();
+  await page.getByRole('button', { name: 'Start' }).tap();
+}
+export const card = (page: Page, id: string) => page.locator(`[data-card="${id}"]`);
+export async function openVideo(page: Page, id: string) {
+  await card(page, id).locator('[data-open]').first().tap();
+  await expect(page.getByRole('region', { name: 'Watch' })).toBeVisible();
+  await page.waitForFunction((x) => (window as unknown as { player?: { id: string } }).player?.id === x, id);
+}
+interface Fake { t: number; state(n: number): void }
+export const play = (page: Page, at: number) => page.evaluate((t) => { const p = (window as unknown as { player: Fake }).player; p.state(1); p.t = t; }, at);
+export const playerTime = (page: Page) => page.evaluate(() => (window as unknown as { player: Fake }).player.t);

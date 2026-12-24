@@ -90,7 +90,8 @@ export function App({ store, makeClient, mountPlayer, quick, now }: AppProps) {
     try {
       const result = await runUpdate({
         store, client: makeClient(key), now, online: () => navigator.onLine,
-        onProgress: ({ done }) => { if (done <= 1 || appNow.current?.data.videos.size === 0) void appNow.current?.reload(() => false); },
+        // Show the chosen lessons at once, and the rest after every round through the channels.
+        onProgress: ({ done, total }) => { if (done <= 1 || done === total) void appNow.current?.reload(() => false); },
       });
       setProblem(result === 'fresh' || result === 'updated' ? null : result);
       if (result !== 'fresh') await appNow.current?.reload(() => result === 'updated' && calm());

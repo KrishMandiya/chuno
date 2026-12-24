@@ -118,11 +118,17 @@ interface HomeProps {
 export function Home({ app, tab, onTab, day, line, message, onOpen, onDone, onSteps, onSettings, onToast }: HomeProps) {
   const { data } = app, followed = data.settings!.subjects;
   const shown: SubjectId[] = tab === 'all' ? followed : [tab];
-  // Built once for each version, so the feed stays still while a person scrolls.
-  const items = useMemo(
-    () => buildFeed({ videos: [...data.videos.values()], paths: shown.map((id) => pathOf(data, id)), removed: data.removed, langs: data.settings!.langs, gone: data.gone, day }),
-    [data.version, shown.join(), day],
-  );
+  // The feed stays still while a person scrolls. Videos that arrive later are added at the end,
+  // and the order only starts fresh with a new version, subject or day.
+  const kept = useRef<{ key: string; items: FeedItem[] }>({ key: '', items: [] });
+  const key = [data.version, shown.join(), day].join('|');
+  const items = useMemo(() => {
+    const fresh = buildFeed({ videos: [...data.videos.values()], paths: shown.map((id) => pathOf(data, id)), removed: data.removed, langs: data.settings!.langs, gone: data.gone, day });
+    const old = kept.current.key === key ? kept.current.items : [];
+    const has = new Set(old.map((i) => i.video.id));
+    kept.current = { key, items: [...old, ...fresh.filter((i) => !has.has(i.video.id))] };
+    return kept.current.items;
+  }, [key, data.videos]);
   const resume = [...data.places.values()].sort((a, b) => b.when - a.when).map((p) => ({ p, v: data.videos.get(p.id) }))
     .find(({ v }) => v && shown.includes(v.subject) && !data.removed.has(v.id) && !pathOf(data, v.subject).done.includes(v.id));
   const nextNames = shown.flatMap((id) => subject(id).steps[stepIndex(pathOf(data, id)) + 1]?.name ?? []);

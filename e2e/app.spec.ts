@@ -1,0 +1,121 @@
+import { card, expect, main, openVideo, play, playerTime, setUp, test } from './youtube';
+
+const first = main('ai', 0)[0]!;
+
+test('from setup to the first feed', async ({ page, youtube }) => {
+  await setUp(page);
+  await expect(card(page, first)).toBeVisible();
+  await expect(page.getByRole('button', { name: /Content, step 1 of 6/ })).toBeVisible();
+  expect(youtube.requests.join()).not.toContain('a-pretend-key');
+});
+test('finishing a step changes the feed', async ({ page }) => {
+  await setUp(page);
+  await page.getByRole('navigation', { name: 'Subjects' }).getByRole('button', { name: 'AI' }).tap();
+  for (const id of main('ai', 0)) await card(page, id).getByRole('button', { name: 'Done' }).tap();
+  await page.getByRole('dialog').getByRole('button', { name: 'Show Prompting' }).tap();
+  await expect(page.getByRole('heading', { name: 'Prompting' })).toBeVisible();
+  await expect(card(page, main('ai', 1)[0]!)).toBeVisible();
+  await expect(card(page, first)).toHaveCount(0);
+});
+test('a video continues at 40:00 after going back', async ({ page }) => {
+  await setUp(page);
+  await openVideo(page, first);
+  await play(page, 2400);
+  await page.goBack();
+  await expect(page.getByRole('region', { name: 'Watch' })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: /Continue watching.*20 min left/ })).toBeVisible();
+  await openVideo(page, first);
+  expect(await playerTime(page)).toBe(2400);
+});
+test('a video continues at 40:00 after the page was closed while playing', async ({ page }) => {
+  await setUp(page);
+  await openVideo(page, first);
+  await play(page, 2400);
+  await page.reload();
+  await openVideo(page, first);
+  expect(await playerTime(page)).toBe(2400);
+  await expect(page.getByText(/Continues from 40:00/)).toBeVisible();
+});
+test('without internet the app opens and the feed is there', async ({ page, context }) => {
+  await setUp(page);
+  await expect(card(page, first)).toBeVisible();
+  await page.evaluate(() => navigator.serviceWorker.ready.then(() => null));
+  await page.reload(); // the first visit after installing is served by the app itself
+  await expect(card(page, first)).toBeVisible();
+  await context.setOffline(true);
+  await page.reload();
+  await expect(page.getByText('You are offline')).toBeVisible();
+  await expect(card(page, first)).toBeVisible();
+});
+test('a wrong key is explained during setup', async ({ page, youtube }) => {
+  youtube.refuse = { status: 400, reason: 'API_KEY_INVALID' };
+  await page.goto('');
+  await page.getByRole('checkbox', { name: /I agree/ }).check();
+  await page.getByRole('button', { name: 'Continue' }).tap();
+  await page.getByLabel('Your YouTube key').fill('wrong');
+  await page.getByRole('button', { name: 'Check my key' }).tap();
+  await expect(page.getByText('Your YouTube key does not work')).toBeVisible();
+});
+test('when the limit is used up, the saved feed stays', async ({ page, youtube }) => {
+  await setUp(page);
+  await expect(card(page, first)).toBeVisible();
+  await page.waitForTimeout(500);
+  youtube.refuse = { status: 403, reason: 'quotaExceeded' };
+  await page.clock.install({ time: Date.now() + 13 * 3_600_000 });
+  await page.reload();
+  await expect(page.getByText("Today's YouTube limit is used up")).toBeVisible();
+  await expect(card(page, first)).toBeVisible();
+});
+test('Save, and find it again after a reload', async ({ page }) => {
+  await setUp(page);
+  await openVideo(page, first);
+  await page.getByRole('button', { name: 'Save', exact: true }).tap();
+  await page.getByRole('button', { name: 'Back to feed' }).tap();
+  await page.reload();
+  await page.getByRole('navigation', { name: 'Menu' }).getByRole('button', { name: 'Saved' }).tap();
+  await expect(page.getByRole('region', { name: 'Saved videos' }).locator(`[data-open="${first}"]`)).toBeVisible();
+});
+test('scrolling loads more, and Back returns to the same place', async ({ page }) => {
+  await setUp(page);
+  await expect(card(page, first)).toBeVisible();
+  await expect.poll(() => page.locator('[data-card]').count()).toBeGreaterThan(8);
+  for (let i = 0; i < 4; i++) { await page.mouse.wheel(0, 2500); await page.waitForTimeout(120); }
+  await expect.poll(() => page.locator('[data-card]').count()).toBeGreaterThan(20);
+  const at = await page.evaluate(() => scrollY);
+  const seen = await page.evaluate(() => [...document.querySelectorAll<HTMLElement>('[data-card]')].find((c) => c.getBoundingClientRect().top > 100)!.dataset.card!);
+  await openVideo(page, seen);
+  await page.goBack();
+  await expect(page.getByRole('region', { name: 'Watch' })).toHaveCount(0);
+  expect(Math.abs((await page.evaluate(() => scrollY)) - at)).toBeLessThan(150);
+});
+for (const colorScheme of ['light', 'dark'] as const) {
+  test(`every screen fits a phone, with large enough buttons (${colorScheme})`, async ({ page }) => {
+    await page.emulateMedia({ colorScheme });
+    const check = async (name: string) => {
+      const r = await page.evaluate(() => ({
+        wide: document.documentElement.scrollWidth - innerWidth,
+        small: [...document.querySelectorAll<HTMLElement>('button, summary, input:not([type=checkbox])')].filter((b) => !b.closest('[inert]') && b.offsetParent && b.getBoundingClientRect().height < 43.5).map((b) => b.textContent),
+      }));
+      expect(r, name).toEqual({ wide: 0, small: [] });
+      await page.screenshot({ path: `test-results/look/${name}-${colorScheme}.png` });
+    };
+    await page.goto('');
+    await check('setup');
+    await setUp(page);
+    await expect(card(page, first)).toBeVisible();
+    await check('home');
+    await page.getByRole('navigation', { name: 'Subjects' }).getByRole('button', { name: 'AI' }).tap();
+    await check('ai');
+    await page.getByRole('button', { name: 'See all steps' }).tap();
+    await check('steps');
+    await page.getByRole('button', { name: 'Close' }).tap();
+    await openVideo(page, first);
+    await check('watch');
+    await page.goBack();
+    await page.getByRole('button', { name: 'Settings' }).tap();
+    await check('settings');
+    await page.goBack();
+    await page.getByRole('navigation', { name: 'Menu' }).getByRole('button', { name: 'Saved' }).tap();
+    await check('saved');
+  });
+}
