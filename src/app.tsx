@@ -13,6 +13,7 @@ import { SettingsScreen } from './ui/settings';
 import { Setup } from './ui/setup';
 import { OpenedSheet, StepsSheet } from './ui/sheets';
 import { Watch } from './ui/watch';
+import { readChapters } from './youtube/chapters';
 import type { Client, Problem } from './youtube/client';
 
 export interface AppProps {
@@ -146,6 +147,11 @@ export function App({ store, makeClient, mountPlayer, quick, now }: AppProps) {
     say(after.done > before.done ? `Done. ${after.done} of ${after.all} main lessons.` : 'Done.');
   };
 
+  const loadChapters = async (id: string) => {
+    const answer: { items?: { snippet?: { description?: string } }[] } = await makeClient(data.settings!.key).get('videos', { part: 'snippet', id });
+    app.setChapters(id, readChapters(answer.items?.[0]?.snippet?.description, app.current().videos.get(id)?.seconds ?? 0));
+  };
+
   /* Messages */
   const current: Problem | null = online ? problem : 'offline';
   const said = current ? PROBLEMS[current] : null;
@@ -187,7 +193,7 @@ export function App({ store, makeClient, mountPlayer, quick, now }: AppProps) {
 
       {watching && (
         <Watch
-          key={watching.id} app={app} video={watching} mountPlayer={mountPlayer} onBack={() => back()} onOpen={openVideo}
+          key={watching.id} app={app} video={watching} mountPlayer={mountPlayer} loadChapters={loadChapters} onBack={() => back()} onOpen={openVideo}
           onDone={() => back(() => done(watching.id))}
           onTooHard={() => back(() => { app.tooHard(watching.id); say('Removed. Showing easier videos.'); window.scrollTo(0, 0); })}
           onNotUseful={() => back(() => { app.notUseful(watching.id); say('Removed from your feed.'); })}

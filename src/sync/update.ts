@@ -2,6 +2,7 @@ import { CHANNELS } from '../catalog/channels';
 import { pickedIds, SUBJECTS, VIDEO_LANG } from '../catalog/subjects';
 import type { ChannelState, Store } from '../store/db';
 import type { Channel, Lang, SubjectId, Video } from '../types';
+import { readChapters } from '../youtube/chapters';
 import { YouTubeError, type Client, type Problem } from '../youtube/client';
 
 const HOUR = 3_600_000;
@@ -31,7 +32,7 @@ export function seconds(iso: string | undefined): number {
 
 interface Details {
   id: string;
-  snippet: { title: string; tags?: string[]; channelId: string; channelTitle: string; publishedAt: string; liveBroadcastContent?: string };
+  snippet: { title: string; description?: string; tags?: string[]; channelId: string; channelTitle: string; publishedAt: string; liveBroadcastContent?: string };
   contentDetails?: { duration?: string };
   status?: { privacyStatus?: string; embeddable?: boolean };
 }
@@ -48,6 +49,7 @@ function toVideo(d: Details, now: number): Video | null {
   return {
     id: d.id, title: d.snippet.title, tags: (d.snippet.tags ?? []).slice(0, 12), channelId: d.snippet.channelId, channelTitle: d.snippet.channelTitle,
     seconds: length, published: d.snippet.publishedAt.slice(0, 10), subject: about.subject, lang: about.lang, picked: byHand !== undefined, fetchedAt: now,
+    chapters: readChapters(d.snippet.description, length),
   };
 }
 

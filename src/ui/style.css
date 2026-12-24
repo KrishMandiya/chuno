@@ -122,3 +122,13 @@ form { display: grid; gap: 14px; justify-items: start; }
 .step.now b { font-weight: 800; }
 .toast { position: fixed; left: 50%; bottom: calc(92px + env(safe-area-inset-bottom)); translate: -50% 0; width: max-content; max-width: calc(100vw - 32px); background: #191c1f; color: #fff; font-weight: 600; min-height: 54px; padding: 5px 8px 5px 18px; border-radius: 17px; display: flex; align-items: center; gap: 8px; z-index: 9; box-shadow: 0 0 0 1px #fff3; }
 .toast button { min-height: 44px; padding: 0 14px; color: #58d99b; font-weight: 700; }
+
+/* Topics */
+.topics { list-style: none; padding: 0; display: grid; gap: 2px; }
+.topics button { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 12px; align-items: center; width: 100%; min-height: 48px; padding: 6px 12px 6px 6px; border-radius: 14px; }
+.topics .time { min-width: 68px; padding: 4px 8px; border-radius: 10px; background: var(--soft); color: var(--main); font-weight: 700; font-size: 15px; text-align: center; font-variant-numeric: tabular-nums; }
+.topics [aria-current] { background: var(--soft); font-weight: 700; }
+.topics [aria-current] .time { background: var(--main); color: var(--on-main); }
+.topics-note { margin-top: 26px; }
+/* On a phone the video stays in view while a person looks through the topics. */
+@media (max-width: 700px) { .watch:not(.max) .player { position: sticky; top: 0; z-index: 1; } }

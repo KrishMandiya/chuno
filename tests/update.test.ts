@@ -32,7 +32,7 @@ class FakeYouTube {
   };
   item(id: string): Item {
     const c = CHANNELS.find((x) => x.id.slice(2, 8) === id.slice(0, 6));
-    const i: Item = { id, snippet: { title: `Title of ${id}`, tags: Array.from({ length: 20 }, (_, k) => `tag${k}`), channelId: c?.id ?? 'UCother', channelTitle: c?.name ?? 'Other', publishedAt: '2026-05-04T10:00:00Z', liveBroadcastContent: 'none', description: 'long text' }, contentDetails: { duration: 'PT1H2M3S' }, status: { privacyStatus: 'public', embeddable: true } };
+    const i: Item = { id, snippet: { title: `Title of ${id}`, tags: Array.from({ length: 20 }, (_, k) => `tag${k}`), channelId: c?.id ?? 'UCother', channelTitle: c?.name ?? 'Other', publishedAt: '2026-05-04T10:00:00Z', liveBroadcastContent: 'none', description: 'long text\n0:00 Start\n1:00 Middle\n2:00 End' }, contentDetails: { duration: 'PT1H2M3S' }, status: { privacyStatus: 'public', embeddable: true } };
     this.change.get(id)?.(i);
     return i;
   }
@@ -67,7 +67,7 @@ test('what is saved about a video', async () => {
   const all = new Map((await store.videos()).map((v) => [v.id, v]));
   const c = CHANNELS[0]!;
   const id = `${c.id.slice(2, 8)}00000`;
-  expect(all.get(id)).toEqual({ id, title: `Title of ${id}`, tags: Array.from({ length: 12 }, (_, k) => `tag${k}`), channelId: c.id, channelTitle: c.name, seconds: 3723, published: '2026-05-04', subject: c.subject, lang: c.lang, picked: false, fetchedAt: time });
+  expect(all.get(id)).toEqual({ id, title: `Title of ${id}`, tags: Array.from({ length: 12 }, (_, k) => `tag${k}`), channelId: c.id, channelTitle: c.name, seconds: 3723, published: '2026-05-04', subject: c.subject, lang: c.lang, picked: false, fetchedAt: time, chapters: [{ at: 0, name: 'Start' }, { at: 60, name: 'Middle' }, { at: 120, name: 'End' }] });
   expect(all.get(main)!.picked).toBe(true);
 });
 test('nothing is asked again within 12 hours', async () => {

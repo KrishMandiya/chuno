@@ -22,13 +22,13 @@ export class FakeYouTube {
   }
   private details(id: string) {
     const c = CHANNELS.find((x) => x.id.slice(2, 8) === id.slice(0, 6)), n = Number(id.slice(6)) || 0;
-    return { id, snippet: { title: c ? `${TITLES[n % TITLES.length]} ${n}` : `Lesson ${id}`, tags: [], channelId: c?.id ?? 'UCother', channelTitle: c?.name ?? 'Another channel', publishedAt: '2026-06-01T00:00:00Z', liveBroadcastContent: 'none' }, contentDetails: { duration: 'PT1H0M0S' }, status: { privacyStatus: 'public', embeddable: true } };
+    return { id, snippet: { description: '0:00 Welcome\n10:00 The main idea\n40:00 Practice', title: c ? `${TITLES[n % TITLES.length]} ${n}` : `Lesson ${id}`, tags: [], channelId: c?.id ?? 'UCother', channelTitle: c?.name ?? 'Another channel', publishedAt: '2026-06-01T00:00:00Z', liveBroadcastContent: 'none' }, contentDetails: { duration: 'PT1H0M0S' }, status: { privacyStatus: 'public', embeddable: true } };
   }
 }
 
 /** A pretend player that a test can control through window.player. */
 const PLAYER = `window.YT = { Player: class { constructor(el, o) { this.o = o; this.t = o.playerVars.start; this.id = o.videoId; window.player = this; el.textContent = 'player'; }
-  getCurrentTime() { return this.t; } destroy() {} state(n) { this.o.events.onStateChange({ data: n }); } } }; window.onYouTubeIframeAPIReady();`;
+  getCurrentTime() { return this.t; } seekTo(s) { this.t = s; } playVideo() { this.state(1); } destroy() {} state(n) { this.o.events.onStateChange({ data: n }); } } }; window.onYouTubeIframeAPIReady();`;
 const DOT = Buffer.from('R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7', 'base64');
 
 export const test = base.extend<{ youtube: FakeYouTube; troubles: string[] }>({

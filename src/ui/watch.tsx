@@ -3,6 +3,7 @@ import { currentStep, remaining } from '../feed/path';
 import { NOT_LOADED, type MountPlayer } from '../player/player';
 import type { Video } from '../types';
 import { pathOf, type AppData } from './data';
+import { Topics } from './topics';
 import { clock, minutes } from './format';
 import { Icon, Row } from './parts';
 
@@ -14,6 +15,7 @@ interface WatchProps {
   app: AppData;
   video: Video;
   mountPlayer: MountPlayer;
+  loadChapters: (id: string) => Promise<void>;
   onBack: () => void;
   onOpen: (id: string) => void;
   onDone: () => void;
@@ -21,11 +23,14 @@ interface WatchProps {
   onNotUseful: () => void;
 }
 
-export function Watch({ app, video, mountPlayer, onBack, onOpen, onDone, onTooHard, onNotUseful }: WatchProps) {
+export function Watch({ app, video, mountPlayer, loadChapters, onBack, onOpen, onDone, onTooHard, onNotUseful }: WatchProps) {
   const { data } = app;
   const [start] = useState(() => data.places.get(video.id)?.at ?? 0);
   const [large, setLarge] = useState(false);
   const [trouble, setTrouble] = useState<string | null>(null);
+  const [at, setAt] = useState(start);
+  const screen = useRef<HTMLElement>(null);
+  const jumpTo = useRef<(seconds: number) => void>(() => {});
   const holder = useRef<HTMLDivElement>(null);
   const leaving = useRef(false); // true when the video is finished or removed, so its place is not saved again
   const callbacks = useRef({ onDone, app });
@@ -35,13 +40,23 @@ export function Watch({ app, video, mountPlayer, onBack, onOpen, onDone, onTooHa
   useLayoutEffect(() => {
     let started = false;
     let timer: ReturnType<typeof setInterval> | undefined;
-    const save = () => { if (started && !leaving.current) callbacks.current.app.remember(video.id, player.time()); };
+    let clock: ReturnType<typeof setInterval> | undefined;
+    // After a jump the player still gives the old time for a moment. Until it arrives, the goal counts.
+    let goal: number | null = null;
+    let giveUp: ReturnType<typeof setTimeout> | undefined;
+    const time = () => {
+      const t = player.time();
+      if (goal !== null && Math.abs(t - goal) < 5) goal = null;
+      return goal ?? t;
+    };
+    const save = () => { if (started && !leaving.current) callbacks.current.app.remember(video.id, time()); };
     const player = mountPlayer(holder.current!, {
       id: video.id,
       start,
       onState(s) {
         clearInterval(timer);
-        if (s === 'playing') { started = true; timer = setInterval(save, SAVE_EVERY); }
+        clearInterval(clock);
+        if (s === 'playing') { started = true; timer = setInterval(save, SAVE_EVERY); clock = setInterval(() => setAt(time()), 1000); time(); }
         if (s === 'paused') { started = true; save(); }
         if (s === 'ended') { leaving.current = true; callbacks.current.onDone(); }
       },
@@ -50,12 +65,16 @@ export function Watch({ app, video, mountPlayer, onBack, onOpen, onDone, onTooHa
         else setTrouble(code === NOT_LOADED ? 'The player could not load. Check your internet.' : 'The player had a problem. Go back and open the video again.');
       },
     });
+    // A jump is a clear choice, so it is saved at once, before the player has reached it.
+    jumpTo.current = (seconds) => { started = true; goal = seconds; clearTimeout(giveUp); giveUp = setTimeout(() => { goal = null; }, 5000); player.jump(seconds); setAt(seconds); callbacks.current.app.remember(video.id, seconds); };
     const onHide = () => { if (document.visibilityState === 'hidden') save(); };
     document.addEventListener('visibilitychange', onHide);
     addEventListener('pagehide', save);
     return () => {
       save();
       clearInterval(timer);
+      clearInterval(clock);
+      clearTimeout(giveUp);
       document.removeEventListener('visibilitychange', onHide);
       removeEventListener('pagehide', save);
       player.destroy();
@@ -75,7 +94,7 @@ export function Watch({ app, video, mountPlayer, onBack, onOpen, onDone, onTooHa
   const leave = (then: () => void) => () => { leaving.current = true; then(); };
 
   return (
-    <section class={`screen watch${large ? ' max' : ''}`} aria-label="Watch">
+    <section ref={screen} class={`screen watch${large ? ' max' : ''}`} aria-label="Watch">
       <div class="inner">
         <div class="bar">
           <button class="back" onClick={onBack}><Icon name="back" />Back to feed</button>
@@ -94,6 +113,7 @@ export function Watch({ app, video, mountPlayer, onBack, onOpen, onDone, onTooHa
               <button class="button" onClick={leave(onTooHard)}>Too hard</button>
               <button class="button" onClick={leave(onNotUseful)}>Not useful</button>
             </div>
+            <Topics video={video} at={at} load={loadChapters} onJump={(s) => { jumpTo.current(s); screen.current?.scrollTo?.(0, 0); }} />
             {next && (
               <>
                 <h2>Next main lesson</h2>

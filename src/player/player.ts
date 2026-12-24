@@ -8,9 +8,9 @@ export interface PlayerOptions {
   onState: (s: PlayerState) => void;
   onError: (code: number) => void;
 }
-export type MountPlayer = (el: HTMLElement, o: PlayerOptions) => { time: () => number; destroy: () => void };
+export type MountPlayer = (el: HTMLElement, o: PlayerOptions) => { time: () => number; /** Goes to a second and plays from there. */ jump: (seconds: number) => void; destroy: () => void };
 
-interface YTPlayer { getCurrentTime?: () => number; destroy?: () => void }
+interface YTPlayer { getCurrentTime?: () => number; seekTo?: (seconds: number, load: boolean) => void; playVideo?: () => void; destroy?: () => void }
 interface YTApi { Player: new (el: HTMLElement, o: unknown) => YTPlayer }
 declare global {
   interface Window { YT?: YTApi; onYouTubeIframeAPIReady?: () => void }
@@ -47,6 +47,7 @@ export const mountPlayer: MountPlayer = (el, { id, start, onState, onError }) =>
   }, () => { if (!closed) onError(NOT_LOADED); });
   return {
     time: () => player?.getCurrentTime?.() ?? 0,
+    jump: (seconds) => { player?.seekTo?.(seconds, true); player?.playVideo?.(); },
     destroy: () => { closed = true; player?.destroy?.(); el.replaceChildren(); },
   };
 };

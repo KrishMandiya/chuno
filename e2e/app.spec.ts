@@ -36,6 +36,15 @@ test('a video continues at 40:00 after the page was closed while playing', async
   expect(await playerTime(page)).toBe(2400);
   await expect(page.getByText(/Continues from 40:00/)).toBeVisible();
 });
+test('jumping to a topic, which stays the place to continue', async ({ page }) => {
+  await setUp(page);
+  await openVideo(page, first);
+  await page.getByRole('list', { name: 'Topics in this video' }).getByRole('button', { name: /40:00 ?Practice/ }).tap();
+  expect(await playerTime(page)).toBe(2400);
+  await expect(page.getByRole('button', { name: /Practice/ })).toHaveAttribute('aria-current', 'true');
+  await page.goBack();
+  await expect(page.getByRole('button', { name: /Continue watching.*20 min left/ })).toBeVisible();
+});
 test('without internet the app opens and the feed is there', async ({ page, context }) => {
   await setUp(page);
   await expect(card(page, first)).toBeVisible();

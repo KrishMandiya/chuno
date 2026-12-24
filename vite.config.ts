@@ -2,7 +2,7 @@ import preact from '@preact/preset-vite';
 import type { Plugin } from 'vite';
 import { VitePWA } from 'vite-plugin-pwa';
 import { defineConfig } from 'vitest/config';
-import { APP } from './app.config';
+import { APP } from './app.config.ts';
 
 /** The finished page may only load from itself and the YouTube addresses it needs. */
 const SECURITY = [

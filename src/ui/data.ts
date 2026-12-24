@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'preact/hooks'
 import { currentStep, finish, goTo, mainsFor, newPath, nextStepId } from '../feed/path';
 import type { Places } from '../player/place';
 import type { Saved, Store } from '../store/db';
-import type { PathState, Place, Settings, SubjectId, Video } from '../types';
+import type { Chapter, PathState, Place, Settings, SubjectId, Video } from '../types';
 
 export interface Data {
   settings: Settings | null;
@@ -110,6 +110,14 @@ export function useAppData(store: Store, places: Places, now: () => number) {
         const when = now();
         void (has ? store.unsave(id) : store.save(id, when));
         change({ saved: has ? d().saved.filter((s) => s.id !== id) : [{ id, when }, ...d().saved] });
+      },
+      /** Topics for a video that was saved before the app read them. */
+      setChapters(id: string, chapters: Chapter[]) {
+        const v = d().videos.get(id);
+        if (!v) return;
+        const next = { ...v, chapters };
+        void store.putVideos([next]);
+        change({ videos: new Map(d().videos).set(id, next) });
       },
       async saveSettings(settings: Settings) { await store.saveSettings(settings); change({ settings }, true); },
       /** After an update. The feed is only built again when that does not disturb reading. */

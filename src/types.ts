@@ -33,6 +33,12 @@ export interface Channel {
   whole?: boolean;
 }
 
+/** One topic in a video, and the second where it starts. */
+export interface Chapter {
+  at: number;
+  name: string;
+}
+
 export interface Video {
   id: string;
   title: string;
@@ -46,6 +52,8 @@ export interface Video {
   /** Chosen by a person in the catalog. */
   picked: boolean;
   fetchedAt: number;
+  /** Topics and times from the description. Missing: not read yet. Empty: the creator wrote none. */
+  chapters?: Chapter[];
 }
 
 export interface PathState {
