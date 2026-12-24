@@ -64,6 +64,13 @@ export async function openStore(name = 'focus-feed') {
     },
     blocking(_current, _blocked, event) { (event.target as IDBDatabase).close(); }, // let a newer version of the app open it
   });
+  /** Asks the browser to finish at once, so a change is not lost when the app is closed right after it. */
+  async function putNow<T extends 'paths' | 'courses'>(table: T, value: Tables[T]['value']): Promise<void> {
+    const tx = db.transaction(table, 'readwrite');
+    const put = tx.store.put(value);
+    tx.commit();
+    await Promise.all([put, tx.done]);
+  }
   const ids = async (table: 'removed' | 'gone') => new Set(await db.getAllKeys(table));
   const whole = (date: string, u?: Partial<Usage>): Usage => ({ units: 0, blocked: false, searches: 0, searchesBlocked: false, ...u, date });
   const usage = async (date: string): Promise<Usage> => whole(date, await db.get('usage', date));
@@ -98,7 +105,7 @@ export async function openStore(name = 'focus-feed') {
     },
 
     paths: () => db.getAll('paths'),
-    savePath: async (p: PathState) => { await db.put('paths', p); },
+    savePath: (p: PathState) => putNow('paths', p),
     places: () => db.getAll('places'),
     savePlace: async (p: Place) => { await db.put('places', p); },
     forgetPlace: (id: string) => db.delete('places', id),
@@ -129,7 +136,7 @@ export async function openStore(name = 'focus-feed') {
     savePlaylist: async (p: Playlist) => { await db.put('playlists', p); },
     /** Newest first. */
     courses: async () => (await db.getAll('courses')).sort((a, b) => b.madeAt - a.madeAt),
-    saveCourse: async (c: OwnCourse) => { await db.put('courses', c); },
+    saveCourse: (c: OwnCourse) => putNow('courses', c),
     deleteCourse: (id: string) => db.delete('courses', id),
     topics: async () => (await db.getAll('topics')).sort((a, b) => a.addedAt - b.addedAt),
     saveTopic: async (t: Topic) => { await db.put('topics', t); },
