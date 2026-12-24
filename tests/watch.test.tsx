@@ -151,7 +151,7 @@ test('Save keeps a video in Saved, also after it is done', async () => {
 test('a quick double tap on Back goes back only once', async () => {
   await start();
   await open();
-  const spy = vi.spyOn(history, 'back');
+  const spy = vi.spyOn(history, 'go');
   const b = button('Back to feed');
   fireEvent.click(b);
   fireEvent.click(b);

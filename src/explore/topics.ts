@@ -1,5 +1,6 @@
-import { ADVERT, HYPE, JUNK, SKIP } from '../catalog/words';
-import { isAbout, repeatsItself } from '../search/own';
+import { isReady } from '../catalog/subjects';
+import { ADVERT, JUNK, OWN_JUNK, PROMISES, SKIP } from '../catalog/words';
+import { isAbout, repeatsItself } from '../search/words';
 import { searchWords, type SearchOptions } from '../search/youtube';
 import type { Store } from '../store/db';
 import type { Lang, SubjectId, Topic, Video } from '../types';
@@ -19,8 +20,9 @@ export const makeTopic = (text: string, words: string, subjects: SubjectId[], no
 
 /** YouTube's answers are wide. Only videos that really are about the topic may enter Explore. */
 function fits(v: Video, topic: Topic): boolean {
-  const { title } = v;
-  if (JUNK.test(title) || ADVERT.test(title) || HYPE.test(title) || SKIP.test(title)) return false;
+  const { title } = v, about = topic.subjects[0]!;
+  const bad = isReady(about) ? [JUNK, ADVERT, PROMISES[about], SKIP] : [OWN_JUNK, SKIP];
+  if (bad.some((words) => words.test(title) && !words.test(topic.text))) return false; // someone who wants to learn "how to roast" gets it
   if ((title.match(/#/g) ?? []).length > 3) return false;
   return isAbout(v, topic.text) && !repeatsItself(v);
 }

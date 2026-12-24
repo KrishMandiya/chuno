@@ -1,4 +1,5 @@
 import { useMemo } from 'preact/hooks';
+import { inCourses } from '../courses/build';
 import { buildExplore } from '../explore/build';
 import type { SubjectId, Topic, Video } from '../types';
 import type { Problem } from '../youtube/client';
@@ -25,7 +26,7 @@ export function Explore({ app, shown, today, state, onOpen, onDone, onRemove, on
   const topics = data.topics.filter((t) => t.subjects.some((s) => shown.includes(s)));
   // Finished and removed videos are taken out by the list, so the rest does not move.
   const items = useMemo(() => buildExplore({
-    videos: data.videos.values(), paths: shown.map((id) => ({ ...pathOf(data, id), done: [] })), removed: new Set(), langs: data.settings!.langs, today,
+    videos: data.videos.values(), paths: shown.map((id) => ({ ...pathOf(data, id), done: [] })), removed: new Set(), langs: data.settings!.langs, today, inCourse: inCourses(data.playlists),
     topics: topics.map((topic) => ({ topic, videos: data.topicVideos.get(topic.id)?.videos ?? [] })),
   }), [data.exploreVersion, data.version, shown.join(), today]);
   const { problem } = state;

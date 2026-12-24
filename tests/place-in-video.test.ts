@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { beforeEach, expect, test, vi } from 'vitest';
 import { createPlaces } from '../src/player/place';
 import type { Place } from '../src/types';

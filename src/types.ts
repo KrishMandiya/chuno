@@ -1,4 +1,8 @@
-export type SubjectId = 'ai' | 'content';
+/** The ready-made subjects. Their steps, teachers and lessons were chosen by hand. */
+export type ReadyId = 'ai' | 'content' | 'programming' | 'aiml' | 'business';
+/** A subject that the person made. */
+export type OwnId = `my-${number}`;
+export type SubjectId = ReadyId | OwnId;
 export type Lang = 'hinglish' | 'english';
 
 export interface Step {
@@ -7,14 +11,16 @@ export interface Step {
   note?: string;
   /** Lessons that open the next step, in learning order. */
   main: string[];
+  /** Another series, for a person who chose only this language. */
+  only?: Partial<Record<Lang, string[]>>;
   /** Extra videos placed by a person, because their titles do not show the topic. */
   more: string[];
-  /** Words that place other videos in this step. */
-  has: RegExp;
-  not?: RegExp;
-  /** Only videos chosen by a person or from our channels. */
-  handOnly?: boolean;
+  /** Places other videos in this step, by their titles. */
+  has: Match;
+  not?: Match;
 }
+/** A pattern, or anything else that can say if a title fits. */
+export interface Match { test(title: string): boolean }
 
 export interface Subject {
   id: SubjectId;
@@ -22,22 +28,28 @@ export interface Subject {
   steps: Step[];
   /** Older videos stay out unless a person chose them. 'YYYY-MM' */
   oldest?: string;
+  /** Only videos that fit a step may appear, also in Explore and Shorts. */
+  lessonsOnly?: boolean;
 }
 
 export interface Channel {
   id: string;
   name: string;
-  subject: SubjectId;
+  /** What this teacher teaches. The first one also gets the videos that fit nothing. */
+  subjects: ReadyId[];
   lang: Lang;
-  /** The whole channel is about the subject, so titles need no matching word. */
+  /** The whole channel is about its first subject, so titles need no matching word. */
   whole?: boolean;
+  /** Only its courses are read, because its newest videos are mostly about something else. */
+  lists?: boolean;
 }
 
 /** A channel that the person trusts or hides. Its name is not kept, because it belongs to YouTube. */
 export interface ChannelChoice {
   id: string;
   choice: 'trusted' | 'hidden';
-  subject: SubjectId;
+  /** What it was trusted for. */
+  subjects: SubjectId[];
   lang: Lang;
   at: number;
 }
@@ -72,6 +84,8 @@ export interface PathState {
   stepId: string;
   done: string[];
   easy: boolean;
+  /** Finished videos of the current step, in a subject that has no main lessons. */
+  count?: number;
 }
 
 /** Where a video stopped. */
@@ -99,6 +113,18 @@ export interface OwnCourse {
   madeAt: number;
 }
 
+/** A subject a person made. The names of its teachers are not kept, because they belong to YouTube. */
+export interface OwnSubject {
+  id: OwnId;
+  name: string;
+  teachers: { id: string; lang: Lang }[];
+  /** The names of the steps, in order. Empty: from easy to hard. */
+  steps: string[];
+  /** Videos that were searched for a step, by the ID of the step. */
+  more?: Record<string, string[]>;
+  madeAt: number;
+}
+
 export type Why = 'main' | 'step' | 'next' | 'topic' | 'channel';
 
 export interface FeedItem {
@@ -112,6 +138,8 @@ export interface Settings {
   key: string;
   privacyAt: number;
   subjects: SubjectId[];
+  /** Up to 2 subjects that get more places in All. Missing: AI and Content. */
+  focus?: SubjectId[];
   langs: Lang[];
   /** The Shorts tab. On unless it was turned off. */
   shorts?: boolean;

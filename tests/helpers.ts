@@ -1,4 +1,4 @@
-import { pickedIds, SUBJECTS, VIDEO_LANG } from '../src/catalog/subjects';
+import { LESSONS } from '../src/catalog/subjects';
 import type { Video } from '../src/types';
 
 let n = 0;
@@ -9,7 +9,4 @@ export function video(o: Partial<Video> = {}): Video {
 }
 
 /** Every lesson of the catalog, with invented titles. */
-export function catalogVideos(now = 0): Video[] {
-  const all = new Set(pickedIds());
-  return SUBJECTS.flatMap((s) => s.steps.flatMap((x) => [...x.main, ...x.more])).filter((id) => all.has(id)).map((id, i) => video({ id, title: `Lesson ${i}`, subject: SUBJECTS.find((s) => s.steps.some((x) => [...x.main, ...x.more].includes(id)))!.id, lang: VIDEO_LANG[id]!, picked: true, fetchedAt: now }));
-}
+export const catalogVideos = (now = 0): Video[] => [...LESSONS].map(([id, { subject, lang }], i) => video({ id, title: `Lesson ${i}`, subject, lang, picked: true, fetchedAt: now }));

@@ -1,8 +1,9 @@
-import { CHANNELS } from '../catalog/channels';
 import { COURSES } from '../catalog/playlists';
-import { pickedIds } from '../catalog/subjects';
+import { pickedIds, SUBJECTS } from '../catalog/subjects';
+import { courseIn } from '../courses/build';
+import { teachersOf, type Teacher } from '../feed/channels';
 import type { ChannelState, Store } from '../store/db';
-import type { Channel, Lang, SubjectId } from '../types';
+import type { Lang, SubjectId } from '../types';
 import { YouTubeError, type Client, type Problem } from '../youtube/client';
 import { toVideo, type Details } from '../youtube/details';
 
@@ -37,19 +38,21 @@ export async function runUpdate({ store, client, now, online, missing: wantMissi
 
   const have = new Map((await store.videos()).map((v) => [v.id, v.fetchedAt]));
   const states = new Map((await store.channelState()).map((c) => [c.id, c]));
-  const stateOf = (c: Channel): ChannelState => states.get(c.id) ?? { id: c.id, pages: 0, next: null, updatedAt: 0 };
+  const stateOf = (c: Teacher): ChannelState => states.get(c.id) ?? { id: c.id, pages: 0, next: null, updatedAt: 0 };
   const gone = await store.gone();
   // What is known about videos from teachers outside our channels.
   const others = new Map<string, { subject: SubjectId; lang: Lang }>((await store.found()).map((f) => [f.id, f]));
   const playlists = new Map((await store.playlists()).map((p) => [p.id, p]));
   for (const c of COURSES) for (const id of playlists.get(c.id)?.ids ?? []) others.set(id, c);
-  const chosen = new Set(pickedIds());
+  const [settings, own] = await Promise.all([store.settings(), store.subjects()]);
+  const followed = settings?.subjects ?? SUBJECTS.map((s) => s.id);
+  const searched = own.filter((s) => followed.includes(s.id)).flatMap((s) => Object.values(s.more ?? {}).flat()); // for the steps of own subjects
+  const picks = [...pickedIds(followed), ...searched];
+  const chosen = new Set(picks);
   const isOld = (id: string) => start - (have.get(id) ?? -Infinity) >= REFRESH_DETAILS;
 
-  const choices = await store.choices();
-  const trusted = new Map(choices.filter((c) => c.choice === 'trusted').map((c) => [c.id, c]));
-  const hidden = new Set(choices.filter((c) => c.choice === 'hidden').map((c) => c.id));
-  const channels: Channel[] = [...CHANNELS, ...[...trusted.values()].map((c) => ({ id: c.id, name: '', subject: c.subject, lang: c.lang }))].filter((c) => !hidden.has(c.id));
+  const teachers = teachersOf(followed, await store.choices(), own);
+  const channels = [...teachers.values()].filter((t) => !t.lists);
   const due = channels.filter((c) => start - stateOf(c).updatedAt >= CHECK_CHANNELS);
   const total = channels.length + 1;
   let asked = false;
@@ -59,7 +62,7 @@ export async function runUpdate({ store, client, now, online, missing: wantMissi
     for (const part of chunks(ids)) {
       asked = true;
       const answer: { items?: Details[] } = await client.get('videos', { part: 'snippet,contentDetails,status', id: part.join(), maxResults: String(AT_ONCE) });
-      const usable = (answer.items ?? []).flatMap((d) => toVideo(d, start, others.get(d.id), trusted) ?? []);
+      const usable = (answer.items ?? []).flatMap((d) => toVideo(d, start, others.get(d.id), teachers) ?? []);
       const found = new Set(usable.map((v) => v.id));
       const lost = part.filter((id) => !found.has(id));
       await store.putVideos(usable);
@@ -69,7 +72,7 @@ export async function runUpdate({ store, client, now, online, missing: wantMissi
     }
   }
 
-  async function getPage(c: Channel, playlistId: string, pageToken: string | null) {
+  async function getPage(c: Teacher, playlistId: string, pageToken: string | null) {
     asked = true;
     const before = stateOf(c);
     const page: { items?: { contentDetails: { videoId: string } }[]; nextPageToken?: string } = await client.get('playlistItems', { part: 'contentDetails', playlistId, maxResults: String(AT_ONCE), ...(pageToken ? { pageToken } : {}) });
@@ -84,7 +87,7 @@ export async function runUpdate({ store, client, now, online, missing: wantMissi
   }
 
   /** One channel's own problem is skipped; a general problem stops the update. */
-  async function tryChannel(c: Channel, work: () => Promise<void>) {
+  async function tryChannel(c: Teacher, work: () => Promise<void>) {
     try {
       await work();
     } catch (e) {
@@ -97,10 +100,10 @@ export async function runUpdate({ store, client, now, online, missing: wantMissi
 
   try {
     const missing = (id: string) => isOld(id) && (!gone.has(id) || due.length > 0);
-    await getDetails(pickedIds().filter(missing));
+    await getDetails(picks.filter(missing));
     let done = total - due.length;
     onProgress?.({ done, total }); // Home can be shown now
-    for (const c of COURSES.filter((x) => start - (playlists.get(x.id)?.fetchedAt ?? -Infinity) >= REFRESH_COURSES)) {
+    for (const c of COURSES.filter((x) => courseIn(x, followed) && start - (playlists.get(x.id)?.fetchedAt ?? -Infinity) >= REFRESH_COURSES)) {
       const ids: string[] = [];
       try {
         for (let page = 0, next: string | undefined = ''; next !== undefined && page < MAX_PAGES; page++) {
@@ -122,8 +125,11 @@ export async function runUpdate({ store, client, now, online, missing: wantMissi
     const older = () => channels.filter((c) => { const s = stateOf(c); return s.next !== null && s.pages < MAX_PAGES; });
     if (due.length || older().length) {
       asked = true;
-      const answer: { items?: { id: string; contentDetails: { relatedPlaylists: { uploads: string } } }[] } = await client.get('channels', { part: 'contentDetails', id: channels.map((c) => c.id).join(), maxResults: String(AT_ONCE) });
-      const uploads = new Map((answer.items ?? []).map((i) => [i.id, i.contentDetails.relatedPlaylists.uploads]));
+      const uploads = new Map<string, string>();
+      for (const part of chunks(channels.map((c) => c.id))) {
+        const answer: { items?: { id: string; contentDetails: { relatedPlaylists: { uploads: string } } }[] } = await client.get('channels', { part: 'contentDetails', id: part.join(), maxResults: String(AT_ONCE) });
+        for (const i of answer.items ?? []) uploads.set(i.id, i.contentDetails.relatedPlaylists.uploads);
+      }
       for (const c of due) {
         const list = uploads.get(c.id);
         await tryChannel(c, async () => { if (!list) throw new YouTubeError('other'); await getPage(c, list, null); });

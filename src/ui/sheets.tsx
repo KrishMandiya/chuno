@@ -1,7 +1,7 @@
-import { subject } from '../catalog/subjects';
+import { isReady, subject } from '../catalog/subjects';
 import { currentStep, mainsFor, stepIndex } from '../feed/path';
 import type { SubjectId } from '../types';
-import { pathOf, type AppData, type Opened } from './data';
+import { pathOf, progress, unit, type AppData, type Opened } from './data';
 import { Icon, Sheet } from './parts';
 
 /** All steps of a subject. Tapping one moves there. */
@@ -13,11 +13,12 @@ export function StepsSheet({ app, id, onClose, onToast }: { app: AppData; id: Su
       <p class="quiet">Tap a step to move there.</p>
       {s.steps.map((step, k) => {
         const mains = mainsFor(step, app.data.settings!.langs, app.data.gone);
-        const done = mains.filter((x) => path.done.includes(x)).length;
+        const done = mains.filter((x) => path.done.includes(x)).length, here = progress(app.data, id);
+        const count = isReady(id) ? `${done} of ${mains.length} ${unit(id)} done` : k === at ? `${here.done} of ${here.all} ${unit(id)} finished` : '';
         return (
           <button key={step.id} class={`step ${k === at ? 'now' : k < at ? 'past' : ''}`} onClick={() => { app.jump(id, step.id); onClose(); onToast(`You are now on ${step.name}.`); }}>
             <span class="number">{k < at ? <Icon name="tick" /> : k + 1}</span>
-            <span><b>{step.name}</b><span class="quiet">{`${k === at ? 'You are here, ' : ''}${done} of ${mains.length} main lessons done`}</span></span>
+            <span><b>{step.name}</b><span class="quiet">{`${k === at ? 'You are here, ' : ''}${count}`}</span></span>
           </button>
         );
       })}

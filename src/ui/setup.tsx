@@ -1,5 +1,5 @@
 import { useState } from 'preact/hooks';
-import type { Lang, Settings, SubjectId } from '../types';
+import type { Lang, ReadyId, Settings } from '../types';
 import { Choices, LANGS, SUBJECT_CHOICES } from './choices';
 import { KeyField } from './key-field';
 import { PrivacyText } from './privacy';
@@ -10,7 +10,7 @@ export function Setup({ testKey, now, onFinish }: { testKey: (key: string) => Pr
   const [agreed, setAgreed] = useState(false);
   const [privacyAt, setPrivacyAt] = useState(0);
   const [key, setKey] = useState('');
-  const [subjects, setSubjects] = useState<SubjectId[]>(SUBJECT_CHOICES.map((s) => s.id));
+  const [subjects, setSubjects] = useState<ReadyId[]>(['ai', 'content']);
   const [langs, setLangs] = useState<Lang[]>(LANGS.map((l) => l.id));
   const next = (e: Event, then: () => void) => { e.preventDefault(); then(); };
 
@@ -34,6 +34,7 @@ export function Setup({ testKey, now, onFinish }: { testKey: (key: string) => Pr
       {part === 3 && (
         <form onSubmit={(e) => next(e, () => setPart(4))}>
           <h1>Choose your subjects</h1>
+          <p class="quiet">You can change this later, and add a subject of your own.</p>
           <Choices options={SUBJECT_CHOICES} chosen={subjects} onChange={setSubjects} />
           <button class="button main wide" disabled={!subjects.length}>Continue</button>
         </form>

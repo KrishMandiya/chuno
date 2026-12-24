@@ -1,7 +1,7 @@
 import { useState } from 'preact/hooks';
 import { subject } from '../catalog/subjects';
-import { TOPIC } from '../catalog/words';
 import { makeTopic, MAX_TOPICS, topicId } from '../explore/topics';
+import { isTopic } from '../search/words';
 import type { SubjectId, Topic } from '../types';
 import type { AppData } from './data';
 
@@ -11,7 +11,7 @@ export interface Offer { text: string; words: string; into: SubjectId }
 /** Offers to add the words of a search to Explore. Nothing is added without a tap. */
 export function AddTopic({ app, offer, now, onAdd }: { app: AppData; offer: Offer; now: () => number; onAdd: (t: Topic) => void }) {
   const followed = app.data.settings!.subjects;
-  const guess = followed.filter((id) => TOPIC[id].test(offer.text));
+  const guess = followed.filter((id) => isTopic(id, offer.text));
   const [subjects, setSubjects] = useState<SubjectId[]>(guess.length ? guess : [offer.into]);
   const toggle = (id: SubjectId) => {
     const next = followed.filter((x) => (x === id ? !subjects.includes(x) : subjects.includes(x)));

@@ -1,22 +1,35 @@
-import { SUBJECTS, subject } from '../catalog/subjects';
-import { EASY, HARD, HYPE, OTHER_APP, SKIP } from '../catalog/words';
-import type { Video } from '../types';
+import { isReady, LESSONS, subject } from '../catalog/subjects';
+import { EASY, HARD, OTHER_APP, PROMISES, SKIP } from '../catalog/words';
+import type { Step, Video } from '../types';
 
-const chosen = new Map(SUBJECTS.flatMap((s) => s.steps.flatMap((x, k) => [...x.main, ...x.more].map((id) => [id, k] as const))));
+/** A pattern does not count when the person's own subject is about those words, such as learning Tamil. */
+export function has(v: Video, words: RegExp): boolean {
+  if (!words.test(v.title)) return false;
+  const s = subject(v.subject);
+  return isReady(s.id) || ![s, ...s.steps].some((x) => words.test(x.name));
+}
 
 /** Money promises, adverts, other languages, other editing apps, and AI news that is too old. */
 export function isUnwanted(v: Video): boolean {
-  const { oldest } = subject(v.subject);
-  return HYPE.test(v.title) || SKIP.test(v.title) || (v.subject === 'content' && OTHER_APP.test(v.title)) || (oldest !== undefined && v.published < oldest);
+  const { id, oldest } = subject(v.subject);
+  return has(v, SKIP) || (isReady(id) && PROMISES[id].test(v.title)) || (id === 'content' && OTHER_APP.test(v.title)) || (oldest !== undefined && v.published < oldest);
 }
 
 /** The step this video belongs to, or -1: then it stays out of the feed. */
 export function placeVideo(v: Video): number {
-  const byHand = chosen.get(v.id);
-  if (byHand !== undefined) return byHand;
-  if (isUnwanted(v)) return -1;
-  return subject(v.subject).steps.findIndex((x) => x.has.test(v.title) && !x.not?.test(v.title));
+  const byHand = LESSONS.get(v.id);
+  if (byHand?.subject === v.subject) return byHand.step;
+  const { id, steps } = subject(v.subject);
+  const searched = isReady(id) ? -1 : steps.findIndex((x) => x.more.includes(v.id));
+  if (searched >= 0) return searched;
+  return isUnwanted(v) ? -1 : steps.findIndex((x) => x.has.test(v.title) && !x.not?.test(v.title));
 }
+
+/** Videos of strangers stay out of the steps, unless they were searched for this one. */
+export const mayEnter = (v: Video, step: Step): boolean => !v.found || step.more.includes(v.id);
+
+/** Some subjects only show videos that fit a step. */
+export const isLesson = (v: Video): boolean => v.picked || !subject(v.subject).lessonsOnly || placeVideo(v) >= 0;
 
 /** 0 easy, 1 normal, 2 hard. A guess from the title and length. */
 export function level(v: Video): 0 | 1 | 2 {

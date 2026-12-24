@@ -10,6 +10,7 @@ const many = (n: number, o: Partial<Video> = {}) => Array.from({ length: n }, (_
 const found = (n: number, o: Partial<Video> = {}) => many(n, { found: true, ...o });
 const build = (o: Partial<ExploreInput> = {}) => buildExplore({ videos: many(60), topics: [], paths: [newPath('ai')], removed: new Set(), langs: ['hinglish', 'english'], today: '2026-12-24', ...o });
 const why = (f: ReturnType<typeof build>) => f.map((x) => x.why);
+const tenDays = (of: (today: string) => ReturnType<typeof build>) => Array.from({ length: 10 }, (_, i) => of(`2026-12-${10 + i}`)).flat();
 
 test('ends after 30', () => { expect(EXPLORE_SIZE).toBe(30); expect(build()).toHaveLength(30); });
 test('3 of every 5 come from topics, and topics take turns', () => {
@@ -54,13 +55,13 @@ test('finished and removed videos leave, and no others take their place', () => 
 });
 test('newer channel videos come more often', () => {
   const fresh = many(30, { published: '2026-12-10' }), old = many(30, { published: '2025-02-01' });
-  const f = build({ videos: [...fresh, ...old] }).map((x) => x.video.published);
-  expect(f.filter((p) => p === '2026-12-10').length).toBeGreaterThan(20);
+  const f = tenDays((today) => build({ videos: [...fresh, ...old], today })).map((x) => x.video.published);
+  expect(f.filter((p) => p === '2026-12-10').length).toBeGreaterThan(200); // of 300
 });
 test('channel videos that fit a step come more often than other talk', () => {
   const step = many(30), other = many(30, { title: 'LLM news of the week' });
-  const f = build({ videos: [...step, ...other] }).map((x) => x.video.title);
-  expect(f.filter((t) => t.startsWith('Claude')).length).toBeGreaterThan(20);
+  const f = tenDays((today) => build({ videos: [...step, ...other], today })).map((x) => x.video.title);
+  expect(f.filter((t) => t.startsWith('Claude')).length).toBeGreaterThan(185); // of 300
 });
 test('no channel twice within 3 videos while others are available', () => {
   const videos = ['a', 'b', 'c', 'd', 'e'].flatMap((channelId) => many(10, { channelId }));

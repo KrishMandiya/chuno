@@ -1,10 +1,10 @@
 import { CHANNELS } from '../catalog/channels';
-import { SUBJECTS, VIDEO_LANG } from '../catalog/subjects';
+import { LESSONS } from '../catalog/subjects';
 import type { Lang, SubjectId, Video } from '../types';
 import { readChapters } from './chapters';
 
-const picked = new Map<string, SubjectId>(SUBJECTS.flatMap((s) => s.steps.flatMap((x) => [...x.main, ...x.more].map((id) => [id, s.id] as const))));
-const channels = new Map(CHANNELS.map((c) => [c.id, c]));
+const channels = new Map<string, Teaches>(CHANNELS.map((c) => [c.id, c]));
+interface Teaches { subjects: SubjectId[]; lang: Lang }
 
 /** PT1H2M3S as seconds. */
 export function seconds(iso: string | undefined): number {
@@ -21,19 +21,20 @@ export interface Details {
 }
 
 /** YouTube's own language for the video when it has one, and otherwise the letters of the title. */
-export const langOf = (d: Details): Lang => (/^hi\b/i.test(d.snippet.defaultAudioLanguage ?? '') || /\p{Script=Devanagari}/u.test(d.snippet.title) ? 'hinglish' : 'english');
+export const langOf = (d: Details): Lang => (/^hi\b/i.test(d.snippet.defaultAudioLanguage ?? '') || /\p{Script=Devanagari}|\bin hindi\b|[([|]\s*hindi\b|\bhinglish\b/iu.test(d.snippet.title) ? 'hinglish' : 'english');
 
 /**
  * Null when the video cannot be used in the app. `found` is what is known about a video
- * from a search; chosen lessons, our own channels and trusted ones go before it.
+ * from a search; chosen lessons, our own channels and trusted ones go before it. A teacher can have more
+ * subjects: `withChannels` finds the right one when the video is shown.
  */
-export function toVideo(d: Details, now: number, found?: { subject: SubjectId; lang: Lang }, trusted?: Map<string, { subject: SubjectId; lang: Lang }>): Video | null {
+export function toVideo(d: Details, now: number, found?: { subject: SubjectId; lang: Lang }, teachers?: Map<string, Teaches>): Video | null {
   const length = seconds(d.contentDetails?.duration);
   const live = d.snippet.liveBroadcastContent;
   if (!length || d.status?.privacyStatus !== 'public' || d.status.embeddable === false || (live && live !== 'none')) return null;
-  const byHand = picked.get(d.id);
-  const channel = channels.get(d.snippet.channelId) ?? trusted?.get(d.snippet.channelId);
-  const ours: { subject: SubjectId; lang: Lang } | undefined = byHand ? { subject: byHand, lang: VIDEO_LANG[d.id]! } : channel;
+  const byHand = LESSONS.get(d.id);
+  const teacher = teachers?.get(d.snippet.channelId) ?? channels.get(d.snippet.channelId);
+  const ours: { subject: SubjectId; lang: Lang } | undefined = byHand ?? (teacher && { subject: teacher.subjects[0]!, lang: teacher.lang });
   const about = ours ?? found;
   if (!about) return null;
   return {

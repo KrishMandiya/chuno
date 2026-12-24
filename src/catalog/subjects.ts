@@ -1,4 +1,7 @@
-import type { Lang, Subject, SubjectId } from '../types';
+import type { Lang, ReadyId, Step, Subject, SubjectId } from '../types';
+import { AIML, AIML_LANG } from './aiml';
+import { BUSINESS, BUSINESS_LANG } from './business';
+import { PROGRAMMING, PROGRAMMING_LANG } from './programming';
 
 /**
  * The learning steps. Everything here is chosen by a person.
@@ -80,7 +83,6 @@ export const SUBJECTS: Subject[] = [
       {
         id: 'premiere',
         name: 'Learn Premiere Pro',
-        handOnly: true, // search gives dozens of near-identical beginner courses
         main: ['lM7bWBBJNm0', 'u4vX5RgUX0E', 'n-eV1A6NLBk', 'wuGxvkR7sHI'],
         more: [
           'h6oxKf7m3OM', 'BeH1I5n-798', 'IEhOIdeet_o', 'x3BKYI6NSng', 'axuksj7FlS8', 'VmWWQEyZmrk',
@@ -133,6 +135,9 @@ export const SUBJECTS: Subject[] = [
       },
     ],
   },
+  PROGRAMMING,
+  AIML,
+  BUSINESS,
 ];
 
 const HINGLISH = [
@@ -165,18 +170,33 @@ const ENGLISH = [
 
 /** The language of every chosen lesson, marked by a person. */
 export const VIDEO_LANG: Record<string, Lang> = Object.fromEntries([
-  ...HINGLISH.map((id) => [id, 'hinglish'] as const),
-  ...ENGLISH.map((id) => [id, 'english'] as const),
+  ...[HINGLISH, PROGRAMMING_LANG.hinglish, AIML_LANG.hinglish, BUSINESS_LANG.hinglish].flat().map((id) => [id, 'hinglish'] as const),
+  ...[ENGLISH, PROGRAMMING_LANG.english, AIML_LANG.english, BUSINESS_LANG.english].flat().map((id) => [id, 'english'] as const),
 ]);
 
+/** The other subjects were made by the person. */
+export const isReady = (id: SubjectId): id is ReadyId => !id.startsWith('my-');
+
+let own = new Map<SubjectId, Subject>();
+/** Called when own subjects are read or changed, so everything below knows them. */
+export const setOwnSubjects = (list: Subject[]): void => { own = new Map(list.map((s) => [s.id, s])); };
+
+const find = (id: SubjectId): Subject | undefined => own.get(id) ?? SUBJECTS.find((s) => s.id === id);
+export const isKnown = (id: SubjectId): boolean => find(id) !== undefined;
 export function subject(id: SubjectId): Subject {
-  const found = SUBJECTS.find((s) => s.id === id);
+  const found = find(id);
   if (!found) throw new Error(`Unknown subject ${id}`);
   return found;
 }
 
-/** Every lesson chosen by a person, main lessons first. */
-export function pickedIds(): string[] {
-  const steps = SUBJECTS.flatMap((s) => s.steps);
-  return [...steps.flatMap((x) => x.main), ...steps.flatMap((x) => x.more)];
+/** Every lesson of a step that was chosen by a person. */
+export const lessonsOfStep = (x: Step): string[] => [...new Set([...x.main, ...Object.values(x.only ?? {}).flat(), ...x.more])];
+
+/** Every lesson chosen by a person for these subjects, main lessons first. */
+export function pickedIds(subjects: SubjectId[] = SUBJECTS.map((s) => s.id)): string[] {
+  const steps = SUBJECTS.filter((s) => subjects.includes(s.id)).flatMap((s) => s.steps);
+  return [...new Set([...steps.flatMap((x) => x.main), ...steps.flatMap(lessonsOfStep)])];
 }
+
+/** Where each chosen lesson belongs. */
+export const LESSONS = new Map(SUBJECTS.flatMap((s) => s.steps.flatMap((x, step) => lessonsOfStep(x).map((id) => [id, { subject: s.id, step, lang: VIDEO_LANG[id]! }] as const))));

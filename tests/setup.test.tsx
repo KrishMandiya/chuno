@@ -63,10 +63,10 @@ test('an empty key is not sent', async () => {
 test('at least one subject and one language', async () => {
   await fresh();
   await toSubjects();
-  fireEvent.click(screen.getByRole('checkbox', { name: /^AI/ }));
+  fireEvent.click(screen.getByRole('checkbox', { name: /^AI Using/ }));
   fireEvent.click(screen.getByRole('checkbox', { name: /^Content/ }));
   expect((button('Continue') as HTMLButtonElement).disabled).toBe(true);
-  fireEvent.click(screen.getByRole('checkbox', { name: /^AI/ }));
+  fireEvent.click(screen.getByRole('checkbox', { name: /^AI Using/ }));
   fireEvent.click(button('Continue'));
   fireEvent.click(await screen.findByRole('checkbox', { name: /^Hinglish/ }));
   fireEvent.click(screen.getByRole('checkbox', { name: /^English/ }));

@@ -1,8 +1,8 @@
 import { subject } from '../catalog/subjects';
-import type { FeedItem, Lang, PathState, Video } from '../types';
+import type { FeedItem, Lang, PathState, SubjectId, Video } from '../types';
 import { judge } from './judge';
 import { mainsFor, remaining, stepIndex } from './path';
-import { level, placeVideo } from './place';
+import { level, mayEnter, placeVideo } from './place';
 import { steady } from './steady';
 
 export interface FeedInput {
@@ -13,14 +13,21 @@ export interface FeedInput {
   gone: Set<string>;
   /** Changes the order of extras once a day. */
   day: string;
+  /** Subjects that get more places. */
+  focus?: SubjectId[];
+  /** Lessons of the suggested courses. */
+  inCourse?: Set<string>;
 }
+
+/** Of every 5 places, 3 are for subjects in focus. */
+const FOCUS_PLACES = [true, false, true, false, true];
 
 const EVERY = 10;
 const NEXT_PLACE = 5; // the 6th of every 10
 const CHANNEL_GAP = 3;
 
 /** The same input always gives the same order. */
-export function buildFeed({ videos, paths, removed, langs, gone, day }: FeedInput): FeedItem[] {
+export function buildFeed({ videos, paths, removed, langs, gone, day, focus = [], inCourse }: FeedInput): FeedItem[] {
   const byId = new Map(videos.map((v) => [v.id, v]));
   const refused = new Map<string, number>();
   for (const id of removed) {
@@ -29,10 +36,10 @@ export function buildFeed({ videos, paths, removed, langs, gone, day }: FeedInpu
   }
 
   const queues = paths.map((p) => {
-    const { steps } = subject(p.subject);
+    const { steps, lessonsOnly } = subject(p.subject), inFocus = focus.includes(p.subject);
     const k = stepIndex(p);
     const step = steps[k];
-    if (!step) return { now: [], next: [] };
+    if (!step) return { inFocus, now: [], next: [] };
     const out = new Set([...removed, ...p.done]);
     const asItems = (ids: string[], why: 'main' | 'next', stepName: string): FeedItem[] =>
       ids.flatMap((id) => { const video = byId.get(id); return video && !out.has(id) ? [{ video, why, stepName }] : []; });
@@ -42,7 +49,8 @@ export function buildFeed({ videos, paths, removed, langs, gone, day }: FeedInpu
     // Early steps and "easier videos" care more about level.
     const levelWeight = k < 2 || p.easy ? 2 : 1;
     const extras = videos
-      .filter((v) => !v.found && v.subject === p.subject && !out.has(v.id) && !mainIds.has(v.id) && langs.includes(v.lang) && judge(v).ok && placeVideo(v) === k && !(p.easy && level(v) === 2))
+      .filter((v) => v.subject === p.subject && mayEnter(v, step) && !out.has(v.id) && !mainIds.has(v.id) && langs.includes(v.lang) && judge(v).ok && placeVideo(v) === k && !(p.easy && level(v) === 2)
+        && !(lessonsOnly && !v.picked && inCourse?.has(v.id))) // it needs the lessons before it
       .map((v) => ({
         v,
         // Lower comes first. Refused channels come later, never disappear.
@@ -52,25 +60,28 @@ export function buildFeed({ videos, paths, removed, langs, gone, day }: FeedInpu
       .map(({ v }): FeedItem => ({ video: v, why: 'step', stepName: step.name }));
 
     const after = steps[k + 1];
-    return { now: [...mains, ...extras], next: after ? asItems(mainsFor(after, langs, gone), 'next', after.name) : [] };
+    return { inFocus, now: [...mains, ...extras], next: after ? asItems(mainsFor(after, langs, gone), 'next', after.name) : [] };
   });
 
   const feed: FeedItem[] = [];
-  let turn = 0;
-  const take = (kind: 'now' | 'next'): boolean => {
-    for (let i = 0; i < queues.length; i++) {
-      const at = (turn + i) % queues.length;
-      const queue = queues[at]![kind];
+  // Subjects take turns, those in focus among themselves and the others among themselves.
+  const groups = [true, false].map((f) => ({ queues: queues.filter((q) => q.inFocus === f), turn: 0 }));
+  const takeFrom = (group: (typeof groups)[number], kind: 'now' | 'next'): boolean => {
+    for (let i = 0; i < group.queues.length; i++) {
+      const at = (group.turn + i) % group.queues.length;
+      const queue = group.queues[at]![kind];
       if (!queue.length) continue;
       const recent = feed.slice(-CHANNEL_GAP).map((x) => x.video.channelId);
       const free = queue[0]!.why === 'main' ? 0 : queue.findIndex((x) => !recent.includes(x.video.channelId));
       feed.push(queue.splice(Math.max(0, free), 1)[0]!);
-      turn = (at + 1) % queues.length;
+      group.turn = (at + 1) % group.queues.length;
       return true;
     }
     return false;
   };
   for (let place = 0; queues.some((q) => q.now.length); place = (place + 1) % EVERY) {
+    const [first, second] = FOCUS_PLACES[place % FOCUS_PLACES.length] ? [groups[0]!, groups[1]!] : [groups[1]!, groups[0]!];
+    const take = (kind: 'now' | 'next') => takeFrom(first, kind) || takeFrom(second, kind);
     if (place === NEXT_PLACE && take('next')) continue;
     take('now');
   }

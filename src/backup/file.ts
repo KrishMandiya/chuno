@@ -1,9 +1,11 @@
-import { SUBJECTS } from '../catalog/subjects';
+import { setOwnSubjects, SUBJECTS } from '../catalog/subjects';
 import { isOwnId } from '../courses/own';
 import { MAX_TOPICS } from '../explore/topics';
 import { stepIndex } from '../feed/path';
 import type { Found, Saved, Store } from '../store/db';
-import type { ChannelChoice, Lang, OwnCourse, PathState, Place, Settings, SubjectId, Topic } from '../types';
+import { MAX_FOCUS, MAX_FOLLOWED } from '../subjects/followed';
+import { cleanSteps, toSubject } from '../subjects/own';
+import type { ChannelChoice, Lang, OwnCourse, OwnId, OwnSubject, PathState, Place, Settings, SubjectId, Topic } from '../types';
 
 const VERSION = 1;
 const MAX_NAME = 60;
@@ -22,12 +24,14 @@ export interface Backup {
   found: Found[];
   /** Missing in backups made before 25 December 2026. */
   channels: ChannelChoice[];
+  /** Subjects the person made. */
+  mine: OwnSubject[];
 }
 
 export async function makeBackup(store: Store, now: number): Promise<Backup & { app: string; version: number }> {
-  const [s, paths, places, saved, removed, courses, topics, found, channels] = await Promise.all([store.settings(), store.paths(), store.places(), store.saved(), store.removed(), store.courses(), store.topics(), store.found(), store.choices()]);
-  const settings: Backup['settings'] = s ? { subjects: s.subjects, langs: s.langs, ...(s.shorts === undefined ? {} : { shorts: s.shorts }), ...(s.hidden ? { hidden: s.hidden } : {}) } : {}; // named one by one, so the key cannot slip in
-  return { app: 'chuno', version: VERSION, madeAt: now, settings, paths, places, saved, removed: [...removed], courses, topics, found, channels };
+  const [s, paths, places, saved, removed, courses, topics, found, channels, mine] = await Promise.all([store.settings(), store.paths(), store.places(), store.saved(), store.removed(), store.courses(), store.topics(), store.found(), store.choices(), store.subjects()]);
+  const settings: Backup['settings'] = s ? { subjects: s.subjects, langs: s.langs, ...(s.focus ? { focus: s.focus } : {}), ...(s.shorts === undefined ? {} : { shorts: s.shorts }), ...(s.hidden ? { hidden: s.hidden } : {}) } : {}; // named one by one, so the key cannot slip in
+  return { app: 'chuno', version: VERSION, madeAt: now, settings, paths, places, saved, removed: [...removed], courses, topics, found, channels, mine };
 }
 
 /* Reading a file: every part is checked, because the file can be changed or damaged. */
@@ -37,7 +41,8 @@ const isNumber = (x: unknown): x is number => typeof x === 'number' && Number.is
 const isVideo = (x: unknown): x is string => typeof x === 'string' && /^[\w-]{11}$/.test(x);
 const isText = (x: unknown): x is string => typeof x === 'string' && x.trim() !== '' && x.length <= MAX_TEXT;
 const isLang = (x: unknown): x is Lang => x === 'hinglish' || x === 'english';
-const isSubject = (x: unknown): x is SubjectId => SUBJECTS.some((s) => s.id === x);
+const isOwn = (x: unknown): x is OwnId => typeof x === 'string' && /^my-\d{1,16}$/.test(x);
+const isChannel = (x: unknown): x is string => typeof x === 'string' && /^UC[\w-]{1,30}$/.test(x);
 const listOf = <T,>(x: unknown, is: (y: unknown) => y is T): T[] => (Array.isArray(x) ? [...new Set(x.filter(is))] : []);
 const each = <T,>(x: unknown, read: (o: Loose) => T | null): T[] => (Array.isArray(x) ? x.filter(isObject).flatMap((o) => read(o) ?? []) : []);
 
@@ -47,15 +52,22 @@ export function readBackup(text: string): Backup | 'other' | 'newer' {
   try { o = JSON.parse(text); } catch { return 'other'; }
   if (!isObject(o) || o.app !== 'chuno' || !isNumber(o.version)) return 'other';
   if (o.version > VERSION) return 'newer';
-  const s = isObject(o.settings) ? o.settings : {}, subjects = listOf(s.subjects, isSubject), langs = listOf(s.langs, isLang);
+  const mine = each(o.mine, ({ id, name, teachers, steps, more, madeAt }): OwnSubject | null => {
+    if (!isOwn(id) || !isText(name) || !isNumber(madeAt)) return null;
+    const searched = isObject(more) ? Object.entries(more).map(([step, ids]) => [step, listOf(ids, isVideo)] as const).filter(([, ids]) => ids.length) : [];
+    return { id, name: name.trim().slice(0, MAX_NAME), teachers: each(teachers, (t) => (isChannel(t.id) && isLang(t.lang) ? { id: t.id, lang: t.lang } : null)), steps: cleanSteps(listOf(steps, isText).join('\n')), ...(searched.length ? { more: Object.fromEntries(searched) } : {}), madeAt };
+  });
+  const known = [...SUBJECTS, ...mine.map(toSubject)];
+  const isSubject = (x: unknown): x is SubjectId => known.some((k) => k.id === x);
+  const s = isObject(o.settings) ? o.settings : {}, subjects = listOf(s.subjects, isSubject).slice(0, MAX_FOLLOWED), langs = listOf(s.langs, isLang);
   return {
     madeAt: isNumber(o.madeAt) ? o.madeAt : 0,
-    settings: { ...(subjects.length ? { subjects } : {}), ...(langs.length ? { langs } : {}), ...(typeof s.shorts === 'boolean' ? { shorts: s.shorts } : {}), ...(Array.isArray(s.hidden) ? { hidden: listOf(s.hidden, isText) } : {}) },
+    settings: { ...(subjects.length ? { subjects } : {}), ...(Array.isArray(s.focus) ? { focus: listOf(s.focus, isSubject).filter((x) => subjects.includes(x)).slice(0, MAX_FOCUS) } : {}), ...(langs.length ? { langs } : {}), ...(typeof s.shorts === 'boolean' ? { shorts: s.shorts } : {}), ...(Array.isArray(s.hidden) ? { hidden: listOf(s.hidden, isText) } : {}) },
     paths: each(o.paths, (p) => {
-      const about = SUBJECTS.find((x) => x.id === p.subject);
+      const about = known.find((x) => x.id === p.subject);
       if (!about) return null;
-      const known = p.stepId === 'end' || about.steps.some((x) => x.id === p.stepId);
-      return { subject: about.id, stepId: known ? (p.stepId as string) : about.steps[0]!.id, done: listOf(p.done, isVideo), easy: p.easy === true };
+      const isStep = p.stepId === 'end' || about.steps.some((x) => x.id === p.stepId);
+      return { subject: about.id, stepId: isStep ? (p.stepId as string) : about.steps[0]!.id, done: listOf(p.done, isVideo), easy: p.easy === true, ...(isNumber(p.count) && p.count > 0 ? { count: Math.floor(p.count) } : {}) };
     }),
     places: each(o.places, ({ id, at, when }) => (isVideo(id) && isNumber(at) && isNumber(when) ? { id, at, when } : null)),
     saved: each(o.saved, ({ id, when }) => (isVideo(id) && isNumber(when) ? { id, when } : null)),
@@ -65,8 +77,12 @@ export function readBackup(text: string): Backup | 'other' | 'newer' {
       const list = listOf(about, isSubject);
       return isText(id) && isText(words) && isText(sent) && isNumber(addedAt) && list.length ? { id, text: words, words: sent, subjects: list, addedAt } : null;
     }),
-    channels: each(o.channels, ({ id, choice, subject, lang, at }) => (typeof id === 'string' && /^UC[\w-]{1,30}$/.test(id) && (choice === 'trusted' || choice === 'hidden') && isSubject(subject) && isLang(lang) && isNumber(at) ? { id, choice, subject, lang, at } : null)),
+    channels: each(o.channels, ({ id, choice, subject, subjects: many, lang, at }) => {
+      const about = listOf(many ?? [subject], isSubject); // one subject in backups made before 26 December 2026
+      return isChannel(id) && (choice === 'trusted' || choice === 'hidden') && about.length && isLang(lang) && isNumber(at) ? { id, choice, subjects: about, lang, at } : null;
+    }),
     found: each(o.found, ({ id, subject, lang }) => (isVideo(id) && isSubject(subject) && isLang(lang) ? { id, subject, lang } : null)),
+    mine,
   };
 }
 
@@ -81,7 +97,9 @@ function join<T extends { id: string }>(here: T[], file: T[], pick: (here: T, fi
 /** Adds a backup to what is on this device. Nothing here is deleted. */
 export async function restoreBackup(store: Store, b: Backup): Promise<void> {
   const now = await makeBackup(store, 0), settings = await store.settings();
-  const paths = SUBJECTS.flatMap(({ id }) => {
+  const mine = join(now.mine, b.mine, (here, file) => ({ ...file, teachers: join(file.teachers, here.teachers, (t) => t) }));
+  setOwnSubjects(mine.map(toSubject)); // before the steps are compared
+  const paths = both(now.paths.map((p) => p.subject), b.paths.map((p) => p.subject)).flatMap((id) => {
     const here = now.paths.find((p) => p.subject === id), file = b.paths.find((p) => p.subject === id);
     if (!here || !file) return here ?? file ?? [];
     return { ...(stepIndex(here) > stepIndex(file) ? here : file), done: both(here.done, file.done) };
@@ -97,5 +115,6 @@ export async function restoreBackup(store: Store, b: Backup): Promise<void> {
     topics: topics.slice(0, Math.max(MAX_TOPICS, now.topics.length)), // each topic uses a search every day
     channels: join(now.channels, b.channels, (here, file) => (file.at > here.at ? file : here)),
     found: join(now.found, b.found, (here) => here),
+    mine,
   });
 }

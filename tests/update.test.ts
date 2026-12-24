@@ -2,7 +2,7 @@ import 'fake-indexeddb/auto';
 import { beforeEach, expect, test } from 'vitest';
 import { CHANNELS } from '../src/catalog/channels';
 import { COURSES } from '../src/catalog/playlists';
-import { pickedIds } from '../src/catalog/subjects';
+import { pickedIds, subject } from '../src/catalog/subjects';
 import { openStore, type Store } from '../src/store/db';
 import { runUpdate } from '../src/sync/update';
 import { YouTubeError, type Client, type Problem } from '../src/youtube/client';
@@ -13,7 +13,9 @@ type Item = { id: string; snippet: Record<string, unknown>; contentDetails: Reco
 const uploads = (channelId: string) => 'UU' + channelId.slice(2);
 const channelOf = (playlist: string) => 'UC' + playlist.slice(2);
 
-/** A pretend YouTube with 230 videos in every channel. */
+/** Small pages keep these tests fast. Every channel has more than 4 pages, and every course has 2. */
+const PAGE = 10, LESSONS = PAGE + 2;
+/** A pretend YouTube. */
 class FakeYouTube {
   calls: { path: string; params: Record<string, string> }[] = [];
   missing = new Set<string>();
@@ -26,13 +28,12 @@ class FakeYouTube {
     if (problem) throw new YouTubeError(problem);
     if (path === 'channels') return { items: params.id!.split(',').map((id) => ({ id, contentDetails: { relatedPlaylists: { uploads: uploads(id) } } })) };
     if (path === 'playlistItems' && params.playlistId!.startsWith('PL')) {
-      // Every course has 60 lessons on 2 pages.
       const page = Number(params.pageToken ?? 0), key = params.playlistId!.slice(-6);
-      return { items: Array.from({ length: page ? 10 : 50 }, (_, i) => ({ contentDetails: { videoId: `${key}${String(page * 50 + i).padStart(5, '0')}` } })), ...(page ? {} : { nextPageToken: '1' }) };
+      return { items: Array.from({ length: page ? LESSONS - PAGE : PAGE }, (_, i) => ({ contentDetails: { videoId: `${key}${String(page * PAGE + i).padStart(5, '0')}` } })), ...(page ? {} : { nextPageToken: '1' }) };
     }
     if (path === 'playlistItems') {
       const page = Number(params.pageToken ?? 0), short = params.playlistId!.slice(2, 8);
-      const items = Array.from({ length: page < 4 ? 50 : 30 }, (_, i) => ({ contentDetails: { videoId: `${short}${String(page * 50 + i).padStart(5, '0')}` } }));
+      const items = Array.from({ length: PAGE }, (_, i) => ({ contentDetails: { videoId: `${short}${String(page * PAGE + i).padStart(5, '0')}` } }));
       return { items, ...(page < 4 ? { nextPageToken: String(page + 1) } : {}) };
     }
     return { items: params.id!.split(',').filter((id) => !this.missing.has(id)).map((id) => this.item(id)) };
@@ -50,8 +51,10 @@ let store: Store, yt: FakeYouTube, time: number, n = 0, isOnline: boolean;
 beforeEach(async () => { store = await openStore(`update-${++n}`); yt = new FakeYouTube(); time = 1000 * DAY; isOnline = true; });
 const run = (onProgress?: (p: { done: number; total: number }) => void) => runUpdate({ store, client: yt as unknown as Client, now: () => time, online: () => isOnline, onProgress });
 const main = pickedIds()[0]!;
-/** Chosen lessons, 60 lessons in every course, and the channels. */
-const ALL = (channels: number) => pickedIds().length + COURSES.length * 60 + channels * 200;
+/** Channels whose newest videos are read. The others are only read through their courses. */
+const READ = CHANNELS.filter((c) => !c.lists);
+/** Chosen lessons, the lessons of every course, and 4 pages of every channel. */
+const ALL = (channels: number) => pickedIds().length + COURSES.length * LESSONS + channels * PAGE * 4;
 
 test('the first update', async () => {
   const steps: string[] = [];
@@ -61,14 +64,14 @@ test('the first update', async () => {
   expect(firstPage).toBeGreaterThan(0);
   const before = yt.calls.slice(0, firstPage).filter((c) => c.path === 'videos').flatMap((c) => c.params.id!.split(','));
   expect(before.sort()).toEqual(pickedIds().sort());
-  expect(steps[0]).toBe(`1/${CHANNELS.length + 1}`);
+  expect(steps[0]).toBe(`1/${READ.length + 1}`);
   expect(yt.callsAtFirstProgress).toBe(Math.ceil(pickedIds().length / 50)); // nothing else is waited for
-  expect(steps.at(-1)).toBe(`${CHANNELS.length + 1}/${CHANNELS.length + 1}`);
-  // The newest videos of every channel, then older ones, up to 200 each.
+  expect(steps.at(-1)).toBe(`${READ.length + 1}/${READ.length + 1}`);
+  // The newest videos of every channel, then older ones, up to 4 pages each.
   const pages = yt.pages();
-  expect(pages.slice(0, CHANNELS.length)).toEqual(CHANNELS.map((c) => `${c.id}:0`));
-  expect(pages).toHaveLength(CHANNELS.length * 4);
-  expect(await store.videos()).toHaveLength(ALL(CHANNELS.length));
+  expect(pages.slice(0, READ.length)).toEqual(READ.map((c) => `${c.id}:0`));
+  expect(pages).toHaveLength(READ.length * 4);
+  expect(await store.videos()).toHaveLength(ALL(READ.length));
   expect(yt.calls.length).toBeLessThan(450);
   yt.calls.filter((c) => c.path === 'videos').forEach((c) => { expect(c.params.id!.split(',').length).toBeLessThanOrEqual(50); expect(c.params.part).toBe('snippet,contentDetails,status'); });
   expect(await store.note()).toEqual({ at: time, error: null });
@@ -76,9 +79,9 @@ test('the first update', async () => {
 test('what is saved about a video', async () => {
   await run();
   const all = new Map((await store.videos()).map((v) => [v.id, v]));
-  const c = CHANNELS[0]!;
+  const c = READ[0]!;
   const id = `${c.id.slice(2, 8)}00000`;
-  expect(all.get(id)).toEqual({ id, title: `Title of ${id}`, tags: Array.from({ length: 12 }, (_, k) => `tag${k}`), channelId: c.id, channelTitle: c.name, seconds: 3723, published: '2026-05-04', subject: c.subject, lang: c.lang, picked: false, fetchedAt: time, chapters: [{ at: 0, name: 'Start' }, { at: 60, name: 'Middle' }, { at: 120, name: 'End' }] });
+  expect(all.get(id)).toEqual({ id, title: `Title of ${id}`, tags: Array.from({ length: 12 }, (_, k) => `tag${k}`), channelId: c.id, channelTitle: c.name, seconds: 3723, published: '2026-05-04', subject: c.subjects[0], lang: c.lang, picked: false, fetchedAt: time, chapters: [{ at: 0, name: 'Start' }, { at: 60, name: 'Middle' }, { at: 120, name: 'End' }] });
   expect(all.get(main)!.picked).toBe(true);
 });
 test('nothing is asked again within 12 hours', async () => {
@@ -94,7 +97,7 @@ test('after 12 hours only the newest page of each channel, and only new videos',
   yt.calls = [];
   time += 12 * HOUR;
   expect(await run()).toBe('updated');
-  expect(yt.pages()).toEqual(CHANNELS.map((c) => `${c.id}:0`));
+  expect(yt.pages()).toEqual(READ.map((c) => `${c.id}:0`));
   expect(yt.calls.filter((c) => c.path === 'videos')).toEqual([]);
 });
 test('an update that stops halfway continues with the next channel', async () => {
@@ -105,14 +108,14 @@ test('an update that stops halfway continues with the next channel', async () =>
   yt.calls = [];
   time += 60_000;
   await run();
-  expect(yt.pages()[0]).toBe(`${CHANNELS[5]!.id}:0`);
-  for (const c of CHANNELS.slice(0, 5)) expect(yt.pages()).not.toContain(`${c.id}:0`);
-  expect(await store.videos()).toHaveLength(ALL(CHANNELS.length));
+  expect(yt.pages()[0]).toBe(`${READ[5]!.id}:0`);
+  for (const c of READ.slice(0, 5)) expect(yt.pages()).not.toContain(`${c.id}:0`);
+  expect(await store.videos()).toHaveLength(ALL(READ.length));
 });
 test('one channel with a problem is skipped', async () => {
-  yt.fail = (path, p) => (path === 'playlistItems' && p.playlistId === uploads(CHANNELS[2]!.id) ? 'other' : null);
+  yt.fail = (path, p) => (path === 'playlistItems' && p.playlistId === uploads(READ[2]!.id) ? 'other' : null);
   expect(await run()).toBe('updated');
-  expect(await store.videos()).toHaveLength(ALL(CHANNELS.length - 1));
+  expect(await store.videos()).toHaveLength(ALL(READ.length - 1));
 });
 test.each<Problem>(['limit', 'bad-key', 'blocked-site', 'api-off', 'server'])('%s stops the update and is noted', async (problem) => {
   await store.saveNote({ at: 5, error: null });
@@ -170,10 +173,10 @@ test('offline after 31 days: old details go, your own data stays', async () => {
   // Back online, everything is loaded again, including older pages.
   isOnline = true;
   await run();
-  expect(await store.videos()).toHaveLength(ALL(CHANNELS.length));
+  expect(await store.videos()).toHaveLength(ALL(READ.length));
 });
 test('unfinished and saved videos get their details back', async () => {
-  const [a, b] = CHANNELS;
+  const [a, b] = READ;
   const unfinished = `${a!.id.slice(2, 8)}99999`, saved = `${b!.id.slice(2, 8)}88888`;
   await store.savePlace({ id: unfinished, at: 60, when: 1 });
   await store.save(saved, 1);
@@ -197,9 +200,9 @@ test('courses keep the order of the teacher, and their videos know the subject',
   await run();
   const c = COURSES.find((x) => x.name === 'Premiere Pro in 12 classes')!;
   const saved = (await store.playlists()).find((p) => p.id === c.id)!;
-  expect(saved.ids).toHaveLength(60);
+  expect(saved.ids).toHaveLength(LESSONS);
   expect(saved.ids[0]).toBe(`${c.id.slice(-6)}00000`);
-  expect(saved.ids[59]).toBe(`${c.id.slice(-6)}00059`);
+  expect(saved.ids.at(-1)).toBe(`${c.id.slice(-6)}${String(LESSONS - 1).padStart(5, '0')}`);
   expect((await store.videos()).find((v) => v.id === saved.ids[0])).toMatchObject({ subject: 'content', lang: 'hinglish', found: true, picked: false });
 });
 test('courses are read again after 7 days, not before', async () => {
@@ -218,14 +221,14 @@ test('a course that was deleted on YouTube keeps its last lessons and does not s
   time += 8 * DAY;
   yt.fail = (path, p) => (path === 'playlistItems' && p.playlistId === COURSES[0]!.id ? 'other' : null);
   expect(await run()).toBe('updated');
-  expect((await store.playlists()).find((p) => p.id === COURSES[0]!.id)!.ids).toHaveLength(60);
+  expect((await store.playlists()).find((p) => p.id === COURSES[0]!.id)!.ids).toHaveLength(LESSONS);
 });
 test('course videos from other teachers are refreshed, not deleted', async () => {
   await run();
   time += 26 * DAY;
   await run();
   expect((await store.videos()).filter((v) => v.found).every((v) => v.fetchedAt === time)).toBe(true);
-  expect((await store.videos()).filter((v) => v.found).length).toBe(COURSES.length * 60);
+  expect((await store.videos()).filter((v) => v.found).length).toBe(COURSES.length * LESSONS);
 });
 test('a video found and started while an update runs keeps its details', async () => {
   yt.fail = (path) => {
@@ -238,4 +241,41 @@ test('a video found and started while an update runs keeps its details', async (
   };
   expect(await run()).toBe('updated');
   expect((await store.videos()).find((v) => v.id === 'justfound01')).toMatchObject({ found: true });
+});
+
+test('only the channels, lessons and courses of followed subjects are read', async () => {
+  await store.saveSettings({ key: 'k', privacyAt: 1, subjects: ['content'], langs: ['english'] });
+  expect(await run()).toBe('updated');
+  const mine = CHANNELS.filter((c) => c.subjects.includes('content'));
+  expect(new Set(yt.pages().map((x) => x.split(':')[0]))).toEqual(new Set(mine.map((c) => c.id)));
+  expect(new Set(yt.calls.filter((c) => c.params.playlistId?.startsWith('PL')).map((c) => c.params.playlistId))).toEqual(new Set(COURSES.filter((c) => c.subject === 'content').map((c) => c.id)));
+  const first = yt.calls.filter((c) => c.path === 'videos').slice(0, 2).flatMap((c) => c.params.id!.split(','));
+  expect(first).toContain(subject('content').steps[0]!.main[0]);
+  expect(first).not.toContain(subject('ai').steps[0]!.main[0]);
+});
+test('a subject that is followed later is read then, and nothing is read twice', async () => {
+  const settings = { key: 'k', privacyAt: 1, subjects: ['content' as const], langs: ['english' as const] };
+  await store.saveSettings(settings);
+  await run();
+  yt.calls = [];
+  expect(await run()).toBe('fresh');
+  await store.saveSettings({ ...settings, subjects: ['content', 'programming'] });
+  expect(await run()).toBe('updated');
+  const read = new Set(yt.pages().map((x) => x.split(':')[0]));
+  expect(read).toEqual(new Set(READ.filter((c) => c.subjects.includes('programming') && !c.subjects.includes('content')).map((c) => c.id)));
+  expect((await store.videos()).some((v) => v.id === subject('programming').steps[0]!.main[0])).toBe(true);
+});
+test('a Python course is read for AI too, because its last step needs Python', async () => {
+  await store.saveSettings({ key: 'k', privacyAt: 1, subjects: ['ai'], langs: ['english'] });
+  await run();
+  const python = COURSES.find((c) => c.name === 'Python for beginners')!;
+  expect(yt.calls.some((c) => c.params.playlistId === python.id)).toBe(true);
+});
+test('more than 50 channels are asked for in parts', async () => {
+  for (let i = 0; i < 30; i++) await store.saveChoice({ id: `UCextra${String(i).padStart(3, '0')}`, choice: 'trusted', subjects: ['ai'], lang: 'english', at: i });
+  await run();
+  const asked = yt.calls.filter((c) => c.path === 'channels').map((c) => c.params.id!.split(',').length);
+  expect(asked.length).toBeGreaterThan(1);
+  asked.forEach((n) => expect(n).toBeLessThanOrEqual(50));
+  expect(asked.reduce((a, b) => a + b)).toBe(READ.length + 30);
 });

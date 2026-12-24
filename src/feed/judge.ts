@@ -1,10 +1,12 @@
 import { CHANNELS } from '../catalog/channels';
-import { ADVERT, GADGET, JUNK, NOT_TOPIC, TOPIC } from '../catalog/words';
+import { isReady } from '../catalog/subjects';
+import { ADVERT, GADGET, JUNK, NOT_TOPIC, OWN_JUNK, TOPIC } from '../catalog/words';
 import type { Video } from '../types';
+import { has, isLesson } from './place';
 
 export type Verdict = { ok: true } | { ok: false; why: string };
 
-const whole = new Set(CHANNELS.filter((c) => c.whole).map((c) => c.id));
+const whole = new Map(CHANNELS.filter((c) => c.whole).map((c) => [c.id, c.subjects[0]]));
 const no = (why: string): Verdict => ({ ok: false, why });
 
 export const SHORT_SECONDS = 180;
@@ -15,11 +17,13 @@ export const judge = (v: Video): Verdict => (v.seconds <= SHORT_SECONDS ? no('sh
 /** The same check without the length, for Shorts. */
 export function judgeWords(v: Video): Verdict {
   if (v.picked) return { ok: true };
+  if (!isReady(v.subject)) return has(v, OWN_JUNK) ? no('clickbait') : { ok: true };
   if (JUNK.test(v.title)) return no('clickbait');
   if (ADVERT.test(v.title)) return no('advert');
   if (v.subject === 'content' && GADGET.test(v.title)) return no('gadget');
-  if (NOT_TOPIC[v.subject].test(v.title)) return no('different meaning');
+  if (NOT_TOPIC[v.subject]?.test(v.title)) return no('different meaning');
+  if (!isLesson(v)) return no('not a lesson');
   const topic = TOPIC[v.subject];
-  if (!whole.has(v.channelId) && !topic.test(v.title) && !topic.test(v.tags.join(' , '))) return no('off-topic');
+  if (whole.get(v.channelId) !== v.subject && !topic.test(v.title) && !topic.test(v.tags.join(' , '))) return no('off-topic');
   return { ok: true };
 }

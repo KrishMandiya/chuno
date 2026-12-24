@@ -24,7 +24,7 @@ test('Trust brings the videos of a channel into the feed, and Stop trusting take
   expect(within(w).queryByRole('group', { name: 'This channel' })).toBeNull();
   fireEvent.click(button('Trust', w));
   fireEvent.click(button('AI', panel(w))); // one tap on a subject is enough
-  await waitFor(async () => expect(await store.choices()).toMatchObject([{ id: ID, choice: 'trusted', subject: 'ai', lang: 'english' }]));
+  await waitFor(async () => expect(await store.choices()).toMatchObject([{ id: ID, choice: 'trusted', subjects: ['ai'], lang: 'english' }]));
   expect(button('AI', panel(w)).getAttribute('aria-pressed')).toBe('true');
   expect(button('Trusted', w)).toBeTruthy();
   await home();
@@ -38,14 +38,18 @@ test('Trust brings the videos of a channel into the feed, and Stop trusting take
   await home();
   expect(inFeed(mine.id)).toBe(false);
 });
-test('a channel can be trusted for the other subject', async () => {
+test('a channel can be trusted for more than one subject, and one always stays', async () => {
   const { store } = await begin();
   const w = await openSaved();
   fireEvent.click(button('Trust', w));
   fireEvent.click(button('AI', panel(w)));
   fireEvent.click(button('Content', panel(w)));
-  await waitFor(async () => expect(await store.choices()).toMatchObject([{ subject: 'content' }]));
-  expect(button('AI', panel(w)).getAttribute('aria-pressed')).toBe('false');
+  await waitFor(async () => expect(await store.choices()).toMatchObject([{ subjects: ['ai', 'content'] }]));
+  expect(button('AI', panel(w)).getAttribute('aria-pressed')).toBe('true');
+  fireEvent.click(button('AI', panel(w)));
+  fireEvent.click(button('Content', panel(w))); // the last one: Stop trusting is a button of its own
+  await waitFor(async () => expect(await store.choices()).toMatchObject([{ subjects: ['content'] }]));
+  expect(button('Content', panel(w)).getAttribute('aria-pressed')).toBe('true');
 });
 test('Hide takes all videos of a channel out of the feed, and Show again brings them back', async () => {
   const { store } = await begin();
@@ -71,7 +75,7 @@ test('Hide takes all videos of a channel out of the feed, and Show again brings 
   await waitFor(() => expect(inFeed(ours.id)).toBe(true));
 });
 test('a hidden channel is gone from Search too, and stays in Saved and own courses', async () => {
-  await begin({ prepare: async (s) => { await s.saveChoice({ id: ID, choice: 'hidden', subject: 'ai', lang: 'english', at: 1 }); await s.saveCourse({ id: 'own-1', name: 'Mine', ids: [mine.id, second.id], madeAt: 1 }); } });
+  await begin({ prepare: async (s) => { await s.saveChoice({ id: ID, choice: 'hidden', subjects: ['ai'], lang: 'english', at: 1 }); await s.saveCourse({ id: 'own-1', name: 'Mine', ids: [mine.id, second.id], madeAt: 1 }); } });
   fireEvent.click(button('Search', screen.getByRole('navigation', { name: 'Menu' })));
   fireEvent.input(screen.getByLabelText('Search videos'), { target: { value: 'generative' } });
   expect(await screen.findByRole('button', { name: /What is generative AI today/ })).toBeTruthy();
@@ -82,22 +86,32 @@ test('a hidden channel is gone from Search too, and stays in Saved and own cours
   expect(button(/Mine.*0 of 2 lessons done/, screen.getByRole('region', { name: 'My courses' }))).toBeTruthy();
 });
 test('YouTube search leaves out hidden channels', async () => {
-  await begin({ youtube: [{ id: 'fromsearch1', title: 'AI agents today' }], prepare: async (s) => { await s.saveChoice({ id: 'UCnew', choice: 'hidden', subject: 'ai', lang: 'english', at: 1 }); } });
+  await begin({ youtube: [{ id: 'fromsearch1', title: 'AI agents today' }], prepare: async (s) => { await s.saveChoice({ id: 'UCnew', choice: 'hidden', subjects: ['ai'], lang: 'english', at: 1 }); } });
   fireEvent.click(button('Search', screen.getByRole('navigation', { name: 'Menu' })));
   fireEvent.input(screen.getByLabelText('Search videos'), { target: { value: 'agents xyz' } });
   fireEvent.click(await screen.findByRole('button', { name: 'Search all of YouTube' }));
   expect(await screen.findByText(/Searched for/)).toBeTruthy();
   expect(screen.queryByRole('button', { name: /AI agents today/ })).toBeNull();
 });
-test('Settings lists every channel, and a trusted one can be removed there', async () => {
-  const { store } = await begin({ prepare: async (s) => { await s.saveChoice({ id: ID, choice: 'trusted', subject: 'ai', lang: 'english', at: 1 }); } });
+const FOLLOWED = CHANNELS.filter((c) => c.subjects.some((s) => s === 'ai' || s === 'content'));
+test('Settings lists every channel of your subjects, and a trusted one can be removed there', async () => {
+  const { store } = await begin({ prepare: async (s) => { await s.saveChoice({ id: ID, choice: 'trusted', subjects: ['ai'], lang: 'english', at: 1 }); } });
   fireEvent.click(button('Settings'));
   const settingsPage = await screen.findByRole('region', { name: 'Settings' });
-  expect(within(settingsPage).getByText(`${CHANNELS.length + 1} channels bring videos into your feeds.`)).toBeTruthy();
+  expect(within(settingsPage).getByText(`${FOLLOWED.length + 1} channels bring videos into your feeds.`)).toBeTruthy();
   fireEvent.click(button('See all channels', settingsPage));
   const page = await screen.findByRole('region', { name: 'Your channels' });
-  expect(within(page).getAllByRole('button', { name: /^Hide: / })).toHaveLength(CHANNELS.length);
+  expect(within(page).getAllByRole('button', { name: /^Hide: / })).toHaveLength(FOLLOWED.length);
   fireEvent.click(button('Remove: New teacher', page));
   await waitFor(async () => expect(await store.choices()).toEqual([]));
   expect(within(page).queryByRole('button', { name: 'Remove: New teacher' })).toBeNull();
+});
+test('a teacher of two followed subjects is listed once, with the other subject under the name', async () => {
+  await begin({ settings: { key: 'k', privacyAt: 1, subjects: ['ai', 'aiml', 'programming'], langs: ['english', 'hinglish'] } });
+  fireEvent.click(button('Settings'));
+  fireEvent.click(button('See all channels', await screen.findByRole('region', { name: 'Settings' })));
+  const page = await screen.findByRole('region', { name: 'Your channels' });
+  expect(within(page).getAllByRole('button', { name: 'Hide: CampusX' })).toHaveLength(1);
+  expect(within(page).getByText('CampusX').parentElement!.textContent).toBe('CampusXAlso AI/ML and Programming');
+  expect(within(page).queryByText('StudioBinder')).toBeNull(); // only for Content
 });

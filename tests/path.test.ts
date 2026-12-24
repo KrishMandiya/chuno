@@ -64,3 +64,9 @@ test('a step that no longer exists in the app starts the path again, keeping fin
   const p = { ...newPath('ai'), stepId: 'old-step', done: [first.main[0]!] };
   expect(remaining(p, none, both, none)).toEqual(first.main.slice(1));
 });
+test('a language can have its own series of main lessons', () => {
+  const step: Step = { ...first, main: ['a', 'b'], only: { english: ['x', 'y'] } };
+  expect(mainsFor(step, ['english'], none)).toEqual(['x', 'y']);
+  expect(mainsFor(step, ['english'], new Set(['x']))).toEqual(['y']);
+  expect(mainsFor(step, both, none)).toEqual(['a', 'b']);
+});

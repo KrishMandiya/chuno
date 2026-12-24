@@ -2,7 +2,7 @@ import { useMemo, useState } from 'preact/hooks';
 import { COURSES, type Course } from '../catalog/playlists';
 import { subject } from '../catalog/subjects';
 import { ownLessons } from '../courses/own';
-import { courseProgress, fullCourses, lessonsOf, sortCourses } from '../courses/build';
+import { courseIn, courseProgress, fullCourses, lessonsOf, sortCourses } from '../courses/build';
 import { currentStep } from '../feed/path';
 import type { OwnCourse, SubjectId, Video } from '../types';
 import { pathOf, type AppData, type Data } from './data';
@@ -27,16 +27,16 @@ export function ownState(data: Data, course: OwnCourse) {
 /** Courses that have lessons, for these subjects and the chosen languages. */
 function coursesFor(data: Data, shown: SubjectId[]) {
   const { langs, hidden = [] } = data.settings!;
-  return sortCourses(COURSES.filter((c) => !hidden.includes(c.id) && shown.includes(c.subject) && langs.includes(c.lang)).map((c) => courseState(data, c)).filter((s) => s.lessons.length > 0), shown.map((id) => pathOf(data, id)));
+  return sortCourses(COURSES.filter((c) => !hidden.includes(c.id) && courseIn(c, shown) && langs.includes(c.lang)).map((c) => courseState(data, c)).filter((s) => s.lessons.length > 0), shown.map((id) => pathOf(data, id)));
 }
 /** The course for a step, if there is one that is not finished. */
 export function courseForStep(data: Data, id: SubjectId, step: string | undefined) {
-  return coursesFor(data, [id]).find((s) => s.course.step === step && s.done < s.lessons.length);
+  return coursesFor(data, [id]).find((s) => courseIn(s.course, [id])!.step === step && s.done < s.lessons.length);
 }
 
-function CourseRow({ data, state, onOpen }: { data: Data; state: ReturnType<typeof courseState>; onOpen: () => void }) {
+function CourseRow({ data, shown, state, onOpen }: { data: Data; shown: SubjectId[]; state: ReturnType<typeof courseState>; onOpen: () => void }) {
   const { course, lessons, done, next } = state;
-  const now = currentStep(pathOf(data, course.subject))?.id === course.step;
+  const at = courseIn(course, shown)!, now = currentStep(pathOf(data, at.subject))?.id === at.step;
   return (
     <button class="row" onClick={onOpen}>
       <Picture video={next ?? lessons[0]!} />
@@ -95,13 +95,13 @@ export function Courses({ app, shown, onCourse, onOpen }: { app: AppData; shown:
   const { data } = app;
   const [all, setAll] = useState(false);
   const list = coursesFor(data, shown);
-  const hidden = COURSES.filter((c) => data.settings!.hidden?.includes(c.id) && shown.includes(c.subject)).length;
+  const hidden = COURSES.filter((c) => data.settings!.hidden?.includes(c.id) && courseIn(c, shown)).length;
   const full = useMemo(() => fullCourses({ videos: data.videos.values(), paths: shown.map((id) => pathOf(data, id)), removed: data.removed, langs: data.settings!.langs }), [data.videos, data.paths, data.removed, data.settings, shown.join()]);
   return (
     <div class="courses">
       <MyCourses app={app} onCourse={onCourse} />
       <h2>Suggested courses</h2>
-      {list.length ? <div class="feed">{list.map((s) => <CourseRow key={s.course.id} data={data} state={s} onOpen={() => onCourse(s.course.id)} />)}</div>
+      {list.length ? <div class="feed">{list.map((s) => <CourseRow key={s.course.id} data={data} shown={shown} state={s} onOpen={() => onCourse(s.course.id)} />)}</div>
         : <p class="quiet">{hidden ? 'You have hidden these courses.' : 'Courses appear here after the next update.'}</p>}
       {hidden > 0 && <button class="link" onClick={app.showHidden}>{`Show ${hidden} hidden ${hidden === 1 ? 'course' : 'courses'}`}</button>}
       {full.length > 0 && (

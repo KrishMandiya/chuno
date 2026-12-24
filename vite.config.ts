@@ -48,5 +48,11 @@ export default defineConfig({
   ],
   server: { port: 5173, strictPort: true },
   preview: { port: 4173, strictPort: true },
-  test: { environment: 'jsdom', include: ['tests/**/*.test.{ts,tsx}'], exclude: ['tests/build-output.test.ts'], restoreMocks: true },
+  test: {
+    restoreMocks: true,
+    projects: [ // only the screens need a pretend browser
+      { extends: true, test: { name: 'rules', environment: 'node', include: ['tests/**/*.test.ts'], exclude: ['tests/build-output.test.ts'] } },
+      { extends: true, test: { name: 'screens', environment: 'jsdom', include: ['tests/**/*.test.tsx'] } },
+    ],
+  },
 });

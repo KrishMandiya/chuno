@@ -1,12 +1,18 @@
 import { SUBJECTS } from '../catalog/subjects';
-import type { Lang, SubjectId } from '../types';
+import type { Lang, ReadyId } from '../types';
 
 export const LANGS: { id: Lang; name: string; text: string }[] = [
   { id: 'hinglish', name: 'Hinglish', text: 'Indian creators mixing Hindi and English' },
   { id: 'english', name: 'English', text: 'Creators speaking English' },
 ];
-const ABOUT: Record<SubjectId, string> = { ai: 'Using AI, prompting, tools and agents', content: 'Editing, hooks, scripts and storytelling' };
-export const SUBJECT_CHOICES = SUBJECTS.map((s) => ({ id: s.id, name: s.name, text: ABOUT[s.id] }));
+const ABOUT: Record<ReadyId, string> = {
+  ai: 'Using AI, prompting, tools and agents',
+  content: 'Editing, hooks, scripts and storytelling',
+  programming: 'Python from zero, projects and problem solving',
+  aiml: 'Building AI: maths, data, machine learning and neural networks',
+  business: 'Ideas, offers, selling and marketing',
+};
+export const SUBJECT_CHOICES = SUBJECTS.map((s) => ({ id: s.id as ReadyId, name: s.name, text: ABOUT[s.id as ReadyId] }));
 
 export const SHORTS_CHOICE = [{ id: 'on' as const, name: 'Shorts', text: 'A tab with videos of 3 minutes or less from your subjects' }];
 

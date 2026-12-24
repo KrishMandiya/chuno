@@ -1,18 +1,20 @@
 import { useEffect, useState } from 'preact/hooks';
+import { subject } from '../catalog/subjects';
 import type { Store, UpdateNote, Usage } from '../store/db';
 import type { Problem } from '../youtube/client';
 import { DAILY_SEARCHES, DAILY_UNITS, pacificDate } from '../youtube/usage';
 import { BackupPart } from './backup';
 import { ChannelSummary } from './channels';
-import { Choices, LANGS, SHORTS_CHOICE, SUBJECT_CHOICES } from './choices';
+import { Choices, LANGS, SHORTS_CHOICE } from './choices';
 import type { AppData } from './data';
+import { listed } from './format';
 import { KeyField } from './key-field';
 import { PROBLEMS } from './message';
 import { Icon } from './parts';
 import { PrivacyText } from './privacy';
 import { searchesLeft } from './search';
 
-export function SettingsScreen({ app, store, testKey, now, covered, onChannels, onRestored, onBack }: { app: AppData; covered: boolean; onChannels: () => void; onRestored: () => Promise<void>; store: Store; testKey: (key: string) => Promise<void>; now: () => number; onBack: () => void }) {
+export function SettingsScreen({ app, store, testKey, now, covered, onSubjects, onChannels, onRestored, onBack }: { app: AppData; covered: boolean; onSubjects: () => void; onChannels: () => void; onRestored: () => Promise<void>; store: Store; testKey: (key: string) => Promise<void>; now: () => number; onBack: () => void }) {
   const settings = app.data.settings!;
   const [status, setStatus] = useState<{ usage: Usage; note: UpdateNote } | null>(null);
   const [saved, setSaved] = useState(false);
@@ -26,7 +28,8 @@ export function SettingsScreen({ app, store, testKey, now, covered, onChannels, 
         <div class="body">
           <h1>Settings</h1>
           <h2>Subjects</h2>
-          <Choices keepOne options={SUBJECT_CHOICES} chosen={settings.subjects} onChange={(subjects) => void app.saveSettings({ ...settings, subjects })} />
+          <p class="quiet">{`You follow ${listed(settings.subjects.map((id) => subject(id).name))}.`}</p>
+          <button class="button wide" onClick={onSubjects}>Change subjects</button>
           <h2>Language</h2>
           <Choices keepOne options={LANGS} chosen={settings.langs} onChange={(langs) => void app.saveSettings({ ...settings, langs })} />
           <h2>Your channels</h2>

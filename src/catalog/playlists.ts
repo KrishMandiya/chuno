@@ -1,4 +1,4 @@
-import type { Lang, SubjectId } from '../types';
+import type { Lang, ReadyId } from '../types';
 
 /** A teacher's playlist that can be followed from the first lesson to the last. Chosen by a person. */
 export interface Course {
@@ -6,12 +6,16 @@ export interface Course {
   /** Our own short name, not YouTube's title. */
   name: string;
   by: string;
-  subject: SubjectId;
+  subject: ReadyId;
   /** The step it belongs to. */
   step: string;
+  /** Other steps that need it too. */
+  also?: { subject: ReadyId; step: string }[];
   lang: Lang;
   /** The teacher adds new lessons at the top, so the list must be turned around. */
   newestFirst?: boolean;
+  /** The list is not quite in order, but the titles have numbers. */
+  numbered?: boolean;
   /** Lessons that do not fit the course. */
   skip?: string[];
   note?: string;
@@ -20,7 +24,6 @@ export interface Course {
 export const COURSES: Course[] = [
   { id: 'PLZoTAELRMXVM9033R6vUH8NabsbJNW3Eg', name: 'Start with Claude', by: 'Krish Naik', subject: 'ai', step: 'claude-code', lang: 'english', newestFirst: true },
   { id: 'PLKnIA16_RmvaYH3poI0oJvbDF4zEvpq8W', name: 'Claude Code from zero', by: 'CampusX', subject: 'ai', step: 'claude-code', lang: 'hinglish' },
-  { id: 'PLu0W_9lII9agwh1XjRt242xIpHhPT2llg', name: 'Python for beginners', by: 'CodeWithHarry', subject: 'ai', step: 'code-agents', lang: 'hinglish', note: 'Do this first if you have never written code.' },
   { id: 'PLKnIA16_RmvaTbihpo4MtzVm4XOQa0ER0', name: 'AI apps with LangChain', by: 'CampusX', subject: 'ai', step: 'code-agents', lang: 'hinglish' },
   { id: 'PLKnIA16_RmvYsvB8qkUQuJmJNuiCUJFPL', name: 'AI agents with LangGraph', by: 'CampusX', subject: 'ai', step: 'code-agents', lang: 'hinglish' },
   { id: 'PLKnIA16_Rmva_oZ9F4ayUu9qcWgF7Fyc0', name: 'Connect AI to your tools with MCP', by: 'CampusX', subject: 'ai', step: 'code-agents', lang: 'hinglish' },
@@ -30,4 +33,29 @@ export const COURSES: Course[] = [
   { id: 'PLEzQZpmbzckV0_a2QCO2qF9Yfe-LKSDha', name: 'Camera shots, angles and movement', by: 'StudioBinder', subject: 'content', step: 'better-edits', lang: 'english' },
   { id: 'PLEKnlKeihs_c_TwE4n8GgvOhxI6K3uuH6', name: 'How YouTubers hook you', by: 'Film Booth', subject: 'content', step: 'hooks', lang: 'english' },
   { id: 'PLgDlXPZBBb3JjX-kPTdX4wbiPlTmY7EPl', name: 'Story structure in famous films', by: 'Lessons from the Screenplay', subject: 'content', step: 'storytelling', lang: 'english' },
+
+  { id: 'PLu0W_9lII9agwh1XjRt242xIpHhPT2llg', name: 'Python for beginners', by: 'CodeWithHarry', subject: 'programming', step: 'py-start', also: [{ subject: 'ai', step: 'code-agents' }], lang: 'hinglish', note: 'Do this first if you have never written code.' },
+  { id: 'PLu71SKxNbfoBsMugTFALhdLlZ5VOqCg2s', name: 'Python with exercises', by: 'Chai aur Code', subject: 'programming', step: 'py-flow', lang: 'hinglish', skip: ['Ca5DLSDfPec', 'ADjFcApMoIs', 'mIw7HppKRys'] },
+  { id: 'PL-osiE80TeTskrapNbzXhwoFUiLCjGgY7', name: 'Python, clearly explained', by: 'Corey Schafer', subject: 'programming', step: 'py-start', lang: 'english' },
+  { id: 'PL-osiE80TeTsqhIuOqKhwlXsIBIdSeYtc', name: 'Classes in Python', by: 'Corey Schafer', subject: 'programming', step: 'py-bigger', lang: 'english' },
+  { id: 'PLu71SKxNbfoAMcPw8uJXxjeLwYQV8MkpQ', name: 'DSA in Python', by: 'Chai aur Code', subject: 'programming', step: 'dsa', lang: 'hinglish', numbered: true, skip: ['9J1R3NVsT3Y', 'XpYC980Ft1U', 'hpsdorIGDv4'] },
+  { id: 'PLeo1K3hjS3uu_n_a__MI_KktGTLYopZ12', name: 'Data structures in short lessons', by: 'codebasics', subject: 'programming', step: 'dsa', lang: 'english' },
+
+  { id: 'PLKnIA16_Rmvbr7zKYQuBfsVkjoLcJgxHH', name: 'Machine learning in 100 days', by: 'CampusX', subject: 'aiml', step: 'ml-idea', lang: 'hinglish' },
+  { id: 'PLkDaE6sCZn6FNC6YRfRQc_FbeQrF8BwGI', name: 'Machine learning with Andrew Ng', by: 'DeepLearning.AI', subject: 'aiml', step: 'ml-idea', lang: 'english' },
+  { id: 'PLTDARY42LDV6YHSRo669_uDDGmUEmQnDJ', name: 'Statistics from zero', by: 'Krish Naik Hindi', subject: 'aiml', step: 'ml-maths', lang: 'hinglish' },
+  { id: 'PLZHQObOWTQDPD3MizzM2xVFitgF8hE_ab', name: 'Linear algebra in pictures', by: '3Blue1Brown', subject: 'aiml', step: 'ml-maths', lang: 'english' },
+  { id: 'PLeo1K3hjS3uvCeTYTeyfe0-rN5r8zn9rw', name: 'Machine learning with Python', by: 'codebasics', subject: 'aiml', step: 'ml-models', lang: 'english' },
+  { id: 'PLKnIA16_RmvYuZauWaPlRTC54KxSNLtNn', name: 'Deep learning in 100 days', by: 'CampusX', subject: 'aiml', step: 'ml-neural', lang: 'hinglish', skip: ['2dH_qjc9mFg'] },
+  { id: 'PLKnIA16_Rmvboy8bmDCjwNHgTaYH2puK7', name: 'PyTorch for beginners', by: 'CampusX', subject: 'aiml', step: 'ml-neural', lang: 'hinglish' },
+  { id: 'PLZHQObOWTQDNU6R1_67000Dx_ZCJB-3pi', name: 'Neural networks in pictures', by: '3Blue1Brown', subject: 'aiml', step: 'ml-neural', lang: 'english' },
+  { id: 'PLblh5JKOoLUIxGDQs4LFFD--41Vzf-ME1', name: 'Neural networks, one step at a time', by: 'StatQuest', subject: 'aiml', step: 'ml-neural', lang: 'english', skip: ['zxagGtF9MeU'] },
+  { id: 'PLKnIA16_RmvZ41tjbKB2ZnwchfniNsMuQ', name: 'Put a model online', by: 'CampusX', subject: 'aiml', step: 'ml-llm', lang: 'hinglish', skip: ['VjPrWc0NQP0'] },
+  { id: 'PLAqhIrjkxbuWI23v9cThsA9GvCAUhRvKZ', name: 'Build GPT from zero', by: 'Andrej Karpathy', subject: 'aiml', step: 'ml-llm', lang: 'english', note: 'Harder than the others: everything is written in code.' },
+
+  { id: 'PLWc1yfTYfqNEtlnwdjE0WweGpXpKaobcz', name: 'Business in 40 short lessons', by: 'Sandeep Maheshwari', subject: 'business', step: 'biz-basics', lang: 'hinglish' },
+  { id: 'PLQ-uHSnFig5M9fW16o2l35jrfdsxGknNB', name: 'How to start a startup', by: 'Y Combinator', subject: 'business', step: 'biz-idea', lang: 'english', newestFirst: true },
+  { id: 'PLzKJi2GjpkEHsz_occmWo6wMxic-0PoBZ', name: 'Customers, price and offer', by: 'The Futur', subject: 'business', step: 'biz-offer', lang: 'english' },
+  { id: 'PLd9tDukllEeoC1ybK9jVjpEGaVcGRZuqW', name: 'Learn to sell', by: 'Sahil Khanna', subject: 'business', step: 'biz-sell', lang: 'hinglish', newestFirst: true },
+  { id: 'PLd9tDukllEepGimqr-eiBtvPEahDkUShQ', name: 'Marketing for a small business', by: 'Sahil Khanna', subject: 'business', step: 'biz-market', lang: 'hinglish', newestFirst: true },
 ];

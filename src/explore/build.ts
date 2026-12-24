@@ -1,3 +1,4 @@
+import { subject } from '../catalog/subjects';
 import { judge } from '../feed/judge';
 import { stepIndex } from '../feed/path';
 import { isUnwanted, placeVideo } from '../feed/place';
@@ -19,6 +20,8 @@ export interface ExploreInput {
   langs: Lang[];
   /** YYYY-MM-DD. The choice stays the same for the whole day. */
   today: string;
+  /** Lessons of the suggested courses. */
+  inCourse?: Set<string>;
 }
 
 /** Newer videos come first more often. */
@@ -28,7 +31,7 @@ function age(published: string, today: string): number {
 }
 
 /** The day's mixed feed. */
-export function buildExplore({ videos, topics, paths, removed, langs, today }: ExploreInput): FeedItem[] {
+export function buildExplore({ videos, topics, paths, removed, langs, today, inCourse }: ExploreInput): FeedItem[] {
   const path = new Map(paths.map((p) => [p.subject, p]));
   const sorted = (list: { item: FeedItem; order: number }[]) => list.sort((a, b) => a.order - b.order || (a.item.video.id < b.item.video.id ? -1 : 1)).map((x) => x.item);
 
@@ -37,7 +40,7 @@ export function buildExplore({ videos, topics, paths, removed, langs, today }: E
     const p = path.get(v.subject);
     if (!p || v.found || !langs.includes(v.lang) || !judge(v).ok || (!v.picked && isUnwanted(v))) continue;
     const step = placeVideo(v);
-    if (step === stepIndex(p)) continue;
+    if (step === stepIndex(p) || (!v.picked && inCourse?.has(v.id) && subject(p.subject).lessonsOnly)) continue;
     channel.push({ item: { video: v, why: 'channel', stepName: '' }, order: steady(v.id + today) + age(v.published, today) + (step < 0 ? 0.4 : 0) }); // lessons before news and talk
   }
   const fromChannels = sorted(channel);

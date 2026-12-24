@@ -1,15 +1,28 @@
 import { Fragment } from 'preact';
 import { useMemo, useState } from 'preact/hooks';
 import { CHANNELS } from '../catalog/channels';
-import { SUBJECTS, subject } from '../catalog/subjects';
-import { isBuiltIn, MAX_TRUSTED } from '../feed/channels';
+import { isKnown, subject } from '../catalog/subjects';
+import { MAX_TRUSTED, teachersOf } from '../feed/channels';
 import type { SubjectId, Video } from '../types';
 import type { AppData, Data } from './data';
+import { listed } from './format';
 import { Icon } from './parts';
 
 const trustedOf = (data: Data) => data.channels.filter((c) => c.choice === 'trusted');
 const hiddenOf = (data: Data) => data.channels.filter((c) => c.choice === 'hidden');
-const shownOf = (data: Data) => { const off = new Set(hiddenOf(data).map((c) => c.id)); return CHANNELS.filter((c) => !off.has(c.id)); };
+/** Everybody whose videos come into the feeds now. */
+const teachersNow = (data: Data) => teachersOf(data.settings!.subjects, data.channels, data.mine);
+
+/** YouTube's names are not kept with a teacher, so they come from the videos on this device. */
+export function useChannelNames({ videos, topicVideos }: Data): (id: string) => string {
+  const names = useMemo(() => {
+    const all = new Map<string, string>();
+    for (const list of [videos.values(), ...[...topicVideos.values()].map((t) => t.videos)]) for (const v of list) if (!all.has(v.channelId)) all.set(v.channelId, v.channelTitle);
+    for (const c of CHANNELS) all.set(c.id, c.name);
+    return all;
+  }, [videos, topicVideos]);
+  return (id) => names.get(id) ?? 'Name not loaded yet';
+}
 
 /**
  * The line under a title: who made the video, and one small button that shows what this channel is to you.
@@ -18,7 +31,7 @@ const shownOf = (data: Data) => { const off = new Set(hiddenOf(data).map((c) => 
 export function ChannelRow({ app, video, detail, onTrusted }: { app: AppData; video: Video; detail: string; onTrusted: () => void }) {
   const { data } = app, id = video.channelId;
   const [open, setOpen] = useState(false);
-  const choice = data.channels.find((c) => c.id === id)?.choice, ours = !choice && isBuiltIn(id);
+  const choice = data.channels.find((c) => c.id === id)?.choice, ours = !choice && teachersNow(data).has(id);
   return (
     <>
       <div class="by">
@@ -36,7 +49,13 @@ function Panel({ app, video, ours, onTrusted }: { app: AppData; video: Video; ou
   const { data } = app, { subjects } = data.settings!, id = video.channelId;
   const choice = data.channels.find((c) => c.id === id), trusted = choice?.choice === 'trusted';
   const full = !trusted && trustedOf(data).length >= MAX_TRUSTED;
-  const choose = (s: SubjectId) => { if (trusted && choice.subject === s) return; app.trustChannel(video, s); onTrusted(); };
+  const chosen = trusted ? choice.subjects : [];
+  const choose = (s: SubjectId) => {
+    const next = subjects.filter((x) => (x === s ? !chosen.includes(x) : chosen.includes(x)));
+    if (!next.length) return; // Stop trusting is a button of its own
+    app.trustChannel(video, next);
+    onTrusted();
+  };
   const hide = <button onClick={() => app.hideChannel(video)}><Icon name="no" />Hide channel</button>;
   return (
     <div class="panel large channel" role="group" aria-label="This channel">
@@ -54,7 +73,7 @@ function Panel({ app, video, ours, onTrusted }: { app: AppData; video: Video; ou
         <>
           <h3>Bring its videos into your feeds for</h3>
           <div class="ideas">
-            {subjects.map((s) => { const on = trusted && choice.subject === s; return <button key={s} class="chip" aria-pressed={on} disabled={full} onClick={() => choose(s)}>{on && <Icon name="tick" />}{subject(s).name}</button>; })}
+            {subjects.map((s) => { const on = chosen.includes(s); return <button key={s} class="chip" aria-pressed={on} disabled={full} onClick={() => choose(s)}>{on && <Icon name="tick" />}{subject(s).name}</button>; })}
           </div>
           {full && <p class="quiet">{`You trust ${MAX_TRUSTED} channels, which is the most. Remove one in Settings to add another.`}</p>}
           <div class="quiet-actions">
@@ -71,26 +90,20 @@ function Panel({ app, video, ours, onTrusted }: { app: AppData; video: Video; ou
 export function ChannelSummary({ app, onOpen }: { app: AppData; onOpen: () => void }) {
   return (
     <>
-      <p class="quiet">{`${shownOf(app.data).length + trustedOf(app.data).length} channels bring videos into your feeds.`}</p>
+      <p class="quiet">{`${teachersNow(app.data).size} channels bring videos into your feeds.`}</p>
       <button class="button wide" onClick={onOpen}>See all channels</button>
     </>
   );
 }
 
-/** Every channel, with one quiet action each. */
+/** Every channel of the followed subjects, with one quiet action each. */
 export function ChannelsScreen({ app, onBack }: { app: AppData; onBack: () => void }) {
-  const { data } = app, { channels, videos, topicVideos } = data;
-  const trusted = trustedOf(data), hidden = hiddenOf(data), shown = shownOf(data);
-  // YouTube's names are not kept with the choice, so they come from the videos on this device.
-  const names = useMemo(() => {
-    const all = new Map(CHANNELS.map((c) => [c.id, c.name]));
-    const wanted = new Set(channels.map((c) => c.id).filter((id) => !all.has(id)));
-    if (wanted.size) for (const list of [videos.values(), ...[...topicVideos.values()].map((t) => t.videos)]) for (const v of list) if (wanted.has(v.channelId)) all.set(v.channelId, v.channelTitle);
-    return all;
-  }, [channels, videos, topicVideos]);
-  const nameOf = (id: string) => names.get(id) ?? 'Name not loaded yet';
-  const row = (id: string, action: string, onClick: () => void, about?: SubjectId) => (
-    <li key={id}><span><b>{nameOf(id)}</b>{about && <span class="quiet">{subject(about).name}</span>}</span><button aria-label={`${action}: ${nameOf(id)}`} onClick={onClick}>{action}</button></li>
+  const { data } = app, { subjects } = data.settings!;
+  const trusted = trustedOf(data), hidden = hiddenOf(data), others = [...teachersNow(data).values()].filter((t) => !trusted.some((c) => c.id === t.id));
+  const nameOf = useChannelNames(data);
+  const about = (list: SubjectId[]) => listed(list.filter(isKnown).map((s) => subject(s).name));
+  const row = (id: string, action: string, onClick: () => void, text?: string) => (
+    <li key={id}><span><b>{nameOf(id)}</b>{text && <span class="quiet">{text}</span>}</span><button aria-label={`${action}: ${nameOf(id)}`} onClick={onClick}>{action}</button></li>
   );
   return (
     <section class="screen" aria-label="Your channels">
@@ -99,12 +112,18 @@ export function ChannelsScreen({ app, onBack }: { app: AppData; onBack: () => vo
         <div class="body">
           <h1>Your channels</h1>
           <h2>Added by you</h2>
-          {trusted.length > 0 ? <ul class="channel-list">{trusted.map((c) => row(c.id, 'Remove', () => app.forgetChannel(c.id), c.subject))}</ul>
+          {trusted.length > 0 ? <ul class="channel-list">{trusted.map((c) => row(c.id, 'Remove', () => app.forgetChannel(c.id), about(c.subjects)))}</ul>
             : <p class="quiet">None yet. When you like a teacher, open one of their videos and press Trust.</p>}
           {hidden.length > 0 && <><h2>Hidden</h2><ul class="channel-list">{hidden.map((c) => row(c.id, 'Show again', () => app.forgetChannel(c.id)))}</ul></>}
-          {SUBJECTS.map((s) => {
-            const list = shown.filter((c) => c.subject === s.id);
-            return list.length > 0 && <Fragment key={s.id}><h2>{s.name}</h2><ul class="channel-list">{list.map((c) => row(c.id, 'Hide', () => app.hideChannel({ channelId: c.id, subject: c.subject, lang: c.lang })))}</ul></Fragment>;
+          {subjects.map((s) => {
+            // A teacher of more subjects is listed once, under the first one.
+            const mine = others.map((t) => ({ ...t, subjects: t.subjects.filter((x) => subjects.includes(x)) })).filter((t) => t.subjects[0] === s);
+            return mine.length > 0 && (
+              <Fragment key={s}>
+                <h2>{subject(s).name}</h2>
+                <ul class="channel-list">{mine.map((t) => row(t.id, 'Hide', () => app.hideChannel({ channelId: t.id, subject: s, lang: t.lang }), t.subjects.length > 1 ? `Also ${about(t.subjects.slice(1))}` : undefined))}</ul>
+              </Fragment>
+            );
           })}
         </div>
       </div>

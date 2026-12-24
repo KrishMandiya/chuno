@@ -1,16 +1,25 @@
-import { type Course } from '../catalog/playlists';
+import { COURSES, type Course } from '../catalog/playlists';
 import { subject } from '../catalog/subjects';
 import { judge } from '../feed/judge';
 import { stepIndex } from '../feed/path';
 import { isUnwanted, placeVideo } from '../feed/place';
 import type { Playlist } from '../store/db';
-import type { Lang, PathState, Video } from '../types';
+import type { Lang, PathState, SubjectId, Video } from '../types';
 
 /** The lessons of a course, first to last. Lessons that YouTube no longer has are left out. */
 export function lessonsOf(course: Course, list: Playlist | undefined, videos: Map<string, Video>, removed: Set<string>): Video[] {
   const lessons = (list?.ids ?? []).flatMap((id) => videos.get(id) ?? []).filter((v) => !removed.has(v.id) && !course.skip?.includes(v.id));
+  if (course.numbered) return lessons.sort((a, b) => numberIn(a.title) - numberIn(b.title));
   return course.newestFirst ? lessons.reverse() : lessons;
 }
+/** The number of a lesson in its title. Titles without one come last. */
+const numberIn = (title: string): number => Number(/\d+/.exec(title)?.[0] ?? Infinity);
+
+/** Where a course belongs in one of these subjects. */
+export const courseIn = (c: Course, shown: SubjectId[]) => [c, ...(c.also ?? [])].find((x) => shown.includes(x.subject));
+
+/** The lessons of all suggested courses. In some subjects they only appear in their course, because each one needs the one before it. */
+export const inCourses = (lists: Map<string, Playlist>): Set<string> => new Set(COURSES.flatMap((c) => lists.get(c.id)?.ids ?? []));
 
 /** How many lessons are done, and the first one that is not. */
 export function courseProgress(lessons: Video[], paths: PathState[]): { done: number; next: Video | undefined } {
@@ -33,7 +42,8 @@ export function sortCourses<T extends CourseState>(list: T[], paths: PathState[]
   const rank = ({ course, lessons, done }: T) => {
     if (lessons.length && done >= lessons.length) return 1000;
     if (done) return -1;
-    return distance(subject(course.subject).steps.findIndex((s) => s.id === course.step), paths.find((p) => p.subject === course.subject));
+    const at = courseIn(course, paths.map((p) => p.subject)) ?? course;
+    return distance(subject(at.subject).steps.findIndex((s) => s.id === at.step), paths.find((p) => p.subject === at.subject));
   };
   return [...list].sort((a, b) => rank(a) - rank(b));
 }

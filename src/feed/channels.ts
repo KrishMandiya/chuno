@@ -1,20 +1,58 @@
 import { CHANNELS } from '../catalog/channels';
-import type { ChannelChoice, Video } from '../types';
+import { isKnown, isReady, LESSONS } from '../catalog/subjects';
+import { isTopic } from '../search/words';
+import type { ChannelChoice, Lang, OwnSubject, SubjectId, Video } from '../types';
+import { placeVideo } from './place';
 
-/** Together with our own channels these fit in one question to YouTube. */
+/** Each of them is read twice a day. */
 export const MAX_TRUSTED = 30;
-const builtIn = new Set(CHANNELS.map((c) => c.id));
-export const isBuiltIn = (id: string) => builtIn.has(id);
 
-/** Videos of trusted channels belong to the subject that the person chose, however they were found. */
-export function withChannels(videos: Video[], choices: ChannelChoice[]): Video[] {
-  const trusted = new Map(choices.filter((c) => c.choice === 'trusted').map((c) => [c.id, c]));
-  if (!trusted.size) return videos;
+export interface Teacher {
+  id: string;
+  /** Ready-made subjects first, in the order of the catalog. */
+  subjects: SubjectId[];
+  lang: Lang;
+  /** Only the courses are read, not the newest videos. */
+  lists: boolean;
+}
+
+/** Everybody who brings videos into the feeds of these subjects. Hidden channels do not. */
+export function teachersOf(followed: SubjectId[], choices: ChannelChoice[], own: OwnSubject[]): Map<string, Teacher> {
+  const all = new Map<string, Teacher>();
+  const isFollowed = (s: SubjectId) => followed.includes(s);
+  const add = (id: string, lang: Lang, subjects: SubjectId[], lists = false) => {
+    const before = all.get(id);
+    all.set(id, { id, lang: before?.lang ?? lang, subjects: [...new Set([...(before?.subjects ?? []), ...subjects])], lists: lists || (before?.lists === true && !subjects.some(isFollowed)) });
+  };
+  for (const c of CHANNELS) add(c.id, c.lang, c.subjects, c.lists);
+  for (const s of own) for (const t of s.teachers) add(t.id, t.lang, [s.id]);
+  for (const c of choices) if (c.choice === 'trusted') add(c.id, c.lang, c.subjects);
+  const hidden = new Set(choices.filter((c) => c.choice === 'hidden').map((c) => c.id));
+  return new Map([...all].filter(([id, t]) => !hidden.has(id) && t.subjects.some(isFollowed)));
+}
+
+/** The first followed subject of the teacher in which the title is a lesson. Without one, the main subject of the teacher. */
+function homeOf(v: Video, subjects: SubjectId[], followed: SubjectId[]): SubjectId {
+  const main = subjects.find(isReady), mine = subjects.filter((s) => followed.includes(s));
+  if (subjects.length === 1) return subjects[0]!;
+  const fits = (s: SubjectId) => placeVideo({ ...v, subject: s }) >= 0;
+  return mine.find((s) => (isReady(s) ? fits(s) : isTopic(s, v.title)))
+    ?? mine.find((s) => isReady(s) && isTopic(s, v.title))
+    ?? main ?? mine.find((s) => !isReady(s) && fits(s)) ?? mine[0]!;
+}
+
+/** Puts every video in its subject. This is decided again each time, because subjects, teachers and steps can change. */
+export function withChannels(videos: Video[], choices: ChannelChoice[], followed: SubjectId[], own: OwnSubject[] = []): Video[] {
+  const teachers = teachersOf(followed, choices, own);
   return videos.map((v) => {
-    const c = trusted.get(v.channelId);
-    if (!c || v.picked || (!v.found && v.subject === c.subject && v.lang === c.lang)) return v;
+    const byHand = LESSONS.get(v.id), teacher = teachers.get(v.channelId);
+    const is = byHand ? { subject: byHand.subject, lang: byHand.lang, picked: true }
+      : teacher ? { subject: homeOf(v, teacher.subjects, followed), lang: teacher.lang, picked: false }
+      : { subject: isKnown(v.subject) ? v.subject : followed[0]!, lang: v.lang, picked: false };
+    const found = !byHand && !teacher && v.found;
+    if (v.subject === is.subject && v.lang === is.lang && v.picked === is.picked && Boolean(v.found) === Boolean(found)) return v;
     const { found: _, ...rest } = v;
-    return { ...rest, subject: c.subject, lang: c.lang };
+    return { ...rest, ...is, ...(found ? { found } : {}) };
   });
 }
 

@@ -1,10 +1,10 @@
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
-import { subject } from '../catalog/subjects';
-import { TOPIC } from '../catalog/words';
+import { isReady, subject } from '../catalog/subjects';
 import { searchOwn } from '../search/own';
+import { isTopic } from '../search/words';
 import { wordsFor } from '../search/youtube';
 import type { Usage } from '../store/db';
-import type { SubjectId, Topic, Video } from '../types';
+import type { ReadyId, SubjectId, Topic, Video } from '../types';
 import { YouTubeError, type Problem } from '../youtube/client';
 import { DAILY_SEARCHES, nextReset } from '../youtube/usage';
 import { AddTopic, type Offer } from './add-topic';
@@ -13,7 +13,9 @@ import { minutes } from './format';
 import { PROBLEMS, siteAddress } from './message';
 import { Icon, Row } from './parts';
 
-const IDEAS = ['agents', 'prompts', 'editing', 'hooks', 'scripts'];
+const IDEAS: Record<ReadyId, string[]> = { ai: ['agents', 'prompts'], content: ['editing', 'hooks', 'scripts'], programming: ['loops', 'functions'], aiml: ['regression', 'statistics'], business: ['pricing', 'sales'] };
+/** Words to try, from the subjects a person follows. An own subject gives the names of its steps. */
+const ideasFor = (followed: SubjectId[]) => followed.flatMap((id) => (isReady(id) ? IDEAS[id] : subject(id).steps.slice(0, 2).map((s) => s.name)));
 const PAGE = 20;
 
 export const searchesLeft = (u: Usage) => (u.searchesBlocked ? 0 : Math.max(0, DAILY_SEARCHES - u.searches));
@@ -43,7 +45,7 @@ export function SearchPage({ app, online, now, getUsage, searchAll, onOpen, onAd
   const typed = text.trim();
   const own = useMemo(() => searchOwn(data.videos.values(), typed, { subjects, langs }), [data.videos, typed, subjects, langs]).filter((v) => !data.removed.has(v.id));
   // The subject the words belong to, until a person chooses one: known words first, then what our channels have.
-  const into = chosen && subjects.includes(chosen) ? chosen : subjects.find((id) => TOPIC[id].test(typed)) ?? own[0]?.subject ?? subjects[0]!;
+  const into = chosen && subjects.includes(chosen) ? chosen : subjects.find((id) => isTopic(id, typed)) ?? own[0]?.subject ?? subjects[0]!;
   const words = wordsFor(typed, into);
   const offer: Offer = { text: typed.replace(/\s+/g, ' '), words, into };
   const fromYouTube = result && result.videos.filter((v) => !data.removed.has(v.id) && !isHidden(data, v.channelId) && !own.some((o) => o.id === v.id));
@@ -82,7 +84,7 @@ export function SearchPage({ app, online, now, getUsage, searchAll, onOpen, onAd
     <section class="page search" aria-label="Search">
       <h1>Search</h1>
       <form role="search" onSubmit={(e) => { e.preventDefault(); field.current?.blur(); }}>
-        <input ref={field} type="search" aria-label="Search videos" placeholder="Try agents, hooks, scripts" autocomplete="off" enterkeyhint="search" value={text} onInput={(e) => change(e.currentTarget.value)} />
+        <input ref={field} type="search" aria-label="Search videos" placeholder={`Try ${subjects.slice(0, 3).map((id) => ideasFor([id])[0]).join(', ')}`} autocomplete="off" enterkeyhint="search" value={text} onInput={(e) => change(e.currentTarget.value)} />
         <button class="button main" aria-label="Show results"><Icon name="search" /></button>
       </form>
 
@@ -90,7 +92,7 @@ export function SearchPage({ app, online, now, getUsage, searchAll, onOpen, onAd
         <>
           <p class="quiet">Search your channels as often as you like. Searching all of YouTube uses your daily limit.</p>
           <h2>Try one of these</h2>
-          <div class="ideas">{IDEAS.map((i) => <button key={i} class="chip" onClick={() => change(i)}>{i}</button>)}</div>
+          <div class="ideas">{ideasFor(subjects).map((i) => <button key={i} class="chip" onClick={() => change(i)}>{i}</button>)}</div>
         </>
       )}
 

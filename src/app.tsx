@@ -1,15 +1,17 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { COURSES } from './catalog/playlists';
 import { isDue, updateTopics } from './explore/topics';
+import { currentStep } from './feed/path';
 import { createPlaces } from './player/place';
 import type { MountPlayer } from './player/player';
 import type { Store } from './store/db';
 import { searchYouTube } from './search/youtube';
 import { runUpdate } from './sync/update';
-import type { SubjectId, Topic, Video } from './types';
+import { readMore } from './subjects/own';
+import type { OwnId, SubjectId, Topic, Video } from './types';
 import { AddLessons } from './ui/add-lessons';
 import { AddTopic, type Offer } from './ui/add-topic';
-import { useAppData, progress, type Opened } from './ui/data';
+import { useAppData, pathOf, progress, unit, type Opened } from './ui/data';
 import { ChannelsScreen } from './ui/channels';
 import { CourseScreen, courseState, OwnCourseScreen, ownState } from './ui/courses';
 import type { ExploreState } from './ui/explore';
@@ -22,9 +24,11 @@ import { Shorts } from './ui/shorts';
 import { SettingsScreen } from './ui/settings';
 import { Setup } from './ui/setup';
 import { OpenedSheet, StepsSheet } from './ui/sheets';
+import { EditSubject, NewSubject } from './ui/subject-form';
+import { SubjectsScreen } from './ui/subjects';
 import { Watch } from './ui/watch';
 import { readChapters } from './youtube/chapters';
-import type { Client, Problem } from './youtube/client';
+import { YouTubeError, type Client, type Problem } from './youtube/client';
 import { pacificDate } from './youtube/usage';
 
 export interface AppProps {
@@ -35,13 +39,18 @@ export interface AppProps {
   now: () => number;
 }
 /** What is open on top of Home. Kept in the browser history, so the phone's Back works. */
-type Over = { watch: string; course?: string } | { course: string; add?: true } | { settings: true; channels?: true } | null;
+type Over = { watch: string; course?: string } | { course: string; add?: true } | { settings: true; channels?: true } | OverSubjects | null;
+/** The list of subjects, opened from Home or from Settings. A new subject is made in 3 parts. */
+interface OverSubjects { subjects: true; settings?: true; form?: 'new' | OwnId; part?: 2 | 3 }
+/** How deep in the subjects: the list, the form, its second and its third part. */
+const depthOf = (o: OverSubjects) => (o.form ? (o.part ?? 1) : 0);
 type Page = 'home' | 'shorts' | 'search' | 'saved';
 const BACK: Record<Page, string> = { home: 'Back to feed', shorts: 'Back to Shorts', search: 'Back to search', saved: 'Back to Saved' };
 type Dialog = { steps: SubjectId } | { opened: Opened } | null;
 
 const readOver = (state: unknown): Over => {
-  const s = state as { watch?: unknown; course?: unknown; add?: unknown; settings?: unknown; channels?: unknown } | null;
+  const s = state as { watch?: unknown; course?: unknown; add?: unknown; settings?: unknown; channels?: unknown; subjects?: unknown; form?: unknown; part?: unknown } | null;
+  if (s?.subjects === true) return { subjects: true, ...(s.settings === true ? { settings: true } : {}), ...(typeof s.form === 'string' ? { form: s.form as 'new' | OwnId } : {}), ...(s.part === 2 || s.part === 3 ? { part: s.part } : {}) };
   const course = typeof s?.course === 'string' ? { course: s.course } : {};
   if (typeof s?.watch === 'string') return { watch: s.watch, ...course };
   return 'course' in course ? { course: course.course!, ...(s?.add === true ? { add: true as const } : {}) } : s?.settings === true ? { settings: true, ...(s.channels === true ? { channels: true as const } : {}) } : null;
@@ -77,7 +86,8 @@ export function App({ store, makeClient, mountPlayer, quick, now }: AppProps) {
       const next = readOver(e.state);
       // Forward could lead to a course that was deleted.
       const lost = next && 'course' in next && ![...COURSES, ...(appNow.current?.data.courses ?? [])].some((c) => c.id === next.course);
-      setOver(lost ? null : next);
+      const noSubject = next && 'subjects' in next && next.form && next.form !== 'new' && !appNow.current?.data.mine.some((x) => x.id === next.form);
+      setOver(lost || noSubject ? null : next);
       const then = afterBack.current;
       afterBack.current = null;
       then?.();
@@ -89,24 +99,25 @@ export function App({ store, makeClient, mountPlayer, quick, now }: AppProps) {
     // A lesson and Add lessons open on top of their course, so Back returns to the course.
     const now = overNow.current;
     const onCourse = now && !('watch' in now) && 'course' in now && !now.add && ('watch' in next || 'add' in next);
-    const onSettings = now && 'settings' in now && !now.channels && 'channels' in next; // the same for the list of channels
-    if (overNow.current && !onCourse && !onSettings) history.replaceState(next, ''); else history.pushState(next, '');
+    const inSubjects = now && 'subjects' in now && 'subjects' in next && depthOf(next) > depthOf(now);
+    const onSettings = now && 'settings' in now && !('subjects' in now) && !now.channels && ('channels' in next || 'subjects' in next); // the same for these lists
+    if (overNow.current && !onCourse && !onSettings && !inSubjects) history.replaceState(next, ''); else history.pushState(next, '');
     setToast(null);
     setOver(next);
   };
-  const back = (then?: () => void) => {
+  const back = (then?: () => void, steps = 1) => {
     if (goingBack.current) return; // a second tap would leave the app
     goingBack.current = true;
     afterBack.current = then ?? null;
-    history.back();
+    history.go(-steps);
   };
   useEffect(() => {
     document.documentElement.classList.toggle('covered', over !== null);
   }, [over]);
 
-  // Trusting or hiding a channel makes the feed again. It then starts at its top, also behind an open video.
-  const channelChoices = app?.data.channels;
-  useLayoutEffect(() => { window.scrollTo(0, 0); }, [channelChoices]);
+  // Other channels, subjects or settings make the feed again. It then starts at its top, also behind an open video.
+  const channelChoices = app?.data.channels, chosenSettings = app?.data.settings, mine = app?.data.mine;
+  useLayoutEffect(() => { window.scrollTo(0, 0); }, [channelChoices, chosenSettings, mine]);
 
   /* Toast */
   useEffect(() => {
@@ -131,11 +142,12 @@ export function App({ store, makeClient, mountPlayer, quick, now }: AppProps) {
     const all = missing.current;
     missing.current = false;
     const calm = () => overNow.current === null && window.scrollY < 200;
+    let first = true;
     try {
       const result = await runUpdate({
         store, client: makeClient(key), now, online: () => navigator.onLine, missing: all,
         // Show the chosen lessons at once, and the rest after every round through the channels.
-        onProgress: ({ done, total }) => { if (done <= 1 || done === total) void appNow.current?.reload(() => false); },
+        onProgress: ({ done, total }) => { if (first || done === total) void appNow.current?.reload(() => false); first = false; },
       });
       if (all && result !== 'fresh' && result !== 'updated') missing.current = true; // try again with the next update
       setProblem(result === 'fresh' || result === 'updated' ? null : result);
@@ -199,7 +211,19 @@ export function App({ store, makeClient, mountPlayer, quick, now }: AppProps) {
       return;
     }
     const after = progress(app.current(), v.subject);
-    say(after.done > before.done ? `Done. ${after.done} of ${after.all} main lessons.` : 'Done.');
+    say(after.done > before.done ? `Done. ${after.done} of ${after.all} ${unit(v.subject)}.` : 'Done.');
+  };
+
+  const findMore = async (id: OwnId) => {
+    const step = currentStep(pathOf(app.current(), id));
+    if (!step) return;
+    try {
+      const n = app.addToStep(id, step.id, await readMore({ store, client: makeClient(data.settings!.key), now }, id, step, data.settings!.langs));
+      say(n ? `${n} ${n === 1 ? 'video is' : 'videos are'} added to ${step.name}.` : `YouTube has no new videos for ${step.name}.`, false);
+    } catch (e) {
+      const p = online ? (e instanceof YouTubeError ? e.problem : 'other') : 'offline';
+      say(p === 'limit' ? "Today's searches are used up. Try again tomorrow." : `${PROBLEMS[p].title}.`, false);
+    }
   };
 
   const loadChapters = async (id: string) => {
@@ -237,6 +261,15 @@ export function App({ store, makeClient, mountPlayer, quick, now }: AppProps) {
   const openLesson = (id: string) => open({ watch: id, ...(over && 'course' in over ? { course: over.course } : {}) });
   const shortsOn = data.settings.shorts !== false;
   const covered = over !== null;
+  const listOver = over && 'subjects' in over ? over : null;
+  const editing = listOver && data.mine.find((s) => s.id === listOver.form);
+  const formTools = { app, store, now, online, makeClient: () => makeClient(data.settings!.key) };
+  /** A new subject is shown on Home. With 5 subjects already, the list opens to turn one off. */
+  const added = ({ id, followed }: { id: OwnId; followed: boolean }, name: string) => {
+    if (!listOver) return;
+    if (followed) back(() => { setPage('home'); setFeed('steps'); setTab(id); void update(); }, depthOf(listOver) + 1 + (listOver.settings ? 1 : 0));
+    else back(() => say(`${name} is saved. Turn off another subject to follow it.`, false), depthOf(listOver));
+  };
 
   return (
     <>
@@ -245,7 +278,7 @@ export function App({ store, makeClient, mountPlayer, quick, now }: AppProps) {
           <Home
             app={app} tab={shownTab} onTab={goTab} feed={feed} onFeed={(f) => { setFeed(f); window.scrollTo(0, 0); }} today={today} explore={explore}
             onRemoveTopic={(t) => { app.removeTopic(t.id); say(`${t.text} is removed.`); }} onSearch={() => goPage('search')} onCourse={(id) => open({ course: id })} day={new Date(now()).toDateString()} line={line} message={message}
-            onOpen={(v) => openFound(v)} onDone={doneWith} onSteps={(steps) => setDialog({ steps })} onSettings={() => open({ settings: true })}
+            onOpen={(v) => openFound(v)} onDone={doneWith} onSteps={(steps) => setDialog({ steps })} onSettings={() => open({ settings: true })} onSubjects={() => open({ subjects: true })} findMore={findMore} updating={updating}
             onToast={(text) => { say(text); window.scrollTo(0, 0); }}
           />
         </div>
@@ -281,8 +314,16 @@ export function App({ store, makeClient, mountPlayer, quick, now }: AppProps) {
           onNotUseful={() => back(() => { app.notUseful(watching.id, ownCourse?.id); say(ownCourse ? 'Removed from this course and your feed.' : 'Removed from your feed.'); })}
         />
       )}
-      {over && 'settings' in over && <SettingsScreen covered={'channels' in over} onChannels={() => open({ settings: true, channels: true })} app={app} store={store} testKey={testKey} now={now} onBack={() => back()} onRestored={async () => { await app.readAgain(); missing.current = true; void update(); }} />}
+      {over && 'settings' in over && <SettingsScreen covered={'channels' in over || 'subjects' in over} onSubjects={() => open({ settings: true, subjects: true })} onChannels={() => open({ settings: true, channels: true })} app={app} store={store} testKey={testKey} now={now} onBack={() => back()} onRestored={async () => { await app.readAgain(); missing.current = true; void update(); }} />}
       {over && 'channels' in over && <ChannelsScreen app={app} onBack={() => back()} />}
+      {listOver && <SubjectsScreen app={app} covered={listOver.form !== undefined} fromSettings={listOver.settings === true} onBack={() => back()} onNew={() => open({ ...listOver, form: 'new' })} onEdit={(form) => open({ ...listOver, form })} onFollowed={() => void update()} />}
+      {listOver?.form === 'new' && <NewSubject {...formTools} part={listOver.part ?? 1} onPart={(part) => open({ ...listOver, part })} onBack={() => back()} onAdded={added} />}
+      {editing && (
+        <EditSubject
+          key={editing.id} {...formTools} own={editing} onBack={() => back()} onSaved={() => back(() => { say('Your changes are saved.', false); void update(); })}
+          onDelete={() => back(() => { void app.deleteSubject(editing.id); say(`${editing.name} is deleted.`, false); })}
+        />
+      )}
 
       {dialog && 'steps' in dialog && <StepsSheet app={app} id={dialog.steps} onClose={() => setDialog(null)} onToast={(text) => { say(text); window.scrollTo(0, 0); }} />}
       {dialog && 'opened' in dialog && (

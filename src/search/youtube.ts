@@ -1,21 +1,25 @@
-import { TOPIC } from '../catalog/words';
+import { isReady, subject as about } from '../catalog/subjects';
 import { SHORT_SECONDS } from '../feed/judge';
 import type { Store } from '../store/db';
-import type { Lang, SubjectId, Video } from '../types';
+import type { Lang, ReadyId, SubjectId, Video } from '../types';
 import type { Client } from '../youtube/client';
 import { langOf, toVideo, type Details } from '../youtube/details';
 import { pacificDate } from '../youtube/usage';
+import { isTopic, mentions } from './words';
 
 /** Added to a search, so it stays inside the subject. */
-const SUBJECT_WORDS: Record<SubjectId, string> = { ai: 'AI', content: 'content creator' };
+const SUBJECT_WORDS: Record<ReadyId, string> = { ai: 'AI', content: 'content creator', programming: 'Python', aiml: 'machine learning', business: 'business' };
+/** These are not about Python. */
+const OTHER_CODE = /^(?:java ?script|type ?script|java|c|c\+\+|c#|html|css|react|node(?: ?js)?|sql|git|git ?hub|linux|docker|dsa|php|go|rust|kotlin|swift)$/i;
 const MAX = 50;
 
 /** The words the app sends to YouTube. A single word such as "hooks" can mean many things. */
 export function wordsFor(text: string, subject: SubjectId): string {
   const words = text.trim().replace(/\s+/g, ' ');
-  const own = SUBJECT_WORDS[subject];
+  if (!isReady(subject)) return mentions(words, about(subject).name) ? words : `${words} ${about(subject).name}`;
+  const own = subject === 'programming' && OTHER_CODE.test(words) ? 'programming' : SUBJECT_WORDS[subject];
   if (words.toLowerCase() === own.toLowerCase()) return words;
-  return words.includes(' ') && TOPIC[subject].test(words) ? words : `${words} ${own}`;
+  return words.includes(' ') && isTopic(subject, words) ? words : `${words} ${own}`;
 }
 
 /** Hindi letters and no English word: probably pure Hindi, not Hinglish. */

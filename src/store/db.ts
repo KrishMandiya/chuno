@@ -1,5 +1,5 @@
 import { openDB, type DBSchema } from 'idb';
-import type { ChannelChoice, Lang, OwnCourse, PathState, Place, Settings, SubjectId, Topic, Video } from '../types';
+import type { ChannelChoice, Lang, OwnCourse, OwnSubject, PathState, Place, Settings, SubjectId, Topic, Video } from '../types';
 
 export interface ChannelState { id: string; pages: number; next: string | null; updatedAt: number }
 /** What was used on one Pacific day. YouTube counts searches apart from everything else. */
@@ -16,7 +16,7 @@ export interface TopicVideos { id: string; date: string; videos: Video[] }
 export interface Found { id: string; subject: SubjectId; lang: Lang }
 
 /** Everything a person made. Written together when a backup is restored. */
-export interface Everything { settings: Settings | null; paths: PathState[]; places: Place[]; saved: Saved[]; removed: string[]; courses: OwnCourse[]; topics: Topic[]; found: Found[]; channels: ChannelChoice[] }
+export interface Everything { settings: Settings | null; paths: PathState[]; places: Place[]; saved: Saved[]; removed: string[]; courses: OwnCourse[]; topics: Topic[]; found: Found[]; channels: ChannelChoice[]; mine: OwnSubject[] }
 
 /** YouTube's rule: details may be kept for 30 days without asking again. */
 const KEEP_MS = 30 * 86_400_000;
@@ -38,14 +38,19 @@ interface Tables extends DBSchema {
   topicVideos: { key: string; value: TopicVideos };
   playlists: { key: string; value: Playlist };
   courses: { key: string; value: OwnCourse };
-  choices: { key: string; value: ChannelChoice };
+  choices: { key: string; value: ChannelChoice | OldChoice };
+  subjects: { key: string; value: OwnSubject };
 }
+/** Before 26 December 2026 a channel was trusted for one subject. */
+type OldChoice = Omit<ChannelChoice, 'subjects'> & { subject: SubjectId };
+const newChoice = (c: ChannelChoice | OldChoice): ChannelChoice => { if ('subjects' in c) return c; const { subject, ...rest } = c; return { ...rest, subjects: [subject] }; };
 
 export type Store = Awaited<ReturnType<typeof openStore>>;
 
 export async function openStore(name = 'focus-feed') {
-  const db = await openDB<Tables>(name, 6, {
+  const db = await openDB<Tables>(name, 7, {
     upgrade(d, from) {
+      if (from < 7) d.createObjectStore('subjects', { keyPath: 'id' });
       if (from < 6) d.createObjectStore('choices', { keyPath: 'id' });
       if (from < 5) d.createObjectStore('courses', { keyPath: 'id' });
       if (from < 4) d.createObjectStore('playlists', { keyPath: 'id' });
@@ -67,7 +72,7 @@ export async function openStore(name = 'focus-feed') {
     blocking(_current, _blocked, event) { (event.target as IDBDatabase).close(); }, // let a newer version of the app open it
   });
   /** Asks the browser to finish at once, so a change is not lost when the app is closed right after it. */
-  async function putNow<T extends 'paths' | 'courses' | 'choices' | 'found'>(table: T, value: Tables[T]['value']): Promise<void> {
+  async function putNow<T extends 'paths' | 'courses' | 'choices' | 'found' | 'subjects'>(table: T, value: Tables[T]['value']): Promise<void> {
     const tx = db.transaction(table, 'readwrite');
     const put = tx.store.put(value);
     tx.commit();
@@ -110,6 +115,11 @@ export async function openStore(name = 'focus-feed') {
 
     paths: () => db.getAll('paths'),
     savePath: (p: PathState) => putNow('paths', p),
+    deletePath: (id: SubjectId) => db.delete('paths', id),
+    /** Subjects the person made, oldest first. */
+    subjects: async () => (await db.getAll('subjects')).sort((a, b) => a.madeAt - b.madeAt),
+    saveSubject: (s: OwnSubject) => putNow('subjects', s),
+    deleteSubject: (id: SubjectId) => db.delete('subjects', id),
     places: () => db.getAll('places'),
     savePlace: async (p: Place) => { await db.put('places', p); },
     forgetPlace: (id: string) => db.delete('places', id),
@@ -126,7 +136,7 @@ export async function openStore(name = 'focus-feed') {
     saveChannelState: async (c: ChannelState) => { await db.put('channels', c); },
     deleteChannelState: (id: string) => db.delete('channels', id),
     /** Channels the person trusts or hides, newest first. */
-    choices: async () => (await db.getAll('choices')).sort((a, b) => b.at - a.at),
+    choices: async () => (await db.getAll('choices')).map(newChoice).sort((a, b) => b.at - a.at),
     saveChoice: (c: ChannelChoice) => putNow('choices', c),
     deleteChoice: (id: string) => db.delete('choices', id),
     usage,
@@ -159,7 +169,7 @@ export async function openStore(name = 'focus-feed') {
     saveFound: (f: Found) => putNow('found', f),
     /** All of it or nothing. */
     async writeAll(e: Everything) {
-      const tx = db.transaction(['settings', 'paths', 'places', 'saved', 'removed', 'courses', 'topics', 'found', 'choices'], 'readwrite');
+      const tx = db.transaction(['settings', 'paths', 'places', 'saved', 'removed', 'courses', 'topics', 'found', 'choices', 'subjects'], 'readwrite');
       tx.done.catch(() => {}); // the error is given below
       try {
         const work: Promise<unknown>[] = [];
@@ -173,6 +183,7 @@ export async function openStore(name = 'focus-feed') {
         for (const x of e.topics) add(tx.objectStore('topics').put(x));
         for (const x of e.channels) add(tx.objectStore('choices').put(x));
         for (const x of e.found) add(tx.objectStore('found').put(x));
+        for (const x of e.mine) add(tx.objectStore('subjects').put(x));
         await Promise.all([...work, tx.done]);
       } catch (error) {
         try { tx.abort(); } catch { /* it has already stopped */ }

@@ -10,3 +10,5 @@ export function minutes(seconds: number): string {
   const all = Math.max(1, Math.round(seconds / 60)), h = Math.floor(all / 60);
   return h ? `${h} hr${all % 60 ? ` ${all % 60} min` : ''}` : `${all} min`;
 }
+/** "AI", "AI and Content", "AI, Content and Business". */
+export const listed = (names: string[]): string => (names.length < 2 ? names.join('') : `${names.slice(0, -1).join(', ')} and ${names.at(-1)}`);

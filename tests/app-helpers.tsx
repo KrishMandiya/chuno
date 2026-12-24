@@ -35,7 +35,7 @@ export async function start(o: { settings?: Settings | null; videos?: Video[]; p
   vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(o.online ?? true);
   const keys: string[] = [];
   const searches: Record<string, string>[] = [];
-  const asked: string[] = []; // videos whose description was asked for
+  const asked: string[] = []; // videos whose details were asked for
   const makeClient = (key: string): Client => ({
     test: async () => { keys.push(key); const problem = o.keyProblem?.(key); if (problem) throw new YouTubeError(problem); },
     get: async (path, params) => {
@@ -52,6 +52,8 @@ export async function start(o: { settings?: Settings | null; videos?: Video[]; p
       }
       if (typeof o.youtube === 'string') throw new YouTubeError(o.youtube);
       if (Array.isArray(o.youtube) && path === 'playlistItems') return { items: o.youtube.map((i) => ({ contentDetails: { videoId: i.id } })) };
+      if (Array.isArray(o.youtube) && path === 'channels') return { items: params.id!.split(',').map((id) => ({ id, contentDetails: { relatedPlaylists: { uploads: `UU${id.slice(2)}` } } })) };
+      if (path === 'videos') asked.push(params.id!);
       if (Array.isArray(o.youtube) && path === 'videos') return { items: o.youtube.map((i) => ({ id: i.id, snippet: { title: i.title, description: '', channelId: 'UCnew', channelTitle: 'New channel', publishedAt: '2026-05-01T00:00:00Z', liveBroadcastContent: 'none' }, contentDetails: { duration: 'PT10M' }, status: { privacyStatus: 'public', embeddable: true } })) };
       if (o.update) throw new YouTubeError(o.update);
       return { items: [] };

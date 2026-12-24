@@ -2,7 +2,7 @@ import { expect, test } from 'vitest';
 import { subject } from '../src/catalog/subjects';
 import { buildFeed } from '../src/feed/build';
 import { newPath } from '../src/feed/path';
-import type { FeedItem, Lang, PathState, Video } from '../src/types';
+import type { FeedItem, Lang, PathState, SubjectId, Video } from '../src/types';
 import { catalogVideos, video } from './helpers';
 
 const both: Lang[] = ['hinglish', 'english'];
@@ -79,3 +79,23 @@ test('only the chosen language', () => {
 });
 test('a finished path gives no videos', () => expect(feed(catalogVideos(), [{ ...newPath('ai'), stepId: 'end' }])).toEqual([]));
 test('nothing loaded gives an empty feed', () => expect(feed([], [newPath('ai')])).toEqual([]));
+
+const queue = (subjectId: SubjectId, title: string, n = 30) => Array.from({ length: n }, (_, i) => video({ subject: subjectId, title: `${title} ${i}`, seconds: 1500 }));
+test('subjects in focus get 6 of every 10 places, and take turns', () => {
+  const v = [...queue('ai', 'What is generative AI'), ...queue('content', 'How to start video editing'), ...queue('programming', 'Python variables'), ...queue('business', 'What is a business model')];
+  const f = feed(v, [newPath('ai'), newPath('content'), newPath('programming'), newPath('business')], { focus: ['ai', 'content'] }).slice(0, 20).map((x) => x.video.subject);
+  expect(f.filter((s) => s === 'ai' || s === 'content')).toHaveLength(12);
+  expect(f.filter((s) => s === 'ai')).toHaveLength(6);
+  expect(f.filter((s) => s === 'business')).toHaveLength(4);
+  expect(f.slice(0, 5)).toEqual(['ai', 'programming', 'content', 'business', 'ai']);
+});
+test('when the subjects in focus have nothing left, the others fill the feed', () => {
+  const v = [...queue('ai', 'What is generative AI', 2), ...queue('programming', 'Python variables', 10)];
+  expect(feed(v, [newPath('ai'), newPath('programming')], { focus: ['ai'] })).toHaveLength(12);
+});
+test('a lesson from the middle of a course does not appear alone in the new subjects', () => {
+  const [alone, part] = queue('programming', 'Python variables', 2) as [Video, Video], agents = video({ title: 'Prompting part 7' });
+  const inCourse = new Set([part.id, agents.id]);
+  expect(ids(feed([alone, part], [newPath('programming')], { inCourse }))).toEqual([alone.id]);
+  expect(ids(feed([agents], [at(1)], { inCourse }))).toEqual([agents.id]); // AI stays as it was
+});
