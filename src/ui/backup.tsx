@@ -23,6 +23,10 @@ export function BackupPart({ store, now, onRestored }: { store: Store; now: () =
   const field = useRef<HTMLInputElement>(null);
   useEffect(() => { void store.backupAt().then((at) => { setLast(at); setLoaded(true); }); }, []);
 
+  // What appears after a tap can be below the screen, so it is brought into view.
+  const answer = useRef<HTMLDivElement>(null);
+  useEffect(() => { if (chosen || trouble || said) answer.current!.scrollIntoView?.({ block: 'center' }); }, [chosen, trouble, said]);
+
   const fresh = () => { setTrouble(null); setSaid(null); setChosen(null); };
   async function save() {
     fresh();
@@ -65,19 +69,21 @@ export function BackupPart({ store, now, onRestored }: { store: Store; now: () =
       <button class="button main wide" onClick={() => void save()}>Save a backup</button>
       <button class="button wide" onClick={() => field.current!.click()}>Restore a backup</button>
       <input ref={field} type="file" hidden aria-label="Choose a backup file" onChange={(e) => void choose(e.currentTarget.files?.[0])} />
-      {trouble && <p class="trouble" role="alert">{trouble}</p>}
-      {chosen && (
-        <div class="panel large ask" role="group" aria-label="Restore this backup">
-          <h3>Restore this backup?</h3>
-          <p>{`${chosen.madeAt ? `From ${day(chosen.madeAt)}: ` : ''}${inside(chosen)}.`}</p>
-          <p class="quiet">It is added to what is on this device. Nothing here is deleted.</p>
-          <div class="buttons">
-            <button class="button" onClick={fresh}>Cancel</button>
-            <button class="button main" disabled={busy} onClick={() => void restore(chosen)}>Restore</button>
+      <div ref={answer}>
+        {trouble && <p class="trouble" role="alert">{trouble}</p>}
+        {chosen && (
+          <div class="panel large ask" role="group" aria-label="Restore this backup">
+            <h3>Restore this backup?</h3>
+            <p>{`${chosen.madeAt ? `From ${day(chosen.madeAt)}: ` : ''}${inside(chosen)}.`}</p>
+            <p class="quiet">It is added to what is on this device. Nothing here is deleted.</p>
+            <div class="buttons">
+              <button class="button" onClick={fresh}>Cancel</button>
+              <button class="button main" disabled={busy} onClick={() => void restore(chosen)}>Restore</button>
+            </div>
           </div>
-        </div>
-      )}
-      {said && <p role="status">{said}</p>}
+        )}
+        {said && <p role="status">{said}</p>}
+      </div>
       {loaded && <p class="quiet">{last === null ? 'No backup made on this device yet.' : `Last backup: ${day(last)}`}</p>}
     </div>
   );
