@@ -66,7 +66,8 @@ export async function setUp(page: Page) {
 }
 export const card = (page: Page, id: string) => page.locator(`[data-card="${id}"]`);
 export async function openVideo(page: Page, id: string) {
-  await card(page, id).locator('[data-open]').first().tap();
+  // In a small row the card itself is the button.
+  await page.locator(`[data-card="${id}"][data-open], [data-card="${id}"] [data-open]`).first().tap();
   await expect(page.getByRole('region', { name: 'Watch' })).toBeVisible();
   await page.waitForFunction((x) => (window as unknown as { player?: { id: string } }).player?.id === x, id);
 }

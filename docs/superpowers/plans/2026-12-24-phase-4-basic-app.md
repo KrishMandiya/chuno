@@ -26,6 +26,8 @@
 - `npm test` must pass before every commit. Commits end with the Co-Authored-By line in use for this repository.
 - Creating the public repository, pushing and publishing need the user's yes at that moment (Task 11).
 
+**Progress, 24 December 2026:** Tasks 1 to 9 are built, and Task 10 is done except step 3 (the user's real key). Task 11 has not started. Code is on the branch `phase-4`, on this computer only.
+
 ## Review Focus
 
 1. **The phone kills the app right after the timeline is moved.** The new place must still be there. IndexedDB may not finish in time. → Task 8
@@ -333,7 +335,7 @@ mountPlayer(el: HTMLElement, o: { id: string; start: number; onState(s: 'playing
 
 - [ ] **Step 1:** Write tests that run against the built app at 412 x 915 with touch: setup to first feed; finishing a step changes the feed; move to 40:00, Back, open again, starts at 40:00; the same after a reload; offline reload still shows the feed and the offline line; wrong key; limit used up; no sideways scrolling; every visible button at least 44px high; no console errors from the security rule. Tests run in parallel and finish in about a minute.
 - [ ] **Step 2:** Run `npm run e2e`. Fix the app, not the tests, until it passes.
-- [ ] **Step 3:** With the user's real key, typed by the user into the local app (the key must allow `http://localhost:5173/*`): first update finishes, units used are under 400, the feed shows within 2 seconds on the second start, a real video plays. Write the measured numbers into the system design in place of "(est.)".
+- [ ] **Step 3:** With the user's real key, typed by the user into the local app (the app runs at `http://localhost:5190/focus-feed/`, which the key already allows): first update finishes, units used are under 400, the feed shows within 2 seconds on the second start, a real video plays. Write the measured numbers into the system design in place of "(est.)".
 - [ ] **Step 4:** Commit: `Add phone-size tests`.
 
 ### Task 11: Publish and check on the phone
