@@ -20,12 +20,13 @@ function Bars({ done, all }: { done: number; all: number }) {
 /** A small card for a subject in All. The cards share one row, so more subjects take no more height. */
 function SubjectCard({ data, id, onOpen }: { data: Data; id: SubjectId; onOpen: () => void }) {
   const s = subject(id), path = pathOf(data, id), step = currentStep(path);
+  const { done, all } = progress(data, id);
   const name = step?.name ?? 'All steps finished', at = `${stepIndex(path) + 1} of ${s.steps.length}`;
   return (
-    <button class="step-card" aria-label={step ? `${s.name}, step ${at}: ${name}` : `${s.name}: ${name}`} onClick={onOpen}>
+    <button class="step-card" aria-label={step ? `${s.name}, step ${at}: ${name}. ${done} of ${all} main lessons done` : `${s.name}: ${name}`} onClick={onOpen}>
       <span class="head"><span data-subject>{s.name}</span>{step && <span>{at}</span>}</span>
       <b>{name}</b>
-      {step && <Bars {...progress(data, id)} />}
+      {step && <Bars done={done} all={all} />}
     </button>
   );
 }

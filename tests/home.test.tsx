@@ -13,7 +13,7 @@ const finishStep = async (k = 0) => { for (const id of ai[k]!.main) { await wait
 
 test('All shows both subjects and their steps', async () => {
   await start();
-  expect(button(/AI, step 1 of 6.*Understand AI/)).toBeTruthy();
+  expect(button('AI, step 1 of 6: Understand AI. 0 of 4 main lessons done')).toBeTruthy();
   expect(button(/Content, step 1 of 6.*Start editing/)).toBeTruthy();
   expect(cards().slice(0, 2)).toEqual([ai[0]!.main[0], subject('content').steps[0]!.main[0]]);
   expect(screen.getByText('Videos and pictures from YouTube')).toBeTruthy();

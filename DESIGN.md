@@ -23,6 +23,7 @@ wrong colours, old-looking, poor layout. Do not reuse them.
 | Quiet text | `#5a6268` | `#b0b7bd` |
 | Inactive subject names (large text only) | `#858d92` | `#7d858c` |
 | Lines | `#e1e6e4` | `#33373c` |
+| Empty part of a progress bar | `#b7c3be` | `#4d535a` |
 | Main colour | `#08794a` | `#58d99b` |
 | Text on main colour | `#ffffff` | `#14171a` |
 | Delete button | `#b3261e` | `#b3261e` |
@@ -39,6 +40,7 @@ Main colour is for: the current tab, main buttons, progress, and New find.
 - Side space 16 to 20px. Gap between videos 18 to 22px.
 - Corners: continue card 28px, large video 22px, small video 16px, buttons 15 to 17px.
 - Every button is at least 44px high.
+- Titles in small video rows stop after 3 lines.
 
 ## Layout
 - **Home:** All, then subject names, and Settings; My steps or Explore; then the videos. In All, the
