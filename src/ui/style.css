@@ -100,16 +100,29 @@ footer { padding: 34px 20px 130px; text-align: center; display: grid; gap: 14px;
 .body .ask { margin: 26px 0 0; }
 .body .added { padding: 18px 0 0; }
 
-/* The channel of a video */
-.by { display: flex; flex-wrap: wrap; align-items: center; column-gap: 12px; }
-.by button { min-height: 44px; display: inline-flex; align-items: center; gap: 2px; font-weight: 700; font-size: 15px; }
-.by svg { width: 20px; height: 20px; color: var(--quiet); }
-.body .channel { margin: 4px 0 0; }
-.channel .buttons { margin-top: 0; }
-.channels { display: grid; gap: 12px; }
-.channels h3 { margin-top: 10px; }
-.channels ul { list-style: none; padding: 0; }
-.channels li { display: flex; justify-content: space-between; align-items: center; gap: 12px; min-height: 54px; font-weight: 600; }
+/* The channel of a video: its name on the left, what it is to you on the right */
+.by { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-top: 10px; }
+.who { min-width: 0; }
+.who b, .who .quiet { display: block; }
+.who b { font-size: 16px; font-weight: 700; line-height: 1.25; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 1; overflow: hidden; }
+.by button { flex: none; min-width: 44px; min-height: 44px; padding: 0 17px 0 13px; display: flex; align-items: center; justify-content: center; gap: 6px; border-radius: 15px; background: var(--soft); font-weight: 700; font-size: 15px; }
+.by button[aria-label] { padding: 0; }
+.by button svg { width: 20px; height: 20px; }
+.by button.on { color: var(--main); }
+.body .channel { margin-top: 10px; padding: 18px 18px 8px; max-width: 480px; }
+.channel .ideas { margin-top: 12px; }
+.channel .chip { display: inline-flex; align-items: center; gap: 6px; }
+.channel .chip svg { width: 18px; height: 18px; margin-left: -4px; }
+.channel > .ideas + .quiet { margin-top: 10px; }
+.quiet-actions { display: flex; flex-wrap: wrap; gap: 0 22px; margin-top: 6px; }
+.quiet-actions button { min-height: 46px; display: inline-flex; align-items: center; gap: 7px; font-weight: 600; font-size: 15px; color: var(--quiet); }
+.quiet-actions svg { width: 19px; height: 19px; }
+.channel-list { list-style: none; padding: 0; }
+.channel-list li { display: flex; justify-content: space-between; align-items: center; gap: 16px; min-height: 56px; }
+.channel-list li + li { border-top: 1px solid var(--line); }
+.channel-list b { font-weight: 600; }
+.channel-list span .quiet { display: block; line-height: 1.2; }
+.channel-list button { min-height: 48px; padding: 0 4px 0 14px; flex: none; font-weight: 600; font-size: 15px; color: var(--quiet); }
 
 /* Under a video: Done alone, then one panel of small actions, like the bottom menu */
 .watch .body { container-type: inline-size; }
@@ -120,7 +133,7 @@ footer { padding: 34px 20px 130px; text-align: center; display: grid; gap: 14px;
 .more :is([aria-pressed=true], .on) { color: var(--main); }
 .more [aria-pressed=true] svg { fill: currentColor; }
 .more [aria-expanded=true] { background: var(--bg); box-shadow: 0 1px 4px #0002; }
-@container (min-width: 620px) { .acts { grid-template-columns: minmax(180px, 1fr) minmax(0, 2fr); } .acts > .button { min-height: 70px; } }
+@container (min-width: 620px) { .by { justify-content: flex-start; gap: 24px; } .acts { grid-template-columns: minmax(180px, 1fr) minmax(0, 2fr); } .acts > .button { min-height: 70px; } }
 .to-course { margin-top: 8px; display: grid; gap: 12px; max-width: 480px; }
 .to-course h3, .add-lessons h3 { font-size: 20px; font-weight: 800; }
 .to-course .choices label { background: var(--bg); }

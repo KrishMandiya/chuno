@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'preact/hooks';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { COURSES } from './catalog/playlists';
 import { isDue, updateTopics } from './explore/topics';
 import { createPlaces } from './player/place';
@@ -10,6 +10,7 @@ import type { SubjectId, Topic, Video } from './types';
 import { AddLessons } from './ui/add-lessons';
 import { AddTopic, type Offer } from './ui/add-topic';
 import { useAppData, progress, type Opened } from './ui/data';
+import { ChannelsScreen } from './ui/channels';
 import { CourseScreen, courseState, OwnCourseScreen, ownState } from './ui/courses';
 import type { ExploreState } from './ui/explore';
 import { Home, type FeedName, type Tab } from './ui/home';
@@ -34,16 +35,16 @@ export interface AppProps {
   now: () => number;
 }
 /** What is open on top of Home. Kept in the browser history, so the phone's Back works. */
-type Over = { watch: string; course?: string } | { course: string; add?: true } | { settings: true } | null;
+type Over = { watch: string; course?: string } | { course: string; add?: true } | { settings: true; channels?: true } | null;
 type Page = 'home' | 'shorts' | 'search' | 'saved';
 const BACK: Record<Page, string> = { home: 'Back to feed', shorts: 'Back to Shorts', search: 'Back to search', saved: 'Back to Saved' };
 type Dialog = { steps: SubjectId } | { opened: Opened } | null;
 
 const readOver = (state: unknown): Over => {
-  const s = state as { watch?: unknown; course?: unknown; add?: unknown; settings?: unknown } | null;
+  const s = state as { watch?: unknown; course?: unknown; add?: unknown; settings?: unknown; channels?: unknown } | null;
   const course = typeof s?.course === 'string' ? { course: s.course } : {};
   if (typeof s?.watch === 'string') return { watch: s.watch, ...course };
-  return 'course' in course ? { course: course.course!, ...(s?.add === true ? { add: true as const } : {}) } : s?.settings === true ? { settings: true } : null;
+  return 'course' in course ? { course: course.course!, ...(s?.add === true ? { add: true as const } : {}) } : s?.settings === true ? { settings: true, ...(s.channels === true ? { channels: true as const } : {}) } : null;
 };
 
 export function App({ store, makeClient, mountPlayer, quick, now }: AppProps) {
@@ -88,7 +89,8 @@ export function App({ store, makeClient, mountPlayer, quick, now }: AppProps) {
     // A lesson and Add lessons open on top of their course, so Back returns to the course.
     const now = overNow.current;
     const onCourse = now && !('watch' in now) && 'course' in now && !now.add && ('watch' in next || 'add' in next);
-    if (overNow.current && !onCourse) history.replaceState(next, ''); else history.pushState(next, '');
+    const onSettings = now && 'settings' in now && !now.channels && 'channels' in next; // the same for the list of channels
+    if (overNow.current && !onCourse && !onSettings) history.replaceState(next, ''); else history.pushState(next, '');
     setToast(null);
     setOver(next);
   };
@@ -101,6 +103,10 @@ export function App({ store, makeClient, mountPlayer, quick, now }: AppProps) {
   useEffect(() => {
     document.documentElement.classList.toggle('covered', over !== null);
   }, [over]);
+
+  // Trusting or hiding a channel makes the feed again. It then starts at its top, also behind an open video.
+  const channelChoices = app?.data.channels;
+  useLayoutEffect(() => { window.scrollTo(0, 0); }, [channelChoices]);
 
   /* Toast */
   useEffect(() => {
@@ -275,7 +281,8 @@ export function App({ store, makeClient, mountPlayer, quick, now }: AppProps) {
           onNotUseful={() => back(() => { app.notUseful(watching.id, ownCourse?.id); say(ownCourse ? 'Removed from this course and your feed.' : 'Removed from your feed.'); })}
         />
       )}
-      {over && 'settings' in over && <SettingsScreen app={app} store={store} testKey={testKey} now={now} onBack={() => back()} onRestored={async () => { await app.readAgain(); missing.current = true; void update(); }} />}
+      {over && 'settings' in over && <SettingsScreen covered={'channels' in over} onChannels={() => open({ settings: true, channels: true })} app={app} store={store} testKey={testKey} now={now} onBack={() => back()} onRestored={async () => { await app.readAgain(); missing.current = true; void update(); }} />}
+      {over && 'channels' in over && <ChannelsScreen app={app} onBack={() => back()} />}
 
       {dialog && 'steps' in dialog && <StepsSheet app={app} id={dialog.steps} onClose={() => setDialog(null)} onToast={(text) => { say(text); window.scrollTo(0, 0); }} />}
       {dialog && 'opened' in dialog && (

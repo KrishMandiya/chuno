@@ -14,6 +14,10 @@
 - Channel choices are part of the backup.
 
 ## Screens
-- Under a video, the name of the channel is a button. It opens a panel there, never over the player.
-  The panel of small actions does not get another button.
-- Settings has "Your channels": added by you, our channels for each subject, and hidden ones.
+- Under a title, the channel's name is on the left and one small button on the right, like Subscribe on YouTube:
+  Trust, Trusted, Hidden, or three dots for our own channels. It opens a panel there, never over the player.
+- In the panel, a tap on a subject is enough to trust. Stop trusting and Hide are quiet, so Done stays the only
+  button in the main colour.
+- The first version had a second green button and a long list inside Settings. The user asked for a design that is
+  not awkward, so the list got its own screen: added by you, hidden, and our channels for each subject.
+- After a choice the feed starts again at its top.

@@ -22,16 +22,23 @@ for (const colorScheme of ['light', 'dark'] as const) {
     await page.getByLabel('Search videos').fill('sound design');
     await page.getByRole('button', { name: 'Search all of YouTube' }).tap();
     await page.locator('[data-open="searched001"]').tap();
-    await page.getByRole('button', { name: 'Another channel', exact: true }).tap();
-    await channel.getByRole('button', { name: 'AI', exact: true }).tap();
-    for (const width of [360, 412]) { // each name stays on one line
+    await page.screenshot({ path: `test-results/look/closed-${colorScheme}.png` });
+    await page.getByRole('button', { name: 'Trust', exact: true }).tap();
+    for (const width of [320, 412]) { // the name and the button share one line, and nothing is cut off
       await page.setViewportSize({ width, height: 915 });
-      for (const name of ['Trust channel', 'Hide channel']) expect((await channel.getByRole('button', { name }).boundingBox())!.height).toBeLessThan(56);
+      const r = await page.evaluate(() => { const [name, button] = ['.by b', '.by button'].map((q) => document.querySelector(q)!.getBoundingClientRect()); return { height: document.querySelector('.by')!.getBoundingClientRect().height, apart: button!.left - name!.right }; });
+      expect(r.height).toBeLessThan(60);
+      expect(r.apart).toBeGreaterThan(0);
     }
     await check(page, `trust-${colorScheme}`);
-    await channel.getByRole('button', { name: 'Trust channel' }).tap();
-    await expect(channel.getByText(/You trust this channel for AI/)).toBeVisible();
+    await channel.getByRole('button', { name: 'AI', exact: true }).tap();
+    await expect(page.getByRole('button', { name: 'Trusted', exact: true })).toBeVisible();
     await check(page, `trusted-${colorScheme}`);
+    await page.setViewportSize({ width: 1000, height: 900 });
+    await page.screenshot({ path: `test-results/look/laptop-${colorScheme}.png` });
+    await page.setViewportSize({ width: 412, height: 915 });
+    // Only Done has the main colour, so it is always clear what to press.
+    expect(await page.evaluate(() => [...document.querySelectorAll('.watch .button.main')].map((b) => b.textContent).filter((t) => t !== 'Add to Explore'))).toEqual(['Done']);
     await page.goBack();
     await menu.getByRole('button', { name: 'Home' }).tap();
     await page.reload(); // the feed is made again when the app opens
@@ -41,15 +48,24 @@ for (const colorScheme of ['light', 'dark'] as const) {
     await page.evaluate(() => scrollTo(0, 0));
 
     await page.getByRole('button', { name: 'Settings' }).tap();
-    await page.getByRole('button', { name: 'See all channels (20)' }).tap();
-    await page.getByRole('button', { name: 'Remove: Another channel' }).scrollIntoViewIfNeeded();
+    await page.getByRole('button', { name: 'See all channels' }).scrollIntoViewIfNeeded();
+    await check(page, `settings-channels-${colorScheme}`);
+    await page.getByRole('button', { name: 'See all channels' }).tap();
+    await expect(page.getByRole('button', { name: 'Remove: Another channel' })).toBeVisible();
     await check(page, `channels-${colorScheme}`);
+    await page.goBack();
+    await expect(page.getByRole('region', { name: 'Settings' })).toBeVisible();
     await page.goBack();
     const id = await ofTeacher(page).first().getAttribute('data-card');
     await openVideo(page, id!);
-    await page.getByRole('button', { name: 'Another channel', exact: true }).tap();
+    await page.getByRole('button', { name: 'Trusted', exact: true }).tap();
     await channel.getByRole('button', { name: 'Hide channel' }).tap();
-    await expect(channel.getByText(/This channel is hidden/)).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Hidden', exact: true })).toBeVisible();
+    await check(page, `hidden-${colorScheme}`);
+    // The feed behind the video starts again at its top, and does not load itself to the end.
+    await page.waitForTimeout(600);
+    expect(await page.evaluate(() => scrollY)).toBe(0);
+    expect(await page.locator('main [data-card]').count()).toBeLessThan(40);
     await expect(page.getByRole('region', { name: 'Watch' })).toBeVisible(); // the open video stays
     await page.goBack();
     await expect(ofTeacher(page)).toHaveCount(0);

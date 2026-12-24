@@ -3,7 +3,7 @@ import type { Store, UpdateNote, Usage } from '../store/db';
 import type { Problem } from '../youtube/client';
 import { DAILY_SEARCHES, DAILY_UNITS, pacificDate } from '../youtube/usage';
 import { BackupPart } from './backup';
-import { ChannelList } from './channels';
+import { ChannelSummary } from './channels';
 import { Choices, LANGS, SHORTS_CHOICE, SUBJECT_CHOICES } from './choices';
 import type { AppData } from './data';
 import { KeyField } from './key-field';
@@ -12,7 +12,7 @@ import { Icon } from './parts';
 import { PrivacyText } from './privacy';
 import { searchesLeft } from './search';
 
-export function SettingsScreen({ app, store, testKey, now, onRestored, onBack }: { app: AppData; onRestored: () => Promise<void>; store: Store; testKey: (key: string) => Promise<void>; now: () => number; onBack: () => void }) {
+export function SettingsScreen({ app, store, testKey, now, covered, onChannels, onRestored, onBack }: { app: AppData; covered: boolean; onChannels: () => void; onRestored: () => Promise<void>; store: Store; testKey: (key: string) => Promise<void>; now: () => number; onBack: () => void }) {
   const settings = app.data.settings!;
   const [status, setStatus] = useState<{ usage: Usage; note: UpdateNote } | null>(null);
   const [saved, setSaved] = useState(false);
@@ -20,17 +20,17 @@ export function SettingsScreen({ app, store, testKey, now, onRestored, onBack }:
   useEffect(() => { void Promise.all([store.usage(pacificDate(now())), store.note()]).then(([usage, note]) => setStatus({ usage, note })); }, [app.data.videos]);
 
   return (
-    <section class="screen" aria-label="Settings">
+    <section class="screen" aria-label="Settings" aria-hidden={covered || undefined} inert={covered}>
       <div class="inner">
         <div class="bar"><button class="back" onClick={onBack}><Icon name="back" />Back to feed</button></div>
         <div class="body">
           <h1>Settings</h1>
           <h2>Subjects</h2>
           <Choices keepOne options={SUBJECT_CHOICES} chosen={settings.subjects} onChange={(subjects) => void app.saveSettings({ ...settings, subjects })} />
-          <h2>Your channels</h2>
-          <ChannelList app={app} />
           <h2>Language</h2>
           <Choices keepOne options={LANGS} chosen={settings.langs} onChange={(langs) => void app.saveSettings({ ...settings, langs })} />
+          <h2>Your channels</h2>
+          <ChannelSummary app={app} onOpen={onChannels} />
           <h2>Menu</h2>
           <Choices options={SHORTS_CHOICE} chosen={settings.shorts === false ? [] : ['on']} onChange={(c) => void app.saveSettings({ ...settings, shorts: c.length > 0 })} />
           <h2>Backup</h2>

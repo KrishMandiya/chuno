@@ -22,15 +22,15 @@ test('Trust brings the videos of a channel into the feed, and Stop trusting take
   expect(inFeed(mine.id)).toBe(false);
   let w = await openSaved();
   expect(within(w).queryByRole('group', { name: 'This channel' })).toBeNull();
-  fireEvent.click(button('New teacher', w));
-  expect(within(panel(w)).getByText(/not one of your channels/)).toBeTruthy();
-  fireEvent.click(button('Trust channel', panel(w)));
+  fireEvent.click(button('Trust', w));
+  fireEvent.click(button('AI', panel(w))); // one tap on a subject is enough
   await waitFor(async () => expect(await store.choices()).toMatchObject([{ id: ID, choice: 'trusted', subject: 'ai', lang: 'english' }]));
-  expect(within(panel(w)).getByText(/You trust this channel for AI/)).toBeTruthy();
+  expect(button('AI', panel(w)).getAttribute('aria-pressed')).toBe('true');
+  expect(button('Trusted', w)).toBeTruthy();
   await home();
   await waitFor(() => expect(inFeed(second.id)).toBe(true));
   w = await openSaved();
-  fireEvent.click(button('New teacher', w));
+  fireEvent.click(button('Trusted', w));
   fireEvent.click(button('Stop trusting', panel(w)));
   await waitFor(async () => expect(await store.choices()).toEqual([]));
   // Saved videos stay on the phone. The others leave it.
@@ -41,28 +41,32 @@ test('Trust brings the videos of a channel into the feed, and Stop trusting take
 test('a channel can be trusted for the other subject', async () => {
   const { store } = await begin();
   const w = await openSaved();
-  fireEvent.click(button('New teacher', w));
+  fireEvent.click(button('Trust', w));
+  fireEvent.click(button('AI', panel(w)));
   fireEvent.click(button('Content', panel(w)));
-  fireEvent.click(button('Trust channel', panel(w)));
   await waitFor(async () => expect(await store.choices()).toMatchObject([{ subject: 'content' }]));
+  expect(button('AI', panel(w)).getAttribute('aria-pressed')).toBe('false');
 });
 test('Hide takes all videos of a channel out of the feed, and Show again brings them back', async () => {
   const { store } = await begin();
   await waitFor(() => expect(inFeed(ours.id)).toBe(true));
   fireEvent.click(document.querySelector<HTMLElement>(`main [data-card="${ours.id}"] [data-open], main [data-card="${ours.id}"][data-open]`)!);
   let w = await watch();
-  fireEvent.click(button('IBM Technology', w));
-  expect(within(panel(w)).getByText(/one of your channels/)).toBeTruthy();
+  fireEvent.click(button('Channel options', w)); // quiet, because most videos are from our channels
+  expect(within(panel(w)).getByText(/One of your channels/)).toBeTruthy();
   fireEvent.click(button('Hide channel', panel(w)));
-  expect(within(panel(w)).getByText(/is hidden/)).toBeTruthy();
+  expect(button('Hidden', w)).toBeTruthy();
+  expect(button('Show again', panel(w))).toBeTruthy();
   await home();
   expect(inFeed(ours.id)).toBe(false);
   expect(await store.removed()).toEqual(new Set()); // no video is marked, so nothing is lost
   fireEvent.click(button('Settings'));
-  const page = await screen.findByRole('region', { name: 'Settings' });
-  fireEvent.click(button(/^See all channels/, page));
+  fireEvent.click(button('See all channels', await screen.findByRole('region', { name: 'Settings' })));
+  const page = await screen.findByRole('region', { name: 'Your channels' });
   fireEvent.click(button('Show again: IBM Technology', page));
   await waitFor(async () => expect(await store.choices()).toEqual([]));
+  fireEvent.click(button('Back to Settings', page));
+  await waitFor(() => expect(screen.queryByRole('region', { name: 'Your channels' })).toBeNull());
   fireEvent.click(button('Back to feed'));
   await waitFor(() => expect(inFeed(ours.id)).toBe(true));
 });
@@ -88,8 +92,10 @@ test('YouTube search leaves out hidden channels', async () => {
 test('Settings lists every channel, and a trusted one can be removed there', async () => {
   const { store } = await begin({ prepare: async (s) => { await s.saveChoice({ id: ID, choice: 'trusted', subject: 'ai', lang: 'english', at: 1 }); } });
   fireEvent.click(button('Settings'));
-  const page = await screen.findByRole('region', { name: 'Settings' });
-  fireEvent.click(button(`See all channels (${CHANNELS.length + 1})`, page));
+  const settingsPage = await screen.findByRole('region', { name: 'Settings' });
+  expect(within(settingsPage).getByText(`${CHANNELS.length + 1} channels bring videos into your feeds.`)).toBeTruthy();
+  fireEvent.click(button('See all channels', settingsPage));
+  const page = await screen.findByRole('region', { name: 'Your channels' });
   expect(within(page).getAllByRole('button', { name: /^Hide: / })).toHaveLength(CHANNELS.length);
   fireEvent.click(button('Remove: New teacher', page));
   await waitFor(async () => expect(await store.choices()).toEqual([]));

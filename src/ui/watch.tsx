@@ -5,7 +5,7 @@ import { NOT_LOADED, type MountPlayer } from '../player/player';
 import type { ComponentChildren } from 'preact';
 import type { Video } from '../types';
 import { pathOf, type AppData } from './data';
-import { ChannelPanel } from './channels';
+import { ChannelRow } from './channels';
 import { Topics } from './topics';
 import { clock, minutes } from './format';
 import { Icon, Row } from './parts';
@@ -39,7 +39,6 @@ export function Watch({ app, video, mountPlayer, loadChapters, backText, course,
   const [start] = useState(() => data.places.get(video.id)?.at ?? 0);
   const [large, setLarge] = useState(false);
   const [choosing, setChoosing] = useState(false);
-  const [aboutChannel, setAboutChannel] = useState(false);
   const [trouble, setTrouble] = useState<string | null>(null);
   const [at, setAt] = useState(start);
   const screen = useRef<HTMLElement>(null);
@@ -124,11 +123,7 @@ export function Watch({ app, video, mountPlayer, loadChapters, backText, course,
             {trouble && <p class="trouble" role="alert"><span>{trouble}</span> <a href={`https://www.youtube.com/watch?v=${video.id}`} target="_blank" rel="noopener">Open it on YouTube</a></p>}
             {course && lesson >= 0 ? <span class="tag">{`Lesson ${lesson + 1} of ${course.lessons.length} in ${course.name}`}</span> : isMain && <span class="tag">Main lesson</span>}
             <h1>{video.title}</h1>
-            <div class="by">
-              <button aria-expanded={aboutChannel} onClick={() => setAboutChannel(!aboutChannel)}>{video.channelTitle}<Icon name={aboutChannel ? 'up' : 'down'} /></button>
-              <span class="quiet">{`${minutes(video.seconds)}${start ? `. Continues from ${clock(start)}` : ''}`}</span>
-            </div>
-            {aboutChannel && <ChannelPanel app={app} video={video} onTrusted={onTrusted} />}
+            <ChannelRow app={app} video={video} detail={`${minutes(video.seconds)}${start ? `. Continues from ${clock(start)}` : ''}`} onTrusted={onTrusted} />
             <div class="acts">
               <button class="button main" onClick={leave(onDone)}><Icon name="tick" />Done</button>
               <div class="more" role="group" aria-label="More for this video">

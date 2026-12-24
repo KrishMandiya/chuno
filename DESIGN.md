@@ -51,7 +51,9 @@ Main colour is for: the current tab, main buttons, progress, and New find.
 - **Shorts:** one at a time in its tall shape, with our text and buttons below the player; next only on tap;
   longer lesson offered after 10.
 - **Courses:** My courses with New course, then Suggested courses, then whole courses in one long video.
-- **Watch:** player, title, channel (its name opens Trust and Hide), buttons, topics, then the next lesson.
+- **One green button:** a screen shows one button in the main colour for its main action. Others are soft or plain text.
+- **Long lists** get a screen of their own: a name on the left, one quiet text action on the right, thin lines between.
+- **Watch:** player, title, channel with Trust, buttons, topics, then the next lesson.
 - **Buttons under a video:** Done alone on the first line, in the main colour. Below it **one** soft panel
   with the small actions, each an icon over its name, like the bottom menu. Each is as wide as its words need. A new
   action joins this panel; never add a second row of large buttons. On a laptop both share one line.
