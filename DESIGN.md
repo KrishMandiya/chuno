@@ -1,8 +1,8 @@
-# Focus Feed: design rules
+# Chuno: design rules
 
 Source: [clickable design](design/phase-2/prototype.html). **Approved by the user on
-2026-12-24**, with green as the main colour. Open: the name, and the messages for
-loading, no internet, wrong key and finished limit.
+2026-12-24**, with green as the main colour. The messages for loading, no internet, wrong key
+and finished limit are in `src/ui/message.tsx`.
 
 The earlier looks in `design/phase-2/directions.html` were **rejected**: too themed,
 wrong colours, old-looking, poor layout. Do not reuse them.
@@ -54,4 +54,3 @@ Main colour is for: the current tab, main buttons, progress, and New find.
 - Real YouTube pictures are busier than the samples. Check Home again with them.
 - Shorts must also keep our text and buttons off YouTube's player.
 - Show YouTube as the source wherever its videos appear.
-- Still to design: loading, no internet, limit finished, wrong key.

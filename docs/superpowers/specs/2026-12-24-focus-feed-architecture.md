@@ -1,5 +1,7 @@
 # Focus Feed: system design
 
+> The app is now called **Chuno**. "Focus Feed" was its working name, and this document still uses it.
+
 Status: waiting for approval, together with the
 [plan](2026-12-24-focus-feed-design.md). The plan says **what** the app does.
 This document says **how** it works inside. Numbers marked (est.) are estimates

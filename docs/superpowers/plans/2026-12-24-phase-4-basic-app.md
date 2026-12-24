@@ -1,5 +1,7 @@
 # Phase 4: Basic App Implementation Plan
 
+> The app is now called **Chuno**. "Focus Feed" was its working name, and this document still uses it.
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** An installable phone app with the approved step-by-step feed for AI and Content creation, playing real YouTube videos, continuing each one where it stopped, and saving videos for later.

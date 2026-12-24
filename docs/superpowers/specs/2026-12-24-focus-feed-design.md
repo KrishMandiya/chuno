@@ -1,5 +1,7 @@
 # Focus Feed: plan for the personal version
 
+> The app is now called **Chuno**. "Focus Feed" was its working name, and this document still uses it.
+
 Status: waiting for approval. Nothing is built yet.
 "Focus Feed" is only a working name.
 

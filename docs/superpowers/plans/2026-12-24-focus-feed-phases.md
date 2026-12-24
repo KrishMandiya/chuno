@@ -1,5 +1,7 @@
 # Focus Feed: build phases
 
+> The app is now called **Chuno**. "Focus Feed" was its working name, and this document still uses it.
+
 Based on the [plan](../specs/2026-12-24-focus-feed-design.md) and the
 [system design](../specs/2026-12-24-focus-feed-architecture.md).
 
@@ -47,7 +49,7 @@ You can start using the app daily after phase 4.
 - **You do:** open it on your phone or computer and tell me what feels wrong.
 - **Finished when:** you like how it looks and moves.
 - **Result:** [clickable design](../../../design/phase-2/prototype.html) and
-  [design rules](../../../DESIGN.md). Name still to be chosen.
+  [design rules](../../../DESIGN.md). Name: Chuno.
 
 ## Phase 3: Quick tests
 - **I do:** a small test page that is thrown away afterwards. It checks:

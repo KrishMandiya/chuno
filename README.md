@@ -1,4 +1,8 @@
-# Focus Feed
+# Chuno
+
+**Open the app: <https://krishmandiya.github.io/chuno/>**
+
+*Chuno (चुनो) means "choose" in Hindi.*
 
 A video feed you control. You choose the subjects, and the feed follows your own learning steps instead of what you click.
 
@@ -25,7 +29,7 @@ npm install
 npm run dev
 ```
 
-Open <http://localhost:5173/focus-feed/>. Your key must allow the website `http://localhost:5173/*`.
+Open <http://localhost:5173/chuno/>. Your key must allow the website `http://localhost:5173/*`.
 
 | Command | What it does |
 |---|---|
