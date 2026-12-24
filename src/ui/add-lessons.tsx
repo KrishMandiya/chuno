@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { readLink } from '../courses/link';
-import { courseWords, MAX_LESSONS, readPlaylist, readVideos, type Read } from '../courses/own';
+import { courseWords, fitsFirst, MAX_LESSONS, readPlaylist, readVideos, type Read } from '../courses/own';
 import { searchOwn } from '../search/own';
 import { searchWords } from '../search/youtube';
 import type { Store, Usage } from '../store/db';
@@ -14,7 +14,7 @@ import { Icon, Picture } from './parts';
 import { searchesLeft } from './search';
 import { lessonCount } from './to-course';
 
-const PAGE = 10;
+const PAGE = 5;
 interface Pasted { video?: Read; list?: Read & { more: boolean } }
 
 /** A video that a tap puts in the course, or takes out again. */
@@ -47,7 +47,7 @@ export function AddLessons({ app, course, online, now, store, makeClient, onBack
 
   const typed = text.trim(), link = readLink(typed), words = courseWords(course.name, typed);
   const linkKey = link && link !== 'unknown' ? `${link.video ?? ''}|${link.list ?? ''}` : '';
-  const own = useMemo(() => (typed && !link ? searchOwn(data.videos.values(), typed, { subjects, langs }) : []), [data.videos, typed, subjects, langs]);
+  const own = useMemo(() => (typed && !link ? fitsFirst(searchOwn(data.videos.values(), typed, { subjects, langs }), course.name) : []), [data.videos, typed, course.name, subjects, langs]);
   const left = usage ? searchesLeft(usage) : null;
   const has = (v: Video) => course.ids.includes(v.id);
 

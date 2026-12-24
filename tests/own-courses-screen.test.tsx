@@ -95,6 +95,14 @@ test('words find lessons in our channels, then in all of YouTube together with t
   await waitFor(() => expect(screen.queryByRole('region', { name: 'Add lessons' })).toBeNull());
   expect(within(await course()).getAllByRole('listitem')).toHaveLength(3);
 });
+test('videos that also fit the name of the course come first', async () => {
+  const agents = video({ title: 'Loops in AI agents', published: '2026-12-01', fetchedAt: NOW }), wanted = video({ title: 'While loops in Python', published: '2023-01-01', fetchedAt: NOW });
+  await begin({ videos: [...catalogVideos(NOW), a, agents, wanted], prepare: async (s) => { await s.saveCourse({ id: 'own-1', name: 'Learn Python', ids: [a.id], madeAt: 1 }); } });
+  fireEvent.click(button('Add lessons', await openPython()));
+  const page = await adding();
+  type(within(page).getByLabelText('Search, or paste a YouTube link'), 'loops');
+  await waitFor(() => expect([...page.querySelectorAll('.pick .title')].map((x) => x.textContent)).toEqual(['While loops in Python', 'Loops in AI agents']));
+});
 test('a pasted playlist shows its lessons, and all are added once, in order', async () => {
   const youtube = [{ id: a.id, title: 'Python one' }, { id: 'listlesson2', title: 'Lists' }, { id: 'listlesson3', title: 'Functions' }];
   const { store, searches } = await begin({ prepare: async (s) => { await s.saveCourse({ id: 'own-1', name: 'Python', ids: [a.id], madeAt: 1 }); }, youtube });

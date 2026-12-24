@@ -185,13 +185,14 @@ finished, the app believes YouTube.
 |---|---|---|
 | `videos` | ID, title, topics with times (read from the description), channel, length, date, language, source, fetch time | 30 days unless refreshed |
 | `playlists` | ID, ordered video IDs, subject | 30 days unless refreshed |
+| `courses` | your own courses: name, ordered video IDs, date | until you delete it |
 | `channelState` | trusted by you (with subject and language), hidden, last update | until you delete it |
 | `progress` | video ID, position, finished, last watched | until you delete it |
 | `paths` | subject, current step, finished lessons, easier videos on or off | until you delete it |
 | `saved` | video or playlist ID, date | until you delete it |
 | `feedback` | video ID marked Not useful | until you delete it |
 | `searches` | words, results, date | 1 day |
-| `found` | ID, subject and language of each opened search result | until you delete it |
+| `found` | ID, subject and language of each search result or pasted video that you opened or added | until you delete it |
 | `topics` | your words for Explore, their subjects | until you delete it |
 | `topicVideos` | videos found for each topic, day of the last search | 25 days |
 | `usage` | units and searches used, by Pacific date | 30 days |

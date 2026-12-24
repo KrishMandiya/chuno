@@ -30,6 +30,14 @@ export function courseWords(name: string, typed: string): string {
   return name.toLowerCase().split(/\s+/).every((w) => has.has(w)) ? words : `${name} ${words}`;
 }
 
+const wordsOf = (text: string) => new Set(text.toLowerCase().match(/[\p{L}\p{N}\p{M}]+/gu) ?? []);
+/** Titles with words from the name of the course come first: in "Learn Python", loops means Python loops. */
+export function fitsFirst(videos: Video[], name: string): Video[] {
+  const wanted = [...wordsOf(name)];
+  const fit = new Map(videos.map((v) => { const title = wordsOf(v.title); return [v.id, wanted.filter((w) => title.has(w)).length]; }));
+  return [...videos].sort((a, b) => fit.get(b.id)! - fit.get(a.id)!);
+}
+
 interface Reader { client: Pick<Client, 'get'>; now: () => number }
 export interface Read { videos: Video[]; /** Private, deleted, live, or not allowed outside YouTube. */ skipped: number }
 

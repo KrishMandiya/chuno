@@ -8,6 +8,7 @@ A video feed you control. You choose the subjects, and the feed follows your own
 
 - **Step by step:** each subject has 6 steps with main lessons. Finish them, and the next step opens and the feed changes.
 - **Your place is kept:** every video continues where you stopped.
+- **My courses:** make your own course from any YouTube videos or playlists, in your own order.
 - **Courses:** follow a teacher's playlist lesson by lesson, or find a whole course in one video.
 - **Shorts** only from your own subjects, one at a time. The tab can be turned off.
 - **Explore:** a mixed feed from topics you add yourself and the chosen channels. It ends after 30 videos a day.

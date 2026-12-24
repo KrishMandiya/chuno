@@ -3,7 +3,7 @@
  *   node scripts/publish.mjs --check   does everything except changing or sending anything
  *   node scripts/publish.mjs           publishes
  */
-import { execFileSync, spawnSync } from 'node:child_process';
+import { execFileSync, spawn, spawnSync } from 'node:child_process';
 import { mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -17,8 +17,14 @@ const run = (script) => { console.log(`\n> npm run ${script}`); if (spawnSync(`n
 if (git(['status', '--porcelain'])) stop('some changes are not committed.');
 if (!onlyCheck && git(['branch', '--show-current']) !== 'main') stop('switch to the main branch first.');
 
-run('test');
-run('e2e');
+// These two do not touch each other's files, so they run at the same time.
+const both = await Promise.all(['test', 'e2e'].map((script) => new Promise((done) => {
+  const p = spawn(`npm run ${script}`, { shell: true });
+  let said = '';
+  for (const s of [p.stdout, p.stderr]) s.on('data', (d) => { said += d; });
+  p.on('close', (code) => { console.log(`\n> npm run ${script}\n${said}`); done({ script, code }); });
+})));
+for (const { script, code } of both) if (code !== 0) stop(`${script} failed.`);
 run('test:build'); // last, so dist/ is exactly what was checked
 
 if (LOOKS_LIKE_A_KEY.test(git(['log', '-p', '--all']))) stop('the Git history contains something that looks like a key.');

@@ -32,10 +32,12 @@ Based on the [plan](../specs/2026-12-24-focus-feed-design.md) and the
 | 4 | Basic app | AI and Content creation feed on your phone | Large | Done |
 | 5 | Search | Search our channels and all of YouTube | Medium | Done |
 | 5b | Explore | A mixed feed from your own topics and our channels | Medium | Done |
-| 6 | Courses and Shorts | Playlists in order, full courses, Shorts | Medium | Online, phone check left |
+| 6 | Courses and Shorts | Playlists in order, full courses, Shorts | Medium | Done |
+| 6b | My courses | Your own courses from any videos and playlists | Medium | Online, phone check left |
+| 6c | Backup | Save your courses and progress to a file, and restore them | Small | Next |
 | 7 | Your channels | Trust and Hide channels | Medium | |
 | 8 | More subjects | AI/ML, Programming, Business, and adding your own | Medium | |
-| 9 | Finish and real use | Backup, reminder, then 30 days of use | Medium | |
+| 9 | Finish and real use | Reminder, then 30 days of use | Medium | |
 
 You can start using the app daily after phase 4.
 
@@ -111,8 +113,20 @@ Details: [Phase 6 plan](2026-12-25-phase-6-courses-and-shorts.md).
   a list of unfinished videos in Saved.
 - **You do:** follow a course for a few lessons and tell me which courses to add or remove.
 - **Finished when:** a course continues at the right lesson on the phone, and Shorts play well there.
-- **Result, 25 December 2026:** checked with real playlists and Shorts on the laptop. Still to do:
+- **Result, 25 December 2026:** checked with real playlists and Shorts on the laptop, and on
   the user's phone.
+
+## Phase 6b: My courses
+Added on 25 December 2026 at the user's request. Details: [My courses plan](2026-12-25-my-courses.md).
+- **What it is:** courses the user makes from any YouTube videos, in their own order. The buttons under a
+  video became Done and one row of small actions.
+- **Finished when:** the user has made a course on the phone and followed a few of its lessons.
+- **Result, 25 December 2026:** checked with a real playlist and a real search on the laptop.
+
+## Phase 6c: Backup
+Moved here from phase 9, because own courses are real work that a cleared browser would lose.
+- **I do:** save everything except the YouTube key to a file, and restore it on any device.
+- **Finished when:** courses and progress from the phone open on the laptop.
 
 ## Phase 7: Your channels
 Finding new videos is now part of Explore (phase 5b).
@@ -129,7 +143,7 @@ Finding new videos is now part of Explore (phase 5b).
   of your own.
 
 ## Phase 9: Finish and real use
-- **I do:** scroll reminder, backup and restore, delete my data, Status page, the
+- **I do:** scroll reminder, delete my data, Status page, the
   Android guide for limiting Instagram and YouTube, setup guide for other people,
   final check of YouTube's rules.
 - **You do:** use the app for 30 days.
