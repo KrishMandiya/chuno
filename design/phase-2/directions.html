@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Focus Feed: three looks</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Anek+Devanagari:wdth,wght@75..125,400..800&family=Hind:wght@400;500;600&family=Kalam:wght@400;700&family=Mukta:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0}
+body{background:#d5dade;color:#1c2329;font:16px/1.5 Mukta,sans-serif;min-height:100vh}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;text-align:left}
+button:focus-visible{outline:3px solid #0a66ff;outline-offset:2px}
+.page-head{padding:24px 24px 8px;max-width:1240px;margin:auto}
+.page-head h1{font-size:26px;line-height:1.2}
+.page-head p{max-width:68ch;margin-top:6px}
+.picker{display:none}
+.stage{display:flex;gap:28px;justify-content:center;padding:20px 24px 48px}
+.option{width:380px;flex:0 1 380px;min-width:0}
+.option h2{font-size:19px;line-height:1.3}
+.option>p{font-size:15px;min-height:46px;margin-bottom:12px}
+.phone{height:min(760px,calc(100vh - 40px));min-height:560px;border-radius:30px;overflow:hidden;display:flex;flex-direction:column;box-shadow:0 0 0 7px #1c2329}
+.scroll{flex:1;overflow-y:auto;scrollbar-width:none}
+.scroll::-webkit-scrollbar{display:none}
+.tabs{display:flex;overflow-x:auto;scrollbar-width:none}
+.tabs::-webkit-scrollbar{display:none}
+.tabs button{flex:none;min-height:44px;white-space:nowrap}
+.langs{display:flex}
+.langs button{min-height:44px}
+.nav{display:grid;grid-template-columns:repeat(4,1fr)}
+.nav button{min-height:58px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:13px;line-height:1.2}
+.nav svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.art{display:block;width:100%;aspect-ratio:16/9}
+.short .art{aspect-ratio:9/14}
+.video,.short,.lesson,.resume{display:block;width:100%}
+.shorts{display:grid;grid-template-columns:1fr 1fr;gap:16px 12px;align-items:start}
+.t{display:block}
+.empty{padding:28px 20px}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#1c2329;color:#fff;padding:10px 18px;border-radius:8px;opacity:0;pointer-events:none;transition:opacity .15s;max-width:88vw}
+.toast.on{opacity:1}
+
+/* A. Evening desk */
+.a{background:#14283c;color:#edf3f7;font-family:Hind,sans-serif}
+.a .top{padding:20px 18px 6px;display:flex;justify-content:space-between;align-items:center}
+.a .field{font-size:27px;font-weight:600;line-height:1.2;min-height:44px}
+.a .langs button{padding:0 9px;color:#a9bdcc;font-size:15px}
+.a .langs [aria-pressed=true]{color:#ffd692;font-weight:600}
+.a .tabs{padding:0 10px;gap:2px}
+.a .tabs button{padding:0 10px;color:#a9bdcc;border-bottom:3px solid transparent}
+.a .tabs [aria-pressed=true]{color:#fff;border-color:#ffd692}
+.a .resume{background:#ffd692;color:#14283c;padding:14px 18px;margin:14px 0 20px}
+.a .resume b{display:block;font-size:18px;font-weight:600;line-height:1.35}
+.a .bar{display:block;height:5px;background:#c79d58;margin-top:9px}.a .bar i{display:block;height:100%;background:#14283c}
+.a .video{padding-bottom:24px}
+.a .video .words{display:block;padding:10px 18px 0}
+.a .t{font-size:18px;font-weight:500;line-height:1.4}
+.a .m{color:#a9bdcc;font-size:15px}
+.a .find{color:#ffd692;font-weight:600;font-size:15px;display:block}
+.a .shorts,.a .lessons{padding:18px}
+.a .short .t{font-size:16px;padding-top:6px}
+.a .lesson{display:grid;grid-template-columns:34px 1fr;padding:13px 0;border-bottom:1px solid #2b4259}
+.a .lesson.now{color:#ffd692}
+.a .nav{background:#0e1f30;color:#a9bdcc}.a .nav [aria-current]{color:#ffd692}
+
+/* B. School notebook */
+.b{background:#fff;color:#1b2f7a;font-family:Mukta,sans-serif;--m:74px}
+.b .scroll{background:
+  linear-gradient(90deg,transparent calc(var(--m) - 1px),#e2566a calc(var(--m) - 1px),#e2566a calc(var(--m) + 1px),transparent calc(var(--m) + 1px)) local,
+  repeating-linear-gradient(#fff 0 27px,#cfe0f5 27px 28px) local}
+.b .top{padding:28px 14px 0 calc(var(--m) + 14px)}
+.b .field{font:700 34px/56px Kalam,cursive;height:56px}
+.b .langs{gap:14px;height:56px;align-items:center}
+.b .langs button{font-size:16px;border-bottom:2px solid transparent}
+.b .langs [aria-pressed=true]{border-color:#c22f46;font-weight:700}
+.b .tabs{padding-left:calc(var(--m) + 14px);gap:18px;height:56px}
+.b .tabs button{font-size:17px}
+.b .tabs [aria-pressed=true]{font-weight:700;text-decoration:underline;text-decoration-color:#c22f46;text-decoration-thickness:3px;text-underline-offset:6px}
+.b .row{display:grid;grid-template-columns:var(--m) 1fr;padding:0 16px 28px 0;line-height:28px}
+.b .margin{font:400 16px/28px Kalam,cursive;color:#b4283f;text-align:right;padding-right:10px}
+.b .words{display:block;padding-left:14px;min-width:0}
+.b .art{height:140px;aspect-ratio:auto;width:auto;max-width:100%;margin-bottom:0;object-fit:cover}
+.b .t{font-size:18px;font-weight:600}
+.b .m{font-size:15px;color:#41528f}
+.b .find{display:block;font:700 17px/28px Kalam,cursive;color:#b4283f}
+.b .resume .t{font-weight:700}
+.b .resume .words{background:#fff3a6}
+.b .bar{display:none}
+.b .shorts{padding:0 16px 28px calc(var(--m) + 14px)}
+.b .short{line-height:28px}.b .short .art{height:196px;width:100%}
+.b .short .t{font-size:16px}
+.b .lesson.done .t{text-decoration:line-through;font-weight:400}
+.b .lesson.now .words{background:#fff3a6}
+.b .lesson{padding-bottom:0;min-height:56px}
+.b .nav{background:#1b2f7a;color:#d3dcfa}.b .nav [aria-current]{color:#fff;font-weight:700;box-shadow:inset 0 4px #e2566a}
+.b .empty{padding-left:calc(var(--m) + 14px);line-height:28px}
+
+/* C. Railway station */
+.c{background:#e3e9ec;color:#161616;font-family:'Anek Devanagari',sans-serif;font-stretch:88%}
+.c .top{background:#ffcb1f;padding:18px 16px 14px;text-align:center;border-bottom:4px solid #161616}
+.c .field{font-weight:800;font-size:37px;line-height:1.08;text-align:center;font-stretch:80%}
+.c .field small{display:block;font-size:27px;font-weight:700}
+.c .langs{justify-content:center;gap:4px;margin-top:4px}
+.c .langs button{padding:0 14px;font-size:16px;font-weight:500}
+.c .langs [aria-pressed=true]{background:#161616;color:#ffcb1f}
+.c .tabs{background:#161616;color:#fff;padding:0 8px}
+.c .tabs button{padding:0 11px;font-size:16px}
+.c .tabs [aria-pressed=true]{color:#ffcb1f;font-weight:700}
+.c .line{position:relative;padding:20px 16px 8px 46px}
+.c .line::before{content:"";position:absolute;left:20px;top:0;bottom:0;width:6px;background:#8b2035}
+.c .stop{position:relative;padding-bottom:24px}
+.c .stop::before{content:"";position:absolute;left:-34px;top:2px;width:22px;height:22px;border-radius:50%;background:#fff;border:5px solid #8b2035;z-index:1}
+.c .stop.isfind::before{background:#ffcb1f;border-color:#161616}
+.c .stop.done::before{background:#8b2035}
+.c .stop.now::before{background:#ffcb1f}
+.c .resume{background:#8b2035;color:#fff;padding:13px 16px}
+.c .resume .t{font-size:21px}
+.c .t{font-size:20px;line-height:1.22;font-weight:700}
+.c .m{font-size:16px;color:#4b5257}
+.c .resume .m{color:#fff}
+.c .find{display:inline-block;background:#ffcb1f;font-weight:700;padding:1px 8px;font-size:16px}
+.c .words{display:block;padding-bottom:9px}
+.c .bar{display:block;height:6px;background:#5f1223;margin-top:8px}.c .bar i{display:block;height:100%;background:#ffcb1f}
+.c .shorts{padding:18px 16px}
+.c .short .t{font-size:17px;padding-top:6px}
+.c .nav{background:#fff;border-top:4px solid #161616}.c .nav [aria-current]{background:#ffcb1f;font-weight:700}
+
+@media(max-width:1000px){
+ .page-head{padding:18px 16px 6px}
+ .picker{display:flex;gap:8px;padding:8px 16px;position:sticky;top:0;background:#d5dade;z-index:5}
+ .picker button{flex:1;min-height:44px;text-align:center;background:#fff;border-radius:8px}
+ .picker [aria-pressed=true]{background:#1c2329;color:#fff}
+ .stage{padding:10px 14px 32px}
+ .option{display:none;flex:0 1 400px}.option.show{display:block}
+ .option>p{min-height:0}
+}
+@media(prefers-reduced-motion:reduce){.toast{transition:none}}
+</style>
+</head>
+<body>
+<header class="page-head">
+  <h1>Which look feels right?</h1>
+  <p>The same Home screen in three styles. Scroll inside each phone, and try the tabs and the language buttons. Videos and channels are made-up samples.</p>
+</header>
+<div class="picker" id="picker"></div>
+<main class="stage" id="stage"></main>
+<div class="toast" id="toast" role="status"></div>
+<script>
+const V=[
+ {t:'Loops explained with a cricket scoreboard',l:'en',d:'14 min',k:['you'],c:'Sample channel 1',a:'loop'},
+ {t:'Python में Functions क्या होते हैं?',l:'hi',d:'22 min',k:['you'],c:'Sample channel 2',a:'func'},
+ {t:'Build an expense tracker in one sitting',l:'en',d:'1 hr 35 min',k:['you','one'],c:'Sample channel 3',a:'calc',f:1},
+ {t:'Python पूरा course, zero से',l:'hi',d:'10 hr 20 min',k:['you','one'],c:'Sample channel 2',a:'full'},
+ {t:'NumPy arrays for complete beginners',l:'en',d:'58 min',k:['you','lib'],c:'Sample channel 4',a:'grid'},
+ {t:'Pandas से data साफ़ करना सीखें',l:'hi',d:'41 min',k:['you','lib'],c:'Sample channel 5',a:'grid'},
+ {t:'Two pointers: your first DSA pattern',l:'en',d:'27 min',k:['you','dsa'],c:'Sample channel 1',a:'list'}];
+const S=[
+ {t:'List slicing in 45 seconds',l:'en',d:'0:45',a:'list'},{t:'f-string का सही use',l:'hi',d:'0:58',a:'func'},
+ {t:'When to use a while loop',l:'en',d:'1:20',a:'loop'},{t:'Tuple और List में फ़र्क',l:'hi',d:'0:52',a:'grid'}];
+const L=[['Install Python and say hello','18 min','done'],['Variables and data types','24 min','done'],['If and else','21 min','done'],['Loops','32 min','now'],['Functions','28 min',''],['Lists and dictionaries','36 min',''],['Your first project','52 min','']];
+const TABS=[['you','For you'],['short','Shorts'],['one','One-shot'],['step','Step by step'],['lib','Libraries'],['dsa','DSA']];
+const O=[
+ {id:'a',n:'1. Evening desk',p:'Dark and quiet, with one warm lamp colour. Closest to the video apps you know.'},
+ {id:'b',n:'2. School notebook',p:'Ruled paper and a red margin. It feels like studying, not entertainment.'},
+ {id:'c',n:'3. Railway station',p:'Yellow Hindi and English station boards. Each video is a stop on your line.'}];
+const P={loop:['#f05a3c','<circle cx="80" cy="45" r="24" fill="none" stroke="#fff" stroke-width="9" stroke-dasharray="116 35"/><path d="M94 14l16 12-19 8z" fill="#fff"/>'],
+ func:['#2f6fde','<path d="M14 45h30M116 45h30" stroke="#fff" stroke-width="7"/><rect x="46" y="20" width="68" height="50" fill="#fff"/><circle cx="80" cy="45" r="12" fill="#2f6fde"/>'],
+ calc:['#0f8a6a','<rect x="54" y="8" width="52" height="74" fill="#fff"/><path d="M62 18h36v14H62z" fill="#0f8a6a"/><g fill="#0f8a6a"><path d="M62 40h9v9h-9zM76 40h9v9h-9zM90 40h9v9h-9zM62 54h9v9h-9zM76 54h9v9h-9zM62 68h9v9h-9zM76 68h9v9h-9z"/><path d="M90 54h9v23h-9z"/></g>'],
+ full:['#6a3fb0','<g fill="#fff"><path d="M30 62h22v12H30zM54 48h22v26H54zM78 32h22v42H78zM102 14h22v60h-22z"/></g>'],
+ grid:['#d4860b','<g fill="#fff"><path d="M44 12h20v20H44zM70 12h20v20H70zM96 12h20v20H96zM44 37h20v20H44zM96 37h20v20H96zM44 62h20v20H44zM70 62h20v20H70zM96 62h20v20H96z"/></g><path d="M70 37h20v20H70z" fill="#5b3500"/>'],
+ list:['#15788f','<g fill="#fff"><path d="M14 34h24v24H14zM68 34h24v24H68zM122 34h24v24h-24z" /><path d="M41 34h24v24H41zM95 34h24v24H95z" opacity=".55"/></g><path d="M26 22v8M134 22v8" stroke="#fff" stroke-width="6"/>']};
+const art=(k,s)=>`<svg class="art" viewBox="${s?'35 -25 90 140':'0 0 160 90'}" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect x="-60" y="-60" width="300" height="240" fill="${P[k][0]}"/>${P[k][1]}</svg>`;
+const I={Home:'<path d="M3 11l9-8 9 8v10h-6v-6H9v6H3z"/>',Search:'<circle cx="11" cy="11" r="7"/><path d="M16 16l5 5"/>',Saved:'<path d="M6 3h12v18l-6-5-6 5z"/>',Settings:'<path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/>'};
+const lang=l=>l=='hi'?'Hindi':'English';
+const st={a:{tab:'you',l:'all'},b:{tab:'you',l:'all'},c:{tab:'you',l:'all'}};
+const find='<span class="find">New find</span>';
+function video(o,v){
+ const f=v.f?find:'';
+ if(o=='b')return`<button class="video row" data-say="${v.t}"><span class="margin">${v.d.replace(' hr ',' hr<br>')}</span><span class="words">${art(v.a)}${f}<span class="t">${v.t}</span><span class="m">${v.c}, ${lang(v.l)}</span></span></button>`;
+ if(o=='c')return`<button class="video stop${v.f?' isfind':''}" data-say="${v.t}"><span class="words">${f}<span class="t">${v.t}</span><span class="m">${v.d}, ${lang(v.l)}, ${v.c}</span></span>${art(v.a)}</button>`;
+ return`<button class="video" data-say="${v.t}">${art(v.a)}<span class="words">${f}<span class="t">${v.t}</span><span class="m">${v.c}, ${v.d}, ${lang(v.l)}</span></span></button>`}
+function resume(o){
+ const bar='<span class="bar"><i style="width:44%"></i></span>';
+ if(o=='b')return`<button class="resume row" data-say="Loops, from 14:05"><span class="margin">18 min left</span><span class="words"><span class="t">Continue: Loops</span><span class="m">Lesson 4 of 7, Python from zero</span></span></button>`;
+ if(o=='c')return`<div class="stop"><button class="resume" data-say="Loops, from 14:05"><span class="t">Next stop: Loops</span><span class="m">Lesson 4 of 7, 18 min left</span>${bar}</button></div>`;
+ return`<button class="resume" data-say="Loops, from 14:05"><b>Continue: Loops</b>Lesson 4 of 7, 18 min left${bar}</button>`}
+function lessons(o){return L.map((x,i)=>{
+ const s=x[2]=='done'?'Watched':x[2]=='now'?'18 min left':x[1];
+ if(o=='b')return`<button class="lesson row ${x[2]}" data-say="${x[0]}"><span class="margin">${i+1}</span><span class="words"><span class="t">${x[0]}</span><span class="m">${s}</span></span></button>`;
+ if(o=='c')return`<button class="lesson stop ${x[2]}" data-say="${x[0]}"><span class="t">${x[0]}</span><span class="m">${s}</span></button>`;
+ return`<button class="lesson ${x[2]}" data-say="${x[0]}"><span>${i+1}</span><span><span class="t">${x[0]}</span><span class="m">${s}</span></span></button>`}).join('')}
+function feed(o){
+ const s=st[o],ok=v=>s.l=='all'||v.l==s.l;let h='';
+ if(s.tab=='short')return`<div class="shorts">${S.filter(ok).map(v=>`<button class="short" data-say="${v.t}">${art(v.a,1)}<span class="t">${v.t}</span><span class="m">${v.d}, ${lang(v.l)}</span></button>`).join('')}</div>`;
+ if(s.tab=='step')h=lessons(o);
+ else{const r=V.filter(v=>v.k.includes(s.tab)&&ok(v));
+  if(!r.length)return`<p class="empty">No ${lang(s.l)} videos here yet. Choose Both to see more.</p>`;
+  h=(s.tab=='you'?resume(o):'')+r.map(v=>video(o,v)).join('')}
+ return o=='c'?`<div class="line">${h}</div>`:s.tab=='step'?`<div class="lessons">${h}</div>`:h}
+function draw(o){
+ const s=st[o],el=document.querySelector('.phone.'+o),tx=el.querySelector('.tabs')?.scrollLeft||0;
+ const langs=[['all','Both'],['hi','हिंदी'],['en','English']].map(x=>`<button data-l="${x[0]}" aria-pressed="${s.l==x[0]}">${x[1]}</button>`).join('');
+ el.innerHTML=`<div class="scroll"><div class="top"><button class="field" data-say="the field list">${o=='c'?'<small>पायथन</small>Python':'Python'}</button><div class="langs">${langs}</div></div><div class="tabs">${TABS.map(x=>`<button data-t="${x[0]}" aria-pressed="${s.tab==x[0]}">${x[1]}</button>`).join('')}</div><div class="feed">${feed(o)}</div></div><nav class="nav" aria-label="Main">${Object.keys(I).map((k,i)=>`<button ${i?`data-say="${k}"`:'aria-current="page"'}><svg viewBox="0 0 24 24" aria-hidden="true">${I[k]}</svg>${k}</button>`).join('')}</nav>`;
+ el.querySelector('.tabs').scrollLeft=tx}
+stage.innerHTML=O.map((o,i)=>`<section class="option ${i?'':'show'}" id="o-${o.id}"><h2>${o.n}</h2><p>${o.p}</p><div class="phone ${o.id}" data-o="${o.id}"></div></section>`).join('');
+picker.innerHTML=O.map((o,i)=>`<button data-p="${o.id}" aria-pressed="${!i}">Look ${i+1}</button>`).join('');
+O.forEach(o=>draw(o.id));
+let timer;
+document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset,ph=b.closest('.phone');
+ if(d.p){document.querySelectorAll('.option').forEach(x=>x.classList.toggle('show',x.id=='o-'+d.p));picker.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x==b));return}
+ if(ph&&(d.t||d.l)){const o=ph.dataset.o;if(d.t)st[o].tab=d.t;else st[o].l=d.l;draw(o);ph.querySelector(d.t?`[data-t=${d.t}]`:`[data-l=${d.l}]`).focus({preventScroll:true});return}
+ if(d.say){toast.textContent='This would open: '+d.say;toast.classList.add('on');clearTimeout(timer);timer=setTimeout(()=>toast.classList.remove('on'),1800)}});
+</script>
+</body>
+</html>

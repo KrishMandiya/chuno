@@ -1,0 +1,356 @@
+<!DOCTYPE html>
+<html lang="en" data-mode="light" data-accent="green">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Focus Feed: clickable design</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800;900&family=Mukta:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* Every value here is provisional until the style is approved. */
+:root{--bg:#fff;--soft:#eff2f1;--ink:#191c1f;--mute:#5a6268;--faint:#858d92;--line:#e1e6e4;--on:#fff}
+[data-mode=dark]{--bg:#17191c;--soft:#272a2f;--ink:#f4f6f7;--mute:#b0b7bd;--faint:#7d858c;--line:#33373c;--on:#14171a}
+[data-accent=green]{--ac:#08794a}[data-accent=blue]{--ac:#1f57e7}[data-accent=coral]{--ac:#c93a24}[data-accent=plum]{--ac:#8a2fb8}
+[data-mode=dark][data-accent=green]{--ac:#58d99b}[data-mode=dark][data-accent=blue]{--ac:#94b2ff}[data-mode=dark][data-accent=coral]{--ac:#ff9d89}[data-mode=dark][data-accent=plum]{--ac:#dba8f7}
+*{box-sizing:border-box;margin:0}
+body{font:16px/1.45 Figtree,Mukta,sans-serif;background:#c9d1d0;color:#191c1f}
+[data-mode=dark] body{background:#3a4044;color:#fff}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;text-align:left}
+button:focus-visible{outline:3px solid var(--ac);outline-offset:3px}
+.head{max-width:1250px;margin:auto;padding:22px 24px 4px;display:flex;flex-wrap:wrap;gap:14px 32px;align-items:center;justify-content:space-between}
+.head h1{font-size:24px;font-weight:800;line-height:1.2}
+.head p{font-size:15px}
+.ctl{display:flex;gap:8px;align-items:center}
+.sw{width:44px;height:44px;border-radius:50%;border:5px solid transparent;background-clip:padding-box}
+.sw[aria-pressed=true]{box-shadow:0 0 0 3px currentColor}
+.mode{min-height:44px;padding:0 18px;border-radius:22px;background:#191c1f;color:#fff;font-weight:600;margin-left:10px}
+[data-mode=dark] .mode{background:#fff;color:#191c1f}
+.views{display:none}
+.stage{display:flex;gap:30px;justify-content:center;padding:20px 24px 44px}
+figure{flex:0 1 384px;min-width:0}
+figcaption{font-weight:700;padding:0 0 10px 6px}
+.ph{position:relative;height:min(800px,calc(100vh - 60px));min-height:600px;border-radius:44px;overflow:hidden;background:var(--bg);color:var(--ink);box-shadow:0 0 0 8px #191c1f,0 24px 50px -18px #0006}
+.sc{height:100%;overflow-y:auto;scrollbar-width:none}.sc::-webkit-scrollbar,.hs::-webkit-scrollbar{display:none}
+.hs{display:flex;overflow-x:auto;scrollbar-width:none}
+svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.cv{position:relative;display:block;overflow:hidden;background:#222;container-type:inline-size}
+.cv>svg{display:block;width:100%;height:100%}
+.len{position:absolute;right:8px;bottom:8px;background:#000c;color:#fff;font-size:13px;font-weight:600;padding:2px 7px;border-radius:7px}
+.bar{display:block;height:5px;border-radius:3px;background:#ffffff59;overflow:hidden}.bar i{display:block;height:100%;background:#fff;border-radius:3px}
+
+/* Home */
+.top{display:flex;align-items:center;padding:26px 12px 4px 20px}
+.fields{flex:1;min-width:0;gap:14px;align-items:baseline}
+.fields button{font-size:19px;font-weight:700;color:var(--faint);min-height:48px;transition:font-size .15s}
+.fields [aria-pressed=true]{font-size:31px;font-weight:800;color:var(--ink);letter-spacing:-.02em}
+.ib{width:48px;height:48px;display:grid;place-items:center;border-radius:50%}
+.hero{display:block;width:calc(100% - 32px);margin:6px 16px 0;border-radius:28px;overflow:hidden;position:relative;color:#fff}
+.hero .cv{aspect-ratio:4/3.5}
+.hero .in{position:absolute;inset:auto 0 0;padding:70px 20px 20px;background:linear-gradient(#0000,#000000b8 62%)}
+.hero b{display:block;font-size:27px;line-height:1.15;font-weight:800;letter-spacing:-.01em}
+.hero .r{display:flex;align-items:flex-end;gap:14px;margin-bottom:14px}.hero .r span:first-child{flex:1}
+.go{width:56px;height:56px;border-radius:50%;background:#fff;color:#15211b;display:grid;place-items:center;flex:none}
+.go svg{fill:currentColor;width:26px;height:26px}
+.chips{gap:8px;padding:18px 16px 16px;position:sticky;top:0;background:var(--bg);z-index:2}
+.chips button{flex:none;min-height:44px;padding:0 17px;border-radius:15px;background:var(--soft);font-weight:600;font-size:15px}
+.chips [aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.ib.lang{margin-left:10px;flex:none;font-weight:800;font-size:18px;background:var(--soft);text-align:center;width:46px;height:46px;border-radius:15px}
+.feed{padding:0 16px 116px;display:grid;gap:22px}
+.big,.row{width:100%;display:block}
+.big .cv{border-radius:22px;aspect-ratio:16/9}
+.big .t{display:block;font-size:19px;line-height:1.28;font-weight:700;margin-top:11px}
+.m{display:block;color:var(--mute);font-size:15px;margin-top:2px}
+.row{display:grid;grid-template-columns:148px 1fr;gap:14px;align-items:center}
+.row .cv{border-radius:16px;aspect-ratio:16/10}
+.row .t{display:block;font-weight:700;line-height:1.28;font-size:16px}
+.new{display:inline-block;color:var(--ac);font-weight:700;font-size:15px;margin-top:10px}
+.new+.t{margin-top:1px!important}
+.dock{position:absolute;left:16px;right:16px;bottom:16px;height:68px;border-radius:26px;background:var(--bg);box-shadow:0 0 0 1px var(--line),0 12px 30px -8px #0005;display:grid;grid-template-columns:repeat(4,1fr);padding:6px;z-index:3}
+.dock button{display:grid;place-items:center;align-content:center;gap:1px;font-size:12.5px;font-weight:600;border-radius:20px;color:var(--mute)}
+.dock [aria-current]{background:var(--ac);color:var(--on)}
+.none{padding:18px 4px;color:var(--mute)}
+
+/* Shorts */
+.sh{height:100%;color:#fff;position:relative}
+.sh .cv{height:100%}
+.sh .up{position:absolute;inset:0 0 auto;padding:30px 22px 40px;display:flex;justify-content:space-between;align-items:center;background:linear-gradient(#0009,#0000);font-weight:700}
+.sh .up b{font-size:22px;font-weight:800}
+.sh .dn{position:absolute;inset:auto 0 0;padding:110px 20px 102px;background:linear-gradient(#0000,#0c1020ee 48%)}
+.sh h2{font-size:27px;line-height:1.16;font-weight:800}
+.sh .dn p{margin:4px 0 16px;color:#e2e6ec}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.btn{min-height:52px;border-radius:17px;font-weight:700;display:flex;align-items:center;justify-content:center;gap:8px}
+.btn.w{background:#fff;color:#191c1f}.btn.g{background:#ffffff33}
+.sh .pl{position:absolute;left:50%;top:38%;translate:-50% -50%;width:76px;height:76px}.sh .pl svg{width:34px;height:34px}
+.sh .bar{position:absolute;left:20px;right:20px;bottom:94px}
+
+/* Watch */
+.wt .cv{aspect-ratio:16/10}
+.wt .tm{pointer-events:none}
+.wt .cv .go{position:absolute;left:50%;top:52%;translate:-50% -50%}
+.wt .bk{position:absolute;left:14px;top:20px;background:#0007;color:#fff;width:44px;height:44px;border-radius:50%;display:grid;place-items:center}
+.wt .tm{position:absolute;left:0;right:0;bottom:0;padding:34px 18px 14px;background:linear-gradient(#0000,#000000a8);color:#fff;font-size:13px;font-weight:600}
+.wt .tm .bar{margin-top:5px}
+.wt .bd{padding:20px 20px 110px}
+.wt h2{font-size:25px;line-height:1.18;font-weight:800;letter-spacing:-.01em}
+.ch{display:flex;align-items:center;gap:12px;margin:16px 0}
+.ch .av{width:46px;height:46px;border-radius:50%;background:#dff0e7;color:#0c5a39;display:grid;place-items:center;font-weight:800}
+.ch span.n{flex:1;font-weight:700;line-height:1.25}
+.tr{min-height:44px;padding:0 18px;border-radius:15px;background:var(--ac);color:var(--on);font-weight:700}
+.tr[aria-pressed=true]{background:var(--soft);color:var(--ink)}
+.act{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.act button{min-height:66px;border-radius:18px;background:var(--soft);display:grid;place-items:center;align-content:center;gap:3px;font-size:14px;font-weight:600}
+.act [aria-pressed=true]{color:var(--ac)}.act [aria-pressed=true] svg{fill:currentColor}
+.wt h3{font-size:20px;font-weight:800;margin:26px 0 2px}
+.wt .pr{display:flex;gap:4px;margin:10px 0 8px}.wt .pr i{flex:1;height:7px;border-radius:4px;background:var(--line)}.wt .pr i.y{background:var(--ac)}
+.les{display:grid;grid-template-columns:40px 1fr auto;gap:12px;align-items:center;width:100%;min-height:60px}
+.les .no{width:38px;height:38px;border-radius:13px;background:var(--soft);display:grid;place-items:center;font-weight:700}
+.les.y .no{background:var(--ac);color:var(--on)}.les b{font-weight:600;line-height:1.25}.les.now b{font-weight:800}.les.now .no{box-shadow:0 0 0 2.5px var(--ac)}
+.les .m{margin:0}
+.toast{position:fixed;left:50%;bottom:22px;translate:-50% 0;background:#191c1f;color:#fff;font-weight:600;padding:12px 20px;border-radius:16px;opacity:0;pointer-events:none;transition:opacity .15s;z-index:9;max-width:90vw}
+.toast.on{opacity:1}
+@media(max-width:1020px){
+ .head{padding:16px 16px 0}.head p{display:none}.head h1{font-size:20px}
+ .views{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;padding:12px 16px 0}
+ .views button{min-height:44px;text-align:center;border-radius:15px;background:#fff;color:#191c1f;font-weight:700}
+ .views [aria-pressed=true]{background:#191c1f;color:#fff}
+ figure{display:none;flex-basis:410px}figure.on{display:block}figcaption{display:none}
+ .stage{padding:18px 16px 30px}
+}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+/* Prototype additions */
+html,body{height:100%}
+.wrap{display:flex;gap:48px;justify-content:center;align-items:flex-start;padding:28px 24px;min-height:100%}
+.side{width:250px;padding-top:8px}.side h1{font-size:24px;font-weight:800;line-height:1.2}.side p{font-size:15px;margin:8px 0 14px}
+.side button{display:block;width:100%;min-height:44px;padding:0 14px;border-radius:13px;font-weight:600}
+.side button:hover{background:#ffffff59}[data-mode=dark] .side button:hover{background:#ffffff1f}
+.side [aria-current]{background:#191c1f!important;color:#fff}[data-mode=dark] .side [aria-current]{background:#fff!important;color:#191c1f}
+.ph{width:392px;flex:none;height:min(820px,calc(100vh - 56px))}
+.pg{padding:26px 20px 116px}.pg h1{font-size:31px;font-weight:800;letter-spacing:-.02em;line-height:1.15}
+.pg h2{font-size:20px;font-weight:800;margin:28px 0 10px}
+.sub{color:var(--mute);margin-top:6px}
+.bkr{display:flex;align-items:center;gap:6px;min-height:44px;font-weight:600;margin:-8px 0 6px -6px}
+.list{display:grid;gap:18px}
+.inp{width:100%;min-height:54px;border-radius:17px;border:1.5px solid var(--line);background:var(--soft);color:var(--ink);font:inherit;font-size:17px;padding:0 16px}
+.inp::placeholder{color:var(--mute);opacity:1}.inp:focus{outline:3px solid var(--ac);outline-offset:1px}
+.sb{display:grid;grid-template-columns:1fr 54px;gap:8px;margin:16px 0 8px}
+.prim,.sec,.dang{width:100%;min-height:54px;border-radius:17px;font-weight:700;text-align:center;padding:8px 16px}
+.prim{background:var(--ac);color:var(--on)}.sec{background:var(--soft)}.dang{background:#b3261e;color:#fff}
+.sb .prim{display:grid;place-items:center;padding:0}
+.set{border-top:1px solid var(--line)}.set>button,.set>div{display:flex;align-items:center;gap:14px;width:100%;min-height:64px;padding:10px 0;border-bottom:1px solid var(--line)}
+.set .x{flex:1}.set b{display:block;font-weight:600}.set .m{margin:0}.set>button>svg:last-child{color:var(--mute)}
+.tg{width:54px;height:32px;border-radius:16px;background:var(--faint);flex:none;position:relative;transition:background .15s}
+.tg::after{content:"";position:absolute;left:4px;top:4px;width:24px;height:24px;border-radius:50%;background:#fff;transition:left .15s}
+[aria-checked=true] .tg{background:var(--ac)}[aria-checked=true] .tg::after{left:26px}
+.pick{display:grid;gap:10px;margin:22px 0}
+.pick button{display:flex;align-items:center;gap:14px;min-height:82px;padding:10px 16px 10px 10px;border-radius:22px;background:var(--soft);box-shadow:inset 0 0 0 0 var(--ac)}
+.pick .cv{width:92px;height:62px;border-radius:14px;flex:none}.pick .x{flex:1}.pick b{display:block;font-size:18px;font-weight:700}
+.pick [aria-pressed=true]{box-shadow:inset 0 0 0 3px var(--ac)}
+.ck{width:28px;height:28px;border-radius:50%;box-shadow:inset 0 0 0 2px var(--faint);display:grid;place-items:center;color:transparent}.ck svg{width:18px;height:18px;stroke-width:3}
+[aria-pressed=true] .ck{background:var(--ac);color:var(--on);box-shadow:none}
+.steps{display:flex;gap:6px;margin-bottom:26px}.steps i{flex:1;height:6px;border-radius:3px;background:var(--line)}.steps i.y{background:var(--ac)}
+.setup{height:100%;display:flex;flex-direction:column;padding:34px 22px 24px;overflow-y:auto}.setup h1{font-size:33px;line-height:1.1;font-weight:800;letter-spacing:-.02em}
+.setup p{margin-top:12px;color:var(--mute)}.setup .end{margin-top:auto;padding-top:22px;display:grid;gap:10px}
+.collage{display:grid;grid-template-columns:1.5fr 1fr;grid-template-rows:112px 88px;gap:10px;margin-bottom:26px}.collage .cv{border-radius:20px}.collage .cv:first-child{grid-row:span 2}
+.guide{padding-left:0;list-style:none;display:grid;gap:14px;margin-top:20px}.guide li{display:grid;grid-template-columns:40px 1fr;gap:12px}.guide li>span:first-child{width:38px;height:38px;border-radius:13px;background:var(--ac);color:var(--on);display:grid;place-items:center;font-weight:800}
+.note{background:var(--soft);border-radius:18px;padding:14px 16px;margin-top:18px}
+.empty{text-align:left;padding:26px 0}.empty b{font-size:19px}.empty .prim{margin-top:16px}
+.veil{position:absolute;inset:0;background:#0008;z-index:8;display:flex;align-items:flex-end}
+.sheet{background:var(--bg);width:100%;border-radius:30px 30px 0 0;padding:26px 20px 24px;display:grid;gap:12px}.sheet h2{font-size:24px;font-weight:800;line-height:1.2}
+.toast{display:flex;gap:16px;align-items:center;position:absolute;bottom:96px;width:max-content;max-width:calc(100% - 32px)}.toast.on{pointer-events:auto}.toast button{color:#8ff0bd;font-weight:700;min-height:32px}
+.dock.d3{grid-template-columns:repeat(3,1fr)}
+@media(max-width:760px){
+ .side{display:none}.wrap{display:block;padding:0}.ph{width:100%;height:100dvh;min-height:0;border-radius:0;box-shadow:none}
+}
+.ib.lang{width:auto;padding:0 12px;font-size:14px;font-weight:700}
+.subs{display:grid;gap:14px;margin:18px 0}.subs>div{background:var(--soft);border-radius:24px;padding:12px}.sr{display:flex;align-items:center;gap:14px;margin-bottom:12px}.sr .cv{width:92px;height:62px;border-radius:14px;flex:none}.sr .x{flex:1}.sr b{display:block;font-size:18px;font-weight:700;line-height:1.25}
+.subs .off .cv{opacity:.45}.subs .sec{background:var(--bg);min-height:46px;border-radius:14px;font-size:15px}.subs .sec[aria-pressed=true]{background:var(--ac);color:var(--on)}
+.av2{width:52px;height:52px;border-radius:50%;background:#dff0e7;color:#0c5a39;display:grid;place-items:center;font-weight:800;margin-left:6px}
+.chips .lg{display:flex;align-items:center;gap:7px;background:none;box-shadow:inset 0 0 0 1.5px var(--line);padding:0 14px 0 11px}.chips .lg svg{width:20px;height:20px}
+.fields button{white-space:nowrap;flex:none;max-width:100%;overflow:hidden;text-overflow:ellipsis}.fields .ln[aria-pressed=true]{font-size:27px}
+</style>
+</head>
+<body>
+<div class="wrap"><aside class="side"><h1>Focus Feed</h1><p>Use the phone like a real app, or jump to a screen. Everything in it is a sample.</p><div id="side"></div></aside>
+<main class="ph"><div id="app" tabindex="-1" style="height:100%;outline:0"></div><div id="sheet"></div><div class="toast" id="toast" role="status"></div></main></div>
+<script>
+const ic={home:'<path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/>',shorts:'<rect x="6" y="3" width="12" height="18" rx="3.5"/><path d="M10.5 9.5v5l4-2.5z"/>',search:'<circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/>',save:'<path d="M6.5 4h11v16L12 16l-5.500 4z"/>',set:'<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/>',play:'<path d="M8 5l11 7-11 7z"/>',back:'<path d="M15 5l-7 7 7 7"/>',no:'<circle cx="12" cy="12" r="8.500"/><path d="M6 6l12 12"/>',hide:'<path d="M3 12s3.500-6 9-6 9 6 9 6-3.500 6-9 6-9-6-9-6zM4 4l16 16"/>',ok:'<path d="M5 12.500l4.500 4.500L19 7.500"/>',globe:'<circle cx="12" cy="12" r="8.500"/><path d="M3.500 12h17M12 3.500c5 5 5 12 0 17M12 3.500c-5 5-5 12 0 17"/>',next:'<path d="M6 9l6 6 6-6"/>'};
+const I=k=>`<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${ic[k]}</svg>`;
+const T=(x,y,s,f,t,o=1,w=900,a='start')=>`<text x="${x}" y="${y}" font-size="${s}" fill="${f}" opacity="${o}" font-weight="${w}" text-anchor="${a}" font-family="Figtree,Mukta,sans-serif" letter-spacing="-${(s*.04).toFixed(1)}">${t}</text>`;
+/* Sample covers drawn from what each lesson teaches. Real YouTube thumbnails replace them. */
+const C={
+ loop:()=>[`#ff6b3d`,`<circle cx="262" cy="82" r="126" fill="#ff8b5c"/><circle cx="262" cy="82" r="84" fill="#ffab7d"/><circle cx="262" cy="82" r="44" fill="#ffd2ae"/>`+T(18,82,62,'#3a0d00','for',.28)+T(18,122,62,'#3a0d00','for',.55)+T(18,162,62,'#fff','for')],
+ loopH:()=>[`#ff6b3d`,`<circle cx="236" cy="72" r="132" fill="#ff8b5c"/><circle cx="236" cy="72" r="88" fill="#ffab7d"/><circle cx="236" cy="72" r="46" fill="#ffd2ae"/>`+T(18,70,58,'#fff','for')],
+ loopW:()=>[`#ff6b3d`,`<circle cx="160" cy="92" r="150" fill="#ff7f4f"/><circle cx="160" cy="92" r="104" fill="#ff9a6b"/><circle cx="160" cy="92" r="60" fill="#ffc09a"/>`],
+ cashH:()=>[`#0d6b52`,`<g fill="#24a37d"><rect x="124" y="76" width="26" height="140" rx="8"/><rect x="157" y="54" width="26" height="160" rx="8"/><rect x="190" y="66" width="26" height="150" rx="8"/></g><rect x="223" y="26" width="26" height="190" rx="8" fill="#ffd84d"/>`+T(18,84,86,'#fff','₹')],
+ func:()=>[`#2b4bd8`,`<rect x="176" y="-30" width="190" height="260" rx="40" fill="#4a69ee" transform="rotate(14 270 90)"/><rect x="226" y="-30" width="190" height="260" rx="40" fill="#7f98ff" transform="rotate(14 320 90)"/>`+T(20,112,82,'#fff','def')+T(176,112,82,'#ffd84d','( )')],
+ cash:()=>[`#0d6b52`,`<g fill="#24a37d"><rect x="168" y="112" width="30" height="90" rx="9"/><rect x="206" y="82" width="30" height="120" rx="9"/><rect x="244" y="98" width="30" height="100" rx="9"/></g><rect x="282" y="40" width="30" height="160" rx="9" fill="#ffd84d"/>`+T(18,138,136,'#fff','₹')],
+ full:()=>[`#5a2a86`,`<g><path d="M96 180v-26h56v-28h56v-30h56v-32h60v116z" fill="#7f45b5"/><path d="M152 126h56M208 96h56M264 64h60" stroke="#ffc4e8" stroke-width="6"/></g>`+T(18,78,60,'#fff','Zero')+T(18,108,24,'#ffc4e8','se hero',1,800)],
+ grid:()=>[`#ffc02e`,(()=>{let s='';for(let r=0;r<3;r++)for(let c=0;c<5;c++){const h=r==1&&c==2;s+=`<rect x="${28+c*54}" y="${15+r*52}" width="48" height="46" rx="12" fill="${h?'#a3261f':'#ffdb80'}"/>`+T(52+c*54,46+r*52,23,h?'#fff':'#5a3b00',(r*5+c*3)%10,1,800,'middle')}return s})()],
+ table:()=>[`#0f7f94`,`<rect x="104" y="24" width="250" height="190" rx="18" fill="#fff"/><rect x="104" y="24" width="250" height="38" rx="18" fill="#a9e4ec"/><g fill="#d7e6e9"><rect x="122" y="78" width="70" height="13" rx="6"/><rect x="212" y="78" width="90" height="13" rx="6"/><rect x="122" y="134" width="56" height="13" rx="6"/><rect x="212" y="134" width="70" height="13" rx="6"/></g><rect x="104" y="100" width="250" height="26" fill="#ffd84d"/>`+T(16,158,62,'#fff','df')],
+ ptr:()=>[`#d92f5f`,`<g fill="#ff86a6">${[0,1,2,3,4,5].map(i=>`<rect x="${16+i*49}" y="62" width="43" height="54" rx="12" ${i==1||i==4?'fill="#fff"':''}/>`).join('')}</g><path d="M74 146l12-18 12 18zM233 146l12-18 12 18z" transform="translate(-0.500)" fill="#ffd84d"/><path d="M96 153h140" stroke="#ffd84d" stroke-width="6" stroke-dasharray="2 13" stroke-linecap="round"/>`],
+ ai:()=>[`#3b2fb3`,`<g stroke="#a99fff" stroke-width="5"><path d="M160 90L62 42M160 90L58 138M160 90l98-48M160 90l102 48M160 90V14M160 90v80"/></g><g fill="#ffd84d"><circle cx="62" cy="42" r="15"/><circle cx="258" cy="42" r="15"/><circle cx="58" cy="138" r="15"/><circle cx="262" cy="138" r="15"/></g><circle cx="160" cy="90" r="42" fill="#fff"/>`+T(160,101,34,'#3b2fb3','AI',1,900,'middle')],
+ talk:()=>[`#e4572e`,`<path d="M30 28h180a20 20 0 0120 20v44a20 20 0 01-20 20H84l-26 22v-22H50a20 20 0 01-20-20z" fill="#fff"/><path d="M150 126h122a18 18 0 0118 18v40H132v-40a18 18 0 0118-18z" fill="#ffc6a8"/>`+T(50,87,40,'#a32c0a','Act as…')],
+};
+const cover=(k,p,sh)=>{const[c,b]=C[k]();return`<svg viewBox="${sh||'0 0 320 180'}" preserveAspectRatio="${p||'xMidYMid slice'}" aria-hidden="true"><rect x="-400" y="-500" width="1200" height="1200" fill="${c}"/>${b}</svg>`};
+const D={
+ Python:{h:['Loops','Python from zero, lesson 4 of 7','loopH'],v:[
+  ['Functions क्या होते हैं? आसान भाषा में','hi','22:10','Sample channel 2','func','you',0],
+  ['NumPy arrays for complete beginners','en','58:04','Sample channel 4','grid','lib',0],
+  ['Two pointers: your first DSA pattern','en','27:31','Sample channel 1','ptr','dsa',0],
+  ['Build an expense tracker in one sitting','en','1:35:00','Sample channel 3','cash','one',1],
+  ['Pandas से data साफ़ करना सीखें','hi','41:22','Sample channel 5','table','lib',0],
+  ['Python पूरा course, zero से','hi','10:20:00','Sample channel 2','full','one',0]],f:[['you','For you'],['one','One-shot'],['lib','Libraries'],['dsa','DSA']]},
+ AI:{h:['How agents think','AI agents, lesson 2 of 6','ai'],v:[
+  ['Write prompts that get better answers','en','16:40','Sample channel 6','talk','tips',0],
+  ['AI agent क्या है? 10 मिनट में','hi','10:12','Sample channel 7','ai','agent',0],
+  ['Your first agent, step by step','en','1:12:00','Sample channel 6','func','agent',1]],f:[['you','For you'],['tips','Prompting'],['agent','Agents']]},
+ Finance:{h:['Make a monthly budget','Money basics, lesson 1 of 5','cashH'],v:[
+  ['Track every rupee for 30 days','en','12:25','Sample channel 8','table','base',0],
+  ['Saving की शुरुआत कैसे करें','hi','18:02','Sample channel 9','cash','base',0],
+  ['How to spot a money scam','en','21:47','Sample channel 8','talk','safe',0]],f:[['you','For you'],['base','Basics'],['safe','Scams to avoid']]}};
+const S=[['List slicing in 45 seconds','English, Sample channel 1','ptr','-30 -270 380 690'],['f-string का सही use','Hindi, Sample channel 2','func','-30 -270 380 690'],['Rows and columns, simply','English, Sample channel 4','grid','-30 -270 380 690']];
+const L=[['Install Python','18 min','y'],['Variables','24 min','y'],['If and else','21 min','y'],['Loops','18 min left','now'],['Functions','28 min',''],['Lists and dictionaries','36 min',''],['Your first project','52 min','']];
+const LG={all:'Hindi + English',hi:'Hindi',en:'English'};
+let field='All',filt='you',lg='all';
+const q=s=>document.querySelector(s);
+/* The user's five subjects. "hi" means Hinglish. */
+const nn=(()=>{const L=[[60,[45,90,135]],[130,[25,68,112,155]],[200,[45,90,135]],[262,[90]]];let l='',c='';L.forEach(([x,ys],i)=>ys.forEach(y=>{c+=`<circle cx="${x}" cy="${y}" r="13" fill="${i==3?'#ffd84d':'#fff'}"/>`;L[i+1]?.[1].forEach(z=>l+=`<path d="M${x} ${y}L${L[i+1][0]} ${z}"/>`)}));return`<g stroke="#5fc9b8" stroke-width="2.500">${l}</g>${c}`})();
+Object.assign(C,{
+ net:()=>['#0b5f66',nn],
+ film:()=>['#b3245a',`<g><rect x="20" y="30" width="120" height="34" rx="9" fill="#ff9dbd"/><rect x="146" y="30" width="70" height="34" rx="9" fill="#fff"/><rect x="222" y="30" width="120" height="34" rx="9" fill="#ff9dbd"/><rect x="60" y="72" width="140" height="34" rx="9" fill="#ffd84d"/><rect x="206" y="72" width="60" height="34" rx="9" fill="#ff9dbd"/><rect x="20" y="114" width="240" height="22" rx="8" fill="#e0578a"/></g><path d="M176 14v142" stroke="#fff" stroke-width="5"/><path d="M164 6h24v12l-12 12-12-12z" fill="#fff"/>`],
+ hook:()=>['#f04e23',T(18,86,64,'#fff','Wait,')+T(18,142,50,'#ffd84d','what?')],
+ script:()=>['#30445c',`<g transform="rotate(-6 200 90)"><rect x="140" y="14" width="150" height="200" rx="12" fill="#fff"/><g fill="#c3ccd6"><rect x="158" y="36" width="76" height="11" rx="5"/><rect x="158" y="58" width="112" height="11" rx="5"/><rect x="158" y="108" width="112" height="11" rx="5"/><rect x="158" y="130" width="90" height="11" rx="5"/></g><rect x="152" y="76" width="124" height="24" rx="7" fill="#ffd84d"/></g>`+T(18,106,46,'#fff','Script')],
+ story:()=>['#5a2a86','<path d="M-10 150C60 150 70 60 130 84S200 20 236 34 290 130 340 120" fill="none" stroke="#ffc4e8" stroke-width="9" stroke-linecap="round"/><g fill="#ffd84d"><circle cx="130" cy="84" r="13"/><circle cx="236" cy="34" r="17"/><circle cx="292" cy="112" r="13"/></g>'],
+ grow:()=>['#0d6b52','<g fill="#24a37d"><rect x="30" y="112" width="46" height="90" rx="10"/><rect x="90" y="88" width="46" height="120" rx="10"/><rect x="150" y="62" width="46" height="140" rx="10"/></g><rect x="210" y="32" width="46" height="170" rx="10" fill="#ffd84d"/>'],
+ sell:()=>['#c93a24',T(18,112,86,'#fff','Sell')+'<circle cx="262" cy="58" r="34" fill="#ffd84d"/>'+T(262,72,38,'#7a1c0c','₹',1,900,'middle')],
+});
+const py=D.Python.v,ai=D.AI.v;delete D.Python;delete D.AI;delete D.Finance;
+py[3][5]='proj';py[0][0]='Functions kya hote hain? Easy explanation';py[4][0]='Pandas se data clean karna seekho';py[5][0]='Python full course in Hinglish';ai[1][0]='AI agent kya hai? 10 minute mein';
+const E=[['you','For you'],['one','One-shot']];
+D.All={h:['How agents think','AI agents, lesson 2 of 6','ai'],f:E,v:[]};
+D.AI={h:['How agents think','AI agents, lesson 2 of 6','ai'],f:[...E,['tips','Prompting'],['agent','Agents'],['tool','Tools']],v:[...ai,['AI tools for daily work, full guide','hi','3:12:00','Sample channel 7','net','one',0],['Pick the right AI tool for the job','en','14:26','Sample channel 6','func','tool',0]]};
+D.Content={h:['Edit your first video','Video editing basics, lesson 1 of 5','film'],f:[...E,['edit','Editing'],['story','Storytelling'],['script','Scripts'],['hook','Hooks']],v:[['Hooks that stop the scroll','en','11:48','Sample channel 10','hook','hook',0],['Video editing full course in Hinglish','hi','8:58:00','Sample channel 11','film','one',0],['Script kaise likhein? Step by step','hi','19:30','Sample channel 12','script','script',0],['Storytelling ka simple formula','hi','16:05','Sample channel 12','story','story',0],['Cut faster: five editing habits','en','12:40','Sample channel 13','film','edit',1]]};
+D['AI/ML']={h:['How a neural network learns','Machine learning, lesson 1 of 5','net'],f:[...E,['base','Foundations'],['app','Building AI apps'],['math','Maths']],v:[['Neural network kaise seekhta hai?','hi','26:15','Sample channel 14','net','base',0],['Build an app that answers from your files','en','1:48:00','Sample channel 15','func','app',0],['The maths you need, slowly','en','38:20','Sample channel 16','grid','math',0],['Machine learning full course in Hinglish','hi','7:40:00','Sample channel 14','full','one',0]]};
+D.Programming={h:['Loops','Python from zero, lesson 4 of 7','loopH'],f:[...E,['lib','Libraries'],['dsa','DSA'],['proj','Projects']],v:py};
+D.Business={h:['Find your first 10 customers','Selling basics, lesson 1 of 4','grow'],f:[...E,['sell','Selling'],['found','Being a founder'],['grow','Growth']],v:[['Sales call kaise karein? Real example','hi','23:18','Sample channel 17','sell','sell',0],['How founders choose what to build','en','31:02','Sample channel 18','script','found',0],['Price your product without guessing','en','17:44','Sample channel 18','cash','grow',0],['Business shuru karne se pehle ye samjho','hi','42:10','Sample channel 17','grow','found',0],['Start a small business, complete guide','hi','2:25:00','Sample channel 17','sell','one',0]]};
+S.splice(0,9,['Three hooks you can copy today','English, Sample channel 10','hook','-30 -270 380 690'],['AI agent in 60 seconds','Hinglish, Sample channel 7','ai','-30 -270 380 690'],['f-string ka sahi use','Hinglish, Sample channel 2','func','-30 -270 380 690'],['One edit that keeps people watching','English, Sample channel 13','film','-30 -270 380 690']);
+Object.assign(LG,{all:'Hinglish and English',hi:'Hinglish'});
+const SUB={AI:['Prompting, agents, tools','ai'],Content:['Editing, storytelling, scripts, hooks','film'],'AI/ML':['Foundations, building AI apps, maths','net'],Programming:['Python, libraries, DSA, projects','func'],Business:['Selling, being a founder, growth','grow']};
+const NAME=f=>f=='Content'?'Content creation':f=='AI/ML'?'AI/ML engineering':f;
+Object.assign(ic,{go:'<path d="M9 5l7 7-7 7"/>',yt:'<rect x="3" y="6" width="18" height="12" rx="4"/><path d="M10.500 9.500v5l4-2.500z"/>'});
+const V=[];for(const f in D)D[f].v.forEach((v,i)=>V.push({id:f+i,f,t:v[0],l:v[1],d:v[2],c:v[3],a:v[4],k:v[5],n:v[6]}));
+const HERO={AI:{id:'ha',f:'AI',t:'How agents think',l:'en',d:'24:00',c:'Sample channel 6',a:'ai',p:20},Content:{id:'hc',f:'Content',t:'Edit your first video',l:'hi',d:'34:00',c:'Sample channel 11',a:'film',p:12},'AI/ML':{id:'hm',f:'AI/ML',t:'How a neural network learns',l:'en',d:'28:00',c:'Sample channel 16',a:'net',p:6},Programming:{id:'hp',f:'Programming',t:'Loops explained with a cricket scoreboard',l:'en',d:'32:00',c:'Sample channel 1',a:'loopW',p:44},Business:{id:'hb',f:'Business',t:'Find your first 10 customers',l:'en',d:'22:00',c:'Sample channel 18',a:'grow',p:8}};
+HERO.All=HERO.AI;
+const YT=[{id:'y1',f:'',l:'en',d:'14:20',c:'Sample channel 20',a:'script'},{id:'y2',f:'',l:'hi',d:'33:05',c:'Sample channel 21',a:'story'},{id:'y3',f:'',l:'en',d:'48:12',c:'Sample channel 22',a:'grid'}];
+const CO={AI:['AI agents',[['What an agent is','12 min','y'],['How agents think','19 min left','now'],['Give an agent tools','26 min',''],['Agents and memory','22 min',''],['Skills','17 min',''],['Your first agent','1 hr 12 min','']]],Content:['Video editing basics',[['Edit your first video','30 min left','now'],['Cut out the boring parts','18 min',''],['Sound and music','22 min',''],['Text and captions','16 min',''],['Your first finished video','41 min','']]],'AI/ML':['Machine learning, step by step',[['How a neural network learns','26 min left','now'],['Data and training','31 min',''],['Your first model','44 min',''],['Language models','38 min',''],['Build an AI app','1 hr 20 min','']]],Programming:['Python from zero',L],Business:['Selling basics',[['Find your first 10 customers','20 min left','now'],['Talk to customers','19 min',''],['Make an offer','24 min',''],['Close the sale','27 min','']]]};
+const s={scr:'setup',arg:0,all:Object.keys(SUB),fields:new Set(Object.keys(SUB)),focus:new Set(['AI','Content']),add:{n:'',step:0,sel:new Set()},saved:new Set(['Content0']),bad:new Set(),hid:new Set(),trust:new Set(['Sample channel 1','Sample channel 2','Sample channel 6','Sample channel 7','Sample channel 10','Sample channel 11','Sample channel 12','Sample channel 14','Sample channel 17','Sample channel 18']),left:90,q:'',yt:0,shorts:1,rem:1,reminded:0,key:0,seen:1};
+const app=q('#app'),esc=x=>x.replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';'),lang=l=>l=='hi'?'Hinglish':'English';
+const find=id=>V.find(v=>v.id==id)||Object.values(HERO).find(v=>v.id==id)||YT.find(v=>v.id==id);
+const ok=v=>s.fields.has(v.f)&&!s.bad.has(v.id)&&!s.hid.has(v.c)&&(lg=='all'||v.l==lg);
+const dk=c=>{const x=[['home','Home'],['shorts','Shorts'],['search','Search'],['save','Saved']].filter(i=>s.shorts||i[0]!='shorts');return`<nav class="dock d${x.length}" aria-label="Main">${x.map(i=>`<button data-scr="${i[0]}" ${i[0]==c?'aria-current="page"':''}>${I(i[0])}${i[1]}</button>`).join('')}</nav>`};
+const card=(v,big)=>`<button class="${big?'big':'row'}" data-scr="watch" data-arg="${v.id}"><span class="cv">${cover(v.a,big||v.a=='ai'?'':'xMinYMid slice')}<span class="len">${v.d}</span></span><span>${v.n&&!s.trust.has(v.c)?'<span class="new">New find</span>':''}<span class="t">${esc(v.t)}</span><span class="m">${v.c}, ${lang(v.l)}</span></span></button>`;
+const back=t=>`<button class="bkr" data-back>${I('back')}${t}</button>`;
+const page=(h,d)=>`<div class="sc"><div class="pg">${h}</div></div>${d?dk(d):''}`;
+const sw=(k,t,m,on)=>`<button role="switch" aria-checked="${!!on}" data-sw="${k}"><span class="x"><b>${t}</b><span class="m">${m}</span></span><span class="tg"></span></button>`;
+const row=(scr,t,m)=>`<button data-scr="${scr}"><span class="x"><b>${t}</b><span class="m">${m}</span></span>${I('go')}</button>`;
+const tile=f=>`<span class="cv">${cover(SUB[f][1],f=='Programming'?'xMinYMid slice':'')}</span><span class="x"><b>${esc(NAME(f))}</b><span class="m">${esc(SUB[f][0])}</span></span>`;
+const fieldPick=()=>`<div class="pick">${s.all.map(f=>`<button data-pf="${esc(f)}" aria-pressed="${s.fields.has(f)}">${tile(f)}<span class="ck">${I('ok')}</span></button>`).join('')}</div>`;
+const SG=[['Sample channel 31','Hinglish'],['Sample channel 32','Hinglish'],['Sample channel 33','English'],['Sample channel 34','Hinglish'],['Sample channel 35','English'],['Sample channel 36','Hinglish']];
+const mix=()=>{const by=f=>V.filter(v=>v.f==f&&ok(v)),turn=a=>{const q=a.map(by),o=[];for(let i=0;q.some(x=>x[i]);i++)q.forEach(x=>x[i]&&o.push(x[i]));return o},A=turn([...s.fields].filter(f=>s.focus.has(f))),B=turn([...s.fields].filter(f=>!s.focus.has(f))),o=[];while(A.length||B.length)o.push(...A.splice(0,3),...B.splice(0,2));return o};
+const langPick=()=>`<div class="pick">${[['all','Hinglish and English','The widest choice'],['hi','Hinglish','Indian creators, Hindi and English mixed'],['en','English','Only English videos']].map(x=>`<button data-pl="${x[0]}" aria-pressed="${lg==x[0]}" style="padding-left:18px"><span class="x"><b>${x[1]}</b><span class="m">${x[2]}</span></span><span class="ck">${I('ok')}</span></button>`).join('')}</div>`;
+const R={
+ setup(n){const st=`<div class="steps" role="img" aria-label="Step ${n} of 3">${[1,2,3].map(i=>`<i class="${i<=n?'y':''}"></i>`).join('')}</div>`;
+  const p=[`<div class="collage"><span class="cv">${cover('func','xMinYMid slice')}</span><span class="cv">${cover('ai')}</span><span class="cv">${cover('ptr')}</span></div><h1>You choose what you see</h1><p>Pick what you want to learn. Your feed shows only that, and nothing you tap by accident will change it.</p><p>Your choices and history stay on this phone. Videos play through YouTube, which collects its own data.</p><div class="end"><button class="sec" data-scr="privacy">Read the privacy page</button><button class="prim" data-scr="setup" data-arg="1">Agree and start</button></div>`,
+  `${st}<h1>What do you want to learn?</h1><p>Choose up to 5. You can add your own subjects later.</p>${fieldPick()}<div class="end"><button class="prim" data-scr="setup" data-arg="2">Continue</button></div>`,
+  `${st}<h1>Which language is easier for you?</h1>${langPick()}<div class="end"><button class="prim" data-scr="setup" data-arg="3">Continue</button></div>`,
+  `${st}<h1>Connect YouTube</h1><p>The app needs your free YouTube key to find videos. It stays on this phone.</p><p><label for="key">Your YouTube key</label></p><input id="key" class="inp" value="sample-key" readonly><div class="note"><b>This is only a design.</b> The key here is a sample. Please don't type a real one.</div><div class="end">${s.key?`<p style="margin:0;color:var(--ac);font-weight:700" role="status">The key works. 100 searches a day.</p><button class="prim" data-done>Open my feed</button>`:`<button class="sec" data-scr="keyhelp">How to get a key</button><button class="prim" data-key>Test the key</button>`}</div>`];
+  return`<div class="setup">${p[n]}</div>`},
+ home(){if(field!='All'&&!s.fields.has(field))field='All';HERO.All=HERO[[...s.fields].find(f=>s.focus.has(f))||[...s.fields][0]];const h=HERO[field],d=field=='All'?{h:D[h.f].h,f:D.All.f}:D[field],r=(field=='All'?mix():V.filter(v=>v.f==field&&ok(v))).filter(v=>filt=='you'||v.k==filt);
+  return`<div class="sc" id="hs"><div class="top"><div class="fields hs">${['All',...s.fields].map(f=>`<button data-f="${esc(f)}" aria-pressed="${f==field}" ${f.length>9?'class="ln"':''}>${esc(f)}</button>`).join('')}</div><button class="ib" data-scr="settings" aria-label="Settings">${I('set')}</button></div>
+  <button class="hero" data-scr="watch" data-arg="${h.id}"><span class="cv">${cover(d.h[2],d.h[2]=='loopH'?'xMinYMin slice':'xMidYMin slice')}</span><span class="in"><span class="r"><span><b>${esc(d.h[0])}</b>${esc(d.h[1])}</span><span class="go">${I('play')}</span></span><span class="bar"><i style="width:${h.p}%"></i></span></span></button>
+  <div class="chips hs"><button class="lg" data-lang aria-label="Language: ${LG[lg]}. Tap to change">${I('globe')}${{all:'Both',hi:'Hinglish',en:'English'}[lg]}</button>${[d.f[0],d.f[1],['step','Step by step'],...d.f.slice(2)].map(x=>`<button data-t="${x[0]}" aria-pressed="${x[0]==filt}">${x[1]}</button>`).join('')}</div>
+  <div class="feed">${filt=='step'?`<div>${(field=='All'?[...s.fields].filter(f=>s.focus.has(f)||!s.focus.size):[field]).map(course).join('')}</div>`:r.map((v,i)=>card(v,i%3==0)).join('')||`<div class="empty"><b>No videos to show here</b><p class="sub">Try another tab, or tap ${{all:'Both',hi:'Hinglish',en:'English'}[lg]} above to change the language.</p></div>`}</div></div>${dk('home')}`},
+ shorts(){if(s.seen>10)return page(`<h1>That's 10 Shorts</h1><p class="sub">Ready for something deeper? This lesson explains one idea properly.</p><div style="margin:22px 0">${card(HERO.All,1)}</div><button class="sec" data-ns>Keep watching Shorts</button>`,'shorts');
+  const x=S.filter(v=>lg=='all'||v[1].startsWith('Hinglish')==(lg=='hi')),v=x[(s.seen-1)%x.length];
+  return`<div class="sh"><span class="cv">${cover(v[2],'xMidYMid slice',v[3])}</span><div class="up"><b>Shorts</b><span>${s.seen} of 10</span></div><button class="go pl" data-say="Playing" aria-label="Play">${I('play')}</button><div class="dn"><h2>${v[0]}</h2><p>${v[1]}</p><div class="two"><button class="btn g" data-scr="watch" data-arg="${{hook:'Content0',ai:'ha',func:'Programming0',film:'hc'}[v[2]]}">Full lesson</button><button class="btn w" data-ns>Next Short${I('next')}</button></div></div></div>${dk('shorts')}`},
+ search(){const w=s.q.trim().toLowerCase(),r=w?V.filter(v=>ok(v)&&(v.t+' '+v.f+' '+D[v.f].f.find(k=>k[0]==v.k)?.[1]).toLowerCase().includes(w)):[];
+  return page(`<h1>Search</h1><form class="sb" id="sf"><input class="inp" id="si" type="search" value="${esc(s.q)}" placeholder="Try agents, hooks, sales" aria-label="Search videos" autocomplete="off"><button class="prim" aria-label="Search">${I('search')}</button></form>
+  ${!w?`<p class="sub">Search your channels as often as you like. Searching all of YouTube uses your daily limit.</p><h2>${field=='All'?'Try one of these':'Popular in '+esc(NAME(field))}</h2><div class="chips hs" style="padding:0;position:static;flex-wrap:wrap">${({All:['agent','editing','script','sales'],AI:['agent','prompts','tools'],Content:['hooks','editing','script'],'AI/ML':['neural','maths'],Programming:['functions','NumPy','DSA'],Business:['sales','founder','customers']}[field]||[field]).map(x=>`<button data-q="${esc(x)}">${esc(x)}</button>`).join('')}</div>`:
+  `<h2>From your channels</h2><div class="list">${r.map(v=>card(v)).join('')||'<p class="sub">Nothing in your channels matches. Try all of YouTube below.</p>'}</div>
+  ${s.yt?`<h2>From YouTube</h2><p class="sub" style="margin:-6px 0 14px">Searched for “${esc((field=='All'?'':field+' ')+s.q.trim())}”. ${s.left} searches left today.</p><div class="list">${YT.map((v,i)=>card(Object.assign(v,{t:[`${s.q.trim()}, explained slowly`,`${s.q.trim()} easy Hinglish mein`,`Practise ${s.q.trim()} with 5 examples`][i],f:field=='All'?HERO.All.f:field}))).join('')}</div>`:
+  `<div class="note"><b>Didn't find it?</b><p class="sub" style="margin:2px 0 12px">We'll search YouTube for “${esc((field=='All'?'':field+' ')+s.q.trim())}”.</p><button class="prim" data-yt>Search all of YouTube</button><p class="sub">Uses 1 of your ${s.left} searches left today.</p></div>`}`}`,'search')},
+ watch(id){const v=find(id)||HERO.All,sv=s.saved.has(v.id),tr=s.trust.has(v.c),p=v.p||0;
+  return`<div class="sc wt"><div class="cv">${cover(v.a)}<button class="go" data-say="Playing" aria-label="Play">${I('play')}</button><button class="bk" data-back aria-label="Back">${I('back')}</button><div class="tm">${v.id=='hp'?'14:05 of ':v.id=='hc'?'4:05 of ':''}${v.d}<span class="bar"><i style="width:${p}%"></i></span></div></div>
+  <div class="bd"><h2>${esc(v.t)}</h2><div class="ch"><span class="av">S${v.c.split(' ').pop()}</span><span class="n">${v.c}<span class="m" style="font-weight:400">${lang(v.l)}, on YouTube</span></span><button class="tr" data-trust="${v.c}" aria-pressed="${tr}">${tr?'Trusted':'Trust'}</button></div>
+  <div class="act"><button data-save="${v.id}" aria-pressed="${sv}">${I('save')}${sv?'Saved':'Save'}</button><button data-bad="${v.id}">${I('no')}Not useful</button><button data-hide="${v.c}">${I('hide')}Hide channel</button></div>${course(v.f)}</div></div>`},
+ save(){const r=[...s.saved].map(find).filter(Boolean);return page(`<h1>Saved</h1><h2>Continue learning</h2><div class="list">${[...s.fields].map(f=>HERO[f]).filter(h=>h&&CO[h.f]&&!s.hid.has(h.c)&&!s.bad.has(h.id)).map(h=>`<button class="row" data-scr="watch" data-arg="${h.id}"><span class="cv">${cover(h.a)}<span class="len">${h.d}</span></span><span><span class="t">${h.t}</span><span class="m">${NAME(h.f)}: ${CO[h.f][0]}</span><span class="bar" style="background:var(--line);margin-top:8px"><i style="width:${h.p}%;background:var(--ac)"></i></span></span></button>`).join('')}</div>
+  <h2>Saved videos</h2>${r.length?`<div class="list">${r.map(v=>card(v)).join('')}</div>`:`<div class="empty" style="padding-top:0"><p class="sub">Nothing saved yet. Tap Save under a video to keep it here.</p><button class="prim" data-scr="home">Find a video</button></div>`}`,'save')},
+ settings(){const D1=document.documentElement.dataset;return page(`${back('Back')}<h1>Settings</h1><h2>Your feed</h2><div class="set">${row('fields','Subjects',`Following ${s.fields.size}, ${s.focus.size} in focus`)}${row('language','Language',LG[lg])}${row('channels','Channels',`${s.trust.size} trusted, ${s.hid.size} hidden`)}${sw('shorts','Shorts tab','Quick lessons from your subjects',s.shorts)}</div>
+  <h2>Staying focused</h2><div class="set">${sw('rem','Scroll reminder','Asks you to pick a video after 20 minutes of scrolling',s.rem)}${row('limits','Limit Instagram and YouTube','Set it up on your Android phone')}</div>
+  <h2>App</h2><div class="set">${sw('mode','Dark mode','Easier on your eyes at night',D1.mode=='dark')}${row('ytkey','YouTube connection',`Working, ${s.left} searches left today`)}${row('data','Backup and delete','Your choices, progress and saved videos')}${row('privacy','Privacy','What stays on this phone')}</div>`)},
+ fields:()=>page(`${back('Back')}<h1>Subjects</h1><p class="sub">Follow up to 5. Focus subjects appear more often in All.</p><p class="sub"><b style="color:var(--ink)">Focus until 24 March</b></p><div class="subs">${s.all.map(f=>{const on=s.fields.has(f),fo=s.focus.has(f);return`<div class="${on?'':'off'}"><div class="sr">${tile(f)}</div><div class="two"><button class="sec" data-fo="${esc(f)}" aria-pressed="${fo}">${fo?'In focus':'Set as focus'}</button><button class="sec" data-pf="${esc(f)}" aria-pressed="${on}">${on?'Following':'Follow'}</button></div></div>`}).join('')}</div><button class="prim" data-new>Add a subject</button>`),
+ add(){const a=s.add;if(a.step==1)return page(`${back('Back')}<h1>Channels for ${esc(a.n)}</h1><p class="sub">Pick 3 to 5 teachers you like. Only their videos will fill this subject.</p><div class="pick">${SG.map((c,i)=>`<button data-sg="${i}" aria-pressed="${a.sel.has(i)}"><span class="av2">${c[0].split(' ').pop()}</span><span class="x"><b>${c[0]}</b><span class="m">${c[1]}</span></span><span class="ck">${I('ok')}</span></button>`).join('')}</div><button class="prim" data-make ${a.sel.size<3?'aria-disabled="true" style="opacity:.55"':''}>${a.sel.size<3?`Pick ${3-a.sel.size} more`:`Create subject with ${a.sel.size} channels`}</button>`);
+  return page(`${back('Back')}<h1>What do you want to get better at?</h1><form id="af"><input class="inp" id="an" style="margin:20px 0 12px" value="${esc(a.n)}" maxlength="24" placeholder="For example, public speaking" aria-label="Subject name" autocomplete="off"><button class="prim">Find channels</button></form><p class="sub">Uses 2 of your ${s.left} searches left today.</p><h2>Ideas</h2><div class="chips hs" style="padding:0;position:static;flex-wrap:wrap">${['Public speaking','English','Fitness','Finance'].filter(x=>!s.all.includes(x)).map(x=>`<button data-idea="${x}">${x}</button>`).join('')}</div>`)},
+ language:()=>page(`${back('Settings')}<h1>Language</h1>${langPick()}`),
+ channels(){const li=(a,b,k)=>a.length?`<div class="set">${a.map(c=>`<div><span class="x"><b>${c}</b></span><button class="tr" style="background:var(--soft);color:var(--ink)" data-${k}="${c}">${b}</button></div>`).join('')}</div>`:'<p class="sub">None yet.</p>';return page(`${back('Settings')}<h1>Channels</h1><h2>Trusted</h2><p class="sub" style="margin:-6px 0 12px">Their videos appear in your feed.</p>${li([...s.trust],'Remove','trust')}<h2>Hidden</h2><p class="sub" style="margin:-6px 0 12px">You will never see these.</p>${li([...s.hid],'Show again','unhide')}`)},
+ limits:()=>page(`${back('Settings')}<h1>Limit Instagram and YouTube</h1><p class="sub">This app can't block other apps, but your phone can. Names may differ a little on your phone.</p><ol class="guide">${[['Open your phone settings','Find Digital Wellbeing and parental controls.'],['Choose app limits','Open the dashboard or app timers.'],['Set a daily limit','Try 15 minutes each for Instagram and YouTube.'],['Move the icons','Take both off your home screen and put this app there.']].map((x,i)=>`<li><span>${i+1}</span><span><b>${x[0]}</b><span class="m">${x[1]}</span></span></li>`).join('')}</ol><div class="note">When you tap Instagram out of habit, your phone will stop you. That is your moment to open this instead.</div>`),
+ ytkey:()=>page(`${back('Settings')}<h1>YouTube connection</h1><p class="sub">Working. Last updated today.</p><div class="note"><b style="font-size:32px;line-height:1.2">${s.left} of 100</b><p class="sub" style="margin:0">searches left today. The app uses up to 10 a day to look for New finds. The limit resets in the early afternoon, India time.</p></div><div style="display:grid;gap:10px;margin-top:20px"><button class="sec" data-scr="keyhelp">How to get a key</button><button class="sec" data-say="You could paste a new key here">Change the key</button></div>`),
+ keyhelp:()=>page(`${back('Back')}<h1>Get a free YouTube key</h1><ol class="guide">${[['Open Google Cloud','Sign in with your Google account.'],['Create a project','Any name is fine.'],['Turn on YouTube Data API v3','Search for it in the library.'],['Create an API key','Copy it and paste it in this app.'],['Limit the key','Allow only this app and only YouTube.']].map((x,i)=>`<li><span>${i+1}</span><span><b>${x[0]}</b><span class="m">${x[1]}</span></span></li>`).join('')}</ol><div class="note">Never share your key or post it online.</div>`),
+ data:()=>page(`${back('Settings')}<h1>Backup and delete</h1><p class="sub">Clearing your browser data also deletes your progress. Save a backup now and then. It never includes your YouTube key.</p><div style="display:grid;gap:10px;margin:22px 0"><button class="prim" data-say="Backup saved to Downloads (sample)">Save a backup</button><button class="sec" data-say="You would choose a backup file">Restore a backup</button></div><h2>Delete my data</h2><p class="sub" style="margin:-4px 0 14px">Removes your choices, progress and saved videos from this phone.</p><button class="sec" style="color:#c5281c" data-del>Delete my data</button>`),
+ privacy:()=>page(`${back('Back')}<h1>Privacy</h1><h2>On this phone</h2><p>Your subjects, progress, saved videos and YouTube key are stored only in this browser. We don't receive them.</p><h2>YouTube</h2><p>This app uses YouTube API Services. When you watch a video, YouTube collects its own data under the Google Privacy Policy.</p><h2>Your control</h2><p>You can delete everything in Settings, under Backup and delete.</p>`)
+};
+function course(f){const c=CO[f];if(!c)return'';const n=c[1].filter(x=>x[2]=='y').length;return`<h3 style="font-size:20px;font-weight:800;margin:26px 0 2px">${c[0]}</h3><span class="m">${n} of ${c[1].length} lessons finished</span><div class="wt"><div class="pr">${c[1].map(x=>`<i class="${x[2]=='y'?'y':''}"></i>`).join('')}</div></div>${c[1].map((x,i)=>`<button class="les ${x[2]}" ${x[2]=='now'?`data-scr="watch" data-arg="${HERO[f]?.id}"`:`data-say="Opening ${x[0]}"`}><span class="no">${x[2]=='y'?I('ok'):i+1}</span><b>${x[0]}</b><span class="m">${x[2]=='y'?'Finished':x[1]}</span></button>`).join('')}`}
+const SC=[['setup','First-time setup'],['home','Home'],['shorts','Shorts'],['search','Search'],['watch','Watch'],['save','Saved'],['settings','Settings'],['fields','Subjects'],['add','Add a subject'],['channels','Channels'],['limits','Limit other apps'],['data','Backup and delete']];
+let homeY=0,stack=[],tmr;
+function draw(keep){const y=keep?q('#app .sc')?.scrollTop||0:s.scr=='home'?homeY:0,cx=keep?q('#app .chips')?.scrollLeft||0:0;
+ app.innerHTML=R[s.scr](s.arg);const c=q('#app .sc');if(c)c.scrollTop=y;const ch=q('#app .chips');if(ch)ch.scrollLeft=cx;const fb=q('#app .fields'),fa=fb?.querySelector('[aria-pressed=true]');if(fa)fb.scrollLeft+=fa.getBoundingClientRect().left-fb.getBoundingClientRect().left-(field=='All'?0:Math.min(50,Math.max(0,fb.clientWidth-fa.offsetWidth)));
+ q('#side').innerHTML=SC.map(x=>`<button data-jump="${x[0]}" ${x[0]==s.scr?'aria-current="true"':''}>${x[1]}</button>`).join('')+'<button data-sheet>Scroll reminder</button>';
+ q('#hs')?.addEventListener('scroll',e=>{homeY=e.target.scrollTop;if(s.rem&&!s.reminded&&e.target.scrollTop+e.target.clientHeight>e.target.scrollHeight-8&&e.target.scrollTop>200){s.reminded=1;remind()}})}
+function go(scr,arg){if(s.scr=='home')homeY=q('#hs')?.scrollTop||0;stack.push([s.scr,s.arg]);s.scr=scr;s.arg=arg;try{history.pushState(1,'')}catch(e){}closeSheet();draw();app.focus({preventScroll:true})}
+function pop(){if(!stack.length)return;[s.scr,s.arg]=stack.pop();closeSheet();draw();app.focus({preventScroll:true})}
+addEventListener('popstate',pop);
+function tell(t,undo){const b=q('#toast');b.innerHTML=esc(t)+(undo?'<button>Undo</button>':'');b.classList.add('on');if(undo)b.lastChild.onclick=e=>{e.stopPropagation();undo();b.classList.remove('on')};clearTimeout(tmr);tmr=setTimeout(()=>b.classList.remove('on'),undo?5000:1800)}
+let from;function sheet(h){from=document.activeElement;q('#sheet').innerHTML=`<div class="veil"><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="sht">${h}</div></div>`;app.inert=true;q('#sheet button').focus()}
+function closeSheet(){if(!q('#sheet').innerHTML)return;q('#sheet').innerHTML='';app.inert=false;from?.isConnected&&from.focus({preventScroll:true})}
+function remind(){const h=HERO[field]||HERO.All;sheet(`<h2 id="sht">You've scrolled for 20 minutes. Pick one and start?</h2>${card(h)}<button class="prim" data-scr="watch" data-arg="${h.id}">Continue this lesson</button><button class="sec" data-close>Keep scrolling</button><button class="sec" data-norem>Turn off this reminder</button>`)}
+addEventListener('keydown',e=>{if(e.key=='Escape')closeSheet()});
+document.addEventListener('submit',e=>{e.preventDefault();if(e.target.id=='af'){const n=q('#an').value.trim();if(!n)return tell('Type a subject first');if([...s.all,...s.all.map(NAME),'All'].some(x=>x.toLowerCase()==n.toLowerCase()))return tell('You already have this subject');s.add={n,step:1,sel:new Set()};s.left-=2;go('add');return}s.q=q('#si').value;s.yt=0;draw()});
+const re=sel=>{draw(1);q(sel)?.focus({preventScroll:true})};
+document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.closest('#toast'))return;const d=b.dataset,H=document.documentElement.dataset;
+ if(d.jump){if(d.jump=='add')s.add={n:'',step:0,sel:new Set()};go(d.jump,d.jump=='watch'?'hc':d.jump=='setup'?0:undefined)}
+ else if('sheet'in d)remind();else if('close'in d)closeSheet();
+ else if('norem'in d){s.rem=0;closeSheet();tell('Reminder is off. Turn it on in Settings')}
+ else if(d.scr){const a=d.scr=='setup'?+d.arg:d.arg;go(d.scr,a)}
+ else if('back'in d){if(s.scr=='add')s.add.step=0;stack.length?history.back():go('home')}
+ else if('key'in d){s.key=1;draw(1);q('[data-done]').focus()}
+ else if('done'in d){stack=[];field='All';go('home')}
+ else if(d.pf){const f=d.pf;if(s.fields.has(f)){if(s.fields.size==1)return tell('Keep at least one subject');s.fields.delete(f);s.focus.delete(f)}else{if(s.fields.size>=5)return tell('You follow 5 already. Turn one off first');s.fields.add(f)}s.fields=new Set(s.all.filter(x=>s.fields.has(x)));re(`[data-pf="${CSS.escape(f)}"]`)}
+ else if(d.fo){const f=d.fo;if(s.focus.has(f))s.focus.delete(f);else if(!s.fields.has(f))return tell('Follow this subject first');else if(s.focus.size>=2)return tell('You have 2 in focus already. Turn one off first');else s.focus.add(f);re(`[data-fo="${CSS.escape(f)}"]`)}
+ else if('new'in d){s.add={n:'',step:0,sel:new Set()};go('add');q('#an').focus()}
+ else if(d.idea){q('#an').value=d.idea;q('#an').focus()}
+ else if(d.sg){const n=+d.sg,a=s.add.sel;a.has(n)?a.delete(n):a.size>=5?tell('5 channels is the limit'):a.add(n);re(`[data-sg="${n}"]`)}
+ else if('make'in d){const a=s.add,n=a.n;if(a.sel.size<3)return tell('Pick at least 3 channels');const k='x'+n,ch=[...a.sel].map(i=>SG[i]);C[k]=()=>['#365a8c','<circle cx="250" cy="60" r="90" fill="#4c78b5"/><circle cx="250" cy="60" r="50" fill="#79a3dc"/>'+T(20,122,96,'#fff',esc(n[0].toUpperCase()))];
+  SUB[n]=[ch.length+' channels',k];ch.forEach((c,i)=>{s.trust.add(c[0]);V.push({id:'u'+n+i,f:n,t:[`${n} for beginners`,`${n}: start here`,`${n}, common mistakes`,`${n} in real life`,`${n}, next steps`][i],l:c[1]=='English'?'en':'hi',d:['18:20','24:05','12:31','31:44','27:09'][i],c:c[0],a:k,k:'you',n:0})});
+  D[n]={h:[n+' for beginners','Start here',k],f:E,v:[]};HERO[n]={id:'u'+n+'0',f:n,t:n+' for beginners',l:'en',d:'18:20',c:ch[0][0],a:k,p:0};s.all.push(n);const full=s.fields.size>=5;if(!full)s.fields.add(n);stack.pop();s.scr='fields';draw();const e=q('#app .sc');e.scrollTop=e.scrollHeight;tell(full?`${n} is ready. Turn off one subject to follow it`:`${n} is in your feed`)}
+ else if(d.pl){lg=d.pl;re(`[data-pl="${d.pl}"]`)}
+ else if(d.f){field=d.f;filt='you';homeY=0;draw();q(`[data-f="${CSS.escape(field)}"]`).focus({preventScroll:true})}
+ else if(d.t){filt=d.t;re(`[data-t="${filt}"]`)}
+ else if('lang'in d){lg={all:'hi',hi:'en',en:'all'}[lg];re('[data-lang]');tell('Showing '+LG[lg])}
+ else if('ns'in d){s.seen=s.seen>10?1:s.seen+1;draw();q('[data-ns]').focus()}
+ else if(d.q){s.q=d.q;s.yt=0;draw();q('#si').focus()}
+ else if('yt'in d){s.left--;s.yt=1;draw(1)}
+ else if(d.save){const on=s.saved.has(d.save);on?s.saved.delete(d.save):s.saved.add(d.save);re(`[data-save="${d.save}"]`);tell(on?'Removed from Saved':'Saved')}
+ else if(d.trust){const on=s.trust.has(d.trust);on?s.trust.delete(d.trust):s.trust.add(d.trust);re(`[data-trust="${d.trust}"]`);tell(on?'No longer trusted':'Trusted. More of its videos will appear')}
+ else if(d.unhide){s.hid.delete(d.unhide);draw(1);tell('Channel is back')}
+ else if(d.bad){s.bad.add(d.bad);go('home');tell("You won't see it again",()=>{s.bad.delete(d.bad);draw(1)})}
+ else if(d.hide){const t=s.trust.delete(d.hide);s.hid.add(d.hide);go('home');tell(d.hide+' is hidden',()=>{s.hid.delete(d.hide);if(t)s.trust.add(d.hide);draw(1)})}
+ else if(d.sw){if(d.sw=='mode')H.mode=H.mode=='dark'?'light':'dark';else s[d.sw]=!s[d.sw];re(`[data-sw="${d.sw}"]`)}
+ else if('del'in d)sheet(`<h2 id="sht">Delete all your data?</h2><p>Your subjects, progress and saved videos will be removed from this phone. This can't be undone.</p><button class="sec" data-close>Keep my data</button><button class="dang" data-delyes>Delete my data</button>`);
+ else if('delyes'in d){s.saved.clear();s.key=0;closeSheet();go('setup',0);tell('Your data was deleted (sample)')}
+ else if(d.say)tell(d.say)});
+draw();
+</script>
+</body>
+</html>

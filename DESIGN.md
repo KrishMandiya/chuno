@@ -1,0 +1,57 @@
+# Focus Feed: design rules
+
+Source: [clickable design](design/phase-2/prototype.html). **Approved by the user on
+2026-12-24**, with green as the main colour. Open: the name, and the messages for
+loading, no internet, wrong key and finished limit.
+
+The earlier looks in `design/phase-2/directions.html` were **rejected**: too themed,
+wrong colours, old-looking, poor layout. Do not reuse them.
+
+## Principles
+1. The videos bring the colour. The app itself stays plain, with one main colour.
+2. The current lesson comes first; new videos come after it.
+3. Nothing plays or moves by itself.
+4. Plain words. Buttons say exactly what they do.
+5. Every "Not useful" and "Hide" can be undone. Deleting data asks first.
+
+## Colours
+| Role | Light | Dark |
+|---|---|---|
+| Background | `#ffffff` | `#17191c` |
+| Soft surface | `#eff2f1` | `#272a2f` |
+| Text | `#191c1f` | `#f4f6f7` |
+| Quiet text | `#5a6268` | `#b0b7bd` |
+| Inactive subject names (large text only) | `#858d92` | `#7d858c` |
+| Lines | `#e1e6e4` | `#33373c` |
+| Main colour | `#08794a` | `#58d99b` |
+| Text on main colour | `#ffffff` | `#14171a` |
+| Delete button | `#b3261e` | `#b3261e` |
+
+Main colour is for: the current tab, main buttons, progress, and New find.
+
+## Text
+- Figtree for English, Mukta for Hindi script, which some Hinglish titles use. Both are free. Include them in the app, so
+  it does not load them from Google.
+- Page title 31px/800, section 20px/800, large video title 19px/700, small video
+  title 16px/700, details 15px, smallest 12.5px (menu labels).
+
+## Shapes and spacing
+- Side space 16 to 20px. Gap between videos 18 to 22px.
+- Corners: continue card 28px, large video 22px, small video 16px, buttons 15 to 17px.
+- Every button is at least 44px high.
+
+## Layout
+- **Home:** All, then subject names, and Settings; continue card; a row with language
+  and filter chips that stays while scrolling; then one large video followed by two small ones.
+- **Subjects:** follow up to 5, focus up to 2, add your own.
+- **Bottom menu:** Home, Shorts, Search, Saved. Settings opens from Home.
+- **Shorts:** full screen, next only on tap, longer lesson offered after 10.
+- **Watch:** player, title, channel with Trust, three actions, then the course.
+
+## For the real build
+- YouTube's own player replaces the sample one. Nothing may cover it, so Back must
+  move above or below the player.
+- Real YouTube pictures are busier than the samples. Check Home again with them.
+- Shorts must also keep our text and buttons off YouTube's player.
+- Show YouTube as the source wherever its videos appear.
+- Still to design: loading, no internet, limit finished, wrong key.

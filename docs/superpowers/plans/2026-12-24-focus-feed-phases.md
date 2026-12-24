@@ -1,0 +1,124 @@
+# Focus Feed: build phases
+
+Based on the [plan](../specs/2026-12-24-focus-feed-design.md) and the
+[system design](../specs/2026-12-24-focus-feed-architecture.md).
+
+## How we work
+
+- One phase at a time. Each ends with something you can see or try.
+- You check it and say "next", or tell me what to change.
+- Detailed technical steps are written at the start of each phase, because what we
+  learn in one phase can change the next.
+- If a phase shows that the plan is wrong, we fix the plan before continuing.
+
+## Open source decisions
+
+- The code will be public on GitHub (account: KrishMandiya) so anyone can copy,
+  change and run it with **their own** YouTube key.
+- Licence: MIT. Commits use GitHub's private noreply email.
+- No key is ever stored in the code. Files are checked for keys before each push.
+- Creating the public project and the first push happen only after you say yes.
+- A setup guide for other people is written in phase 9.
+
+## Overview
+
+| Phase | Name | You get | Size | Status |
+|---|---|---|---|---|
+| 1 | Planning | Plan and system design | Small | Done |
+| 2 | Screen design | Clickable screens with sample videos | Small | Done |
+| 3 | Quick tests | Answers to the three risks | Small | Done, except Shorts on the phone |
+| 4 | Basic app | AI and Content creation feed on your phone | Large | In progress |
+| 5 | Search | Search our channels and all of YouTube | Medium | |
+| 6 | Learning tools | Continue learning, courses, Shorts | Medium | |
+| 7 | New finds | Discovery, Trust, Hide | Medium | |
+| 8 | More subjects | AI/ML, Programming, Business, and adding your own | Medium | |
+| 9 | Finish and real use | Backup, reminder, then 30 days of use | Medium | |
+
+You can start using the app daily after phase 4.
+
+## Phase 1: Planning
+- **Done:** the problem, features, rules, system design, risks.
+- **You do:** say yes to move on.
+
+## Phase 2: Screen design
+- **I do:** make clickable screens for Home, Shorts, Search, Watch, Saved, Settings
+  and first-time setup, at phone size, in light and dark. Choose colours, text style
+  and a name with you. Sample videos only; nothing is connected.
+- **You do:** open it on your phone or computer and tell me what feels wrong.
+- **Finished when:** you like how it looks and moves.
+- **Result:** [clickable design](../../../design/phase-2/prototype.html) and
+  [design rules](../../../DESIGN.md). Name still to be chosen.
+
+## Phase 3: Quick tests
+- **I do:** a small test page that is thrown away afterwards. It checks:
+  1. Does search work with your key from the browser?
+  2. Do normal videos, full screen and Shorts play well on your phone?
+  3. Out of 100 real AI and Content creation videos, how many does the filter judge correctly?
+- **You do:** create the free YouTube key, with my guidance. Your GitHub account is ready.
+  Paste the key into the page, not into chat.
+- **Finished when:** 1 and 2 work, and at least 90 of the 100 videos that pass
+  the filter belong in the feed.
+- **Result so far:** search and the player work on the computer. The video check failed (33 Yes
+  of 69) because the feed felt random. A second test, `spike/phase-3/path.html`, makes the feed
+  follow learning steps. **You approved this feed**, and the plan and system design now use it.
+  Full screen works in a normal browser but not in the Claude app's Browser pane, which ignores
+  full screen requests. **Your Android phone passed** on
+  24 December 2026: scroll, play, full screen, Back, Done and saved progress. Not tested on the
+  phone: Shorts, which move to phase 6. You asked for videos to continue where you stopped, so
+  that moves from phase 6 to phase 4.
+- **If it fails:** search moves to Google sign-in; the filter gets better words or
+  depends more on hand-picked playlists.
+
+## Phase 4: Basic app
+Detailed steps: [building plan](2026-12-24-phase-4-basic-app.md).
+- **I do:** project setup, database, updater, limit counter, filters, the step-by-step feed,
+  Home and Watch screens, **continue each video where you stopped**, Save, first-time setup, privacy page. Hinglish, English or both.
+  Put it online so it installs on your phone.
+- **You do:** approve the AI and Content creation channels, then try the app.
+- **Finished when:** you can scroll an AI and Content creation feed on your phone, play videos, and
+  still see the feed when the internet is off. Automatic tests pass.
+
+## Phase 5: Search
+- **I do:** search in our channels, "Search all of YouTube", searches-left counter,
+  reuse of the same day's searches, clear message when the limit ends.
+- **You do:** search for things you really want to learn.
+- **Finished when:** both searches work and the counter is correct.
+
+## Phase 6: Learning tools
+- **I do:** a full Continue learning list,
+  One-shot, Step by step, Shorts and topic tabs.
+- **You do:** approve the chosen AI and Content creation courses and playlists.
+- **Finished when:** you can leave a long course and continue it later at the same
+  place, and follow a playlist in order.
+
+## Phase 7: New finds
+- **I do:** daily discovery searches, stricter filter, NEW FIND label, Trust and
+  Hide channel.
+- **You do:** use it for a few days and tell me about bad results.
+- **Finished when:** most New finds are on-topic, and Trust and Hide work.
+
+## Phase 8: More subjects
+- **I do:** channels, courses and word lists for AI/ML engineering, Programming and
+  Business. Extra care with Business, because of get-rich-quick videos. Build "Add a
+  subject" and the focus setting.
+- **You do:** approve each channel list.
+- **Finished when:** each subject passes the same 90 out of 100 check, and you have added one
+  of your own.
+
+## Phase 9: Finish and real use
+- **I do:** scroll reminder, backup and restore, delete my data, Status page, the
+  Android guide for limiting Instagram and YouTube, setup guide for other people,
+  final check of YouTube's rules.
+- **You do:** use the app for 30 days.
+- **Finished when:** we have reviewed those 30 days together and decided what is
+  next: friends, public launch, a Chrome extension or an Android app.
+
+## What you need to provide
+
+| What | Phase |
+|---|---|
+| Opinion on the screens and the name | 2 |
+| YouTube key (free) | 3 |
+| Approval of AI and Content creation channels | 4 |
+| Approval of AI and Content creation courses | 6 |
+| Approval of AI/ML, Programming and Business channels | 8 |
