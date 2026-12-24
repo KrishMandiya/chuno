@@ -72,6 +72,30 @@ test('searching our channels, then all of YouTube', async ({ page, youtube }) =>
   await expect(search.getByText('Found on YouTube 1')).toBeVisible();
   expect(youtube.searches).toHaveLength(1);
 });
+test('a topic from a search comes into Explore, and stays after closing the app', async ({ page, youtube }) => {
+  await setUp(page);
+  await expect(card(page, first)).toBeVisible();
+  const menu = page.getByRole('navigation', { name: 'Menu' }), feeds = page.getByRole('group', { name: 'Feed' });
+  await menu.getByRole('button', { name: 'Search' }).tap();
+  await page.getByLabel('Search videos').fill('sound design');
+  await page.getByRole('button', { name: 'Search all of YouTube' }).tap();
+  await page.getByRole('button', { name: 'Add to Explore' }).tap();
+  await expect(page.getByText('“sound design” is in Explore.')).toBeVisible();
+  await menu.getByRole('button', { name: 'Home' }).tap();
+  await expect(card(page, 'searched001')).toHaveCount(0); // never in My steps
+  await feeds.getByRole('button', { name: 'Explore' }).tap();
+  await expect(card(page, 'searched001')).toHaveCount(1);
+  expect(youtube.searches).toHaveLength(1);
+  await openVideo(page, 'searched001');
+  await play(page, 600);
+  await page.goBack();
+  await expect(feeds.getByRole('button', { name: 'Explore' })).toHaveAttribute('aria-pressed', 'true');
+  await page.reload();
+  await feeds.getByRole('button', { name: 'Explore' }).tap();
+  await expect(page.getByRole('button', { name: 'Remove sound design' })).toBeVisible();
+  await page.getByRole('button', { name: 'Remove sound design' }).tap();
+  await expect(card(page, 'searched002')).toHaveCount(0);
+});
 test('without internet the app opens and the feed is there', async ({ page, context }) => {
   await setUp(page);
   await expect(card(page, first)).toBeVisible();
@@ -161,5 +185,11 @@ for (const colorScheme of ['light', 'dark'] as const) {
     await page.getByRole('button', { name: 'Search all of YouTube' }).tap();
     await page.getByText('Found on YouTube 1').scrollIntoViewIfNeeded();
     await check('search-results');
+    await page.getByRole('button', { name: 'Add to Explore' }).tap();
+    await page.getByRole('navigation', { name: 'Menu' }).getByRole('button', { name: 'Home' }).tap();
+    await page.getByRole('group', { name: 'Feed' }).getByRole('button', { name: 'Explore' }).tap();
+    await expect(page.getByRole('button', { name: /^Remove/ })).toBeVisible();
+    await page.evaluate(() => scrollTo(0, 0));
+    await check('explore');
   });
 }

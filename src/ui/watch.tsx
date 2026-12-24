@@ -1,6 +1,8 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
-import { currentStep, remaining } from '../feed/path';
+import { currentStep, remaining, stepIndex } from '../feed/path';
+import { placeVideo } from '../feed/place';
 import { NOT_LOADED, type MountPlayer } from '../player/player';
+import type { ComponentChildren } from 'preact';
 import type { Video } from '../types';
 import { pathOf, type AppData } from './data';
 import { Topics } from './topics';
@@ -17,6 +19,8 @@ interface WatchProps {
   mountPlayer: MountPlayer;
   loadChapters: (id: string) => Promise<void>;
   backText: string;
+  /** Offers to add a topic, after a search. */
+  offer?: ComponentChildren;
   onBack: () => void;
   onOpen: (id: string) => void;
   onDone: () => void;
@@ -24,7 +28,7 @@ interface WatchProps {
   onNotUseful: () => void;
 }
 
-export function Watch({ app, video, mountPlayer, loadChapters, backText, onBack, onOpen, onDone, onTooHard, onNotUseful }: WatchProps) {
+export function Watch({ app, video, mountPlayer, loadChapters, backText, offer, onBack, onOpen, onDone, onTooHard, onNotUseful }: WatchProps) {
   const { data } = app;
   const [start] = useState(() => data.places.get(video.id)?.at ?? 0);
   const [large, setLarge] = useState(false);
@@ -91,6 +95,8 @@ export function Watch({ app, video, mountPlayer, loadChapters, backText, onBack,
 
   const path = pathOf(data, video.subject), isSaved = data.saved.some((s) => s.id === video.id);
   const isMain = currentStep(path)?.main.includes(video.id);
+  // "Too hard" makes the current step easier, so it only makes sense for its videos.
+  const inStep = !video.found && placeVideo(video) === stepIndex(path);
   const next = remaining(path, data.removed, data.settings!.langs, data.gone).map((id) => data.videos.get(id)).find((v) => v && v.id !== video.id);
   const leave = (then: () => void) => () => { leaving.current = true; then(); };
 
@@ -111,10 +117,10 @@ export function Watch({ app, video, mountPlayer, loadChapters, backText, onBack,
             <div class="buttons">
               <button class="button main" onClick={leave(onDone)}>Done</button>
               <button class="button" aria-pressed={isSaved} onClick={() => app.toggleSaved(video.id)}><Icon name="save" />{isSaved ? 'Saved' : 'Save'}</button>
-              {/* These two change the feed, and a video from a YouTube search is not in it. */}
-              {!video.found && <button class="button" onClick={leave(onTooHard)}>Too hard</button>}
-              {!video.found && <button class="button" onClick={leave(onNotUseful)}>Not useful</button>}
+              {inStep && <button class="button" onClick={leave(onTooHard)}>Too hard</button>}
+              <button class={inStep ? 'button' : 'button wide'} onClick={leave(onNotUseful)}>Not useful</button>
             </div>
+            {offer}
             <Topics video={video} at={at} load={loadChapters} onJump={(s) => { jumpTo.current(s); screen.current?.scrollTo?.(0, 0); }} />
             {next && (
               <>

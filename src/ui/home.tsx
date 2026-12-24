@@ -1,15 +1,17 @@
 import type { ComponentChildren } from 'preact';
-import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
+import { useMemo, useRef } from 'preact/hooks';
 import { subject } from '../catalog/subjects';
 import { buildFeed } from '../feed/build';
 import { currentStep, stepIndex } from '../feed/path';
-import type { FeedItem, SubjectId } from '../types';
+import type { FeedItem, SubjectId, Topic, Video } from '../types';
 import { pathOf, progress, type AppData, type Data } from './data';
 import { minutes } from './format';
-import { Icon, Picture, Row } from './parts';
+import { Explore, type ExploreState } from './explore';
+import { FeedList } from './feed-list';
+import { Icon, Row } from './parts';
 
 export type Tab = 'all' | SubjectId;
-const PAGE = 12;
+export type FeedName = 'steps' | 'explore';
 
 function Bars({ done, all }: { done: number; all: number }) {
   return <span class="bars">{Array.from({ length: all }, (_, i) => <i key={i} class={i < done ? 'full' : ''} />)}</span>;
@@ -56,66 +58,29 @@ function StepPanel({ app, id, onSteps, onToast }: { app: AppData; id: SubjectId;
   );
 }
 
-const tagOf = (i: FeedItem) => (i.why === 'main' ? 'Main lesson' : i.why === 'next' ? `From the next step: ${i.stepName}` : undefined);
-
-function FeedList({ data, items, showSubject, onOpen, onDone }: { data: Data; items: FeedItem[]; showSubject: boolean; onOpen: (id: string) => void; onDone: (id: string) => void }) {
-  const canWatchScroll = typeof IntersectionObserver !== 'undefined';
-  const [shown, setShown] = useState(canWatchScroll ? PAGE : Infinity);
-  const end = useRef<HTMLDivElement>(null);
-  const more = shown < items.length;
-  useEffect(() => {
-    if (!more || !canWatchScroll) return;
-    const o = new IntersectionObserver((e) => { if (e.some((x) => x.isIntersecting)) setShown((n) => n + PAGE); }, { rootMargin: '900px' });
-    o.observe(end.current!);
-    return () => o.disconnect();
-  }, [more, shown]);
-
-  const isLeft = ({ video }: FeedItem) => !data.removed.has(video.id) && !pathOf(data, video.subject).done.includes(video.id);
-  return (
-    <>
-      <div class="feed">
-        {items.slice(0, shown).map((item, i) => {
-          if (!isLeft(item)) return null;
-          const { video } = item, place = data.places.get(video.id), tag = tagOf(item);
-          const from = `${showSubject ? `${subject(video.subject).name}, ` : ''}${video.channelTitle}`;
-          if (item.why !== 'main' && i % 3 !== 0) return <Row key={video.id} card video={video} place={place} tag={tag} detail={from} onOpen={onOpen} />;
-          return (
-            <article key={video.id} class="big" data-card={video.id}>
-              <button data-open={video.id} aria-label={`Watch ${video.title}`} onClick={() => onOpen(video.id)}><Picture large video={video} place={place} /></button>
-              <div class="about">
-                <button tabIndex={-1} onClick={() => onOpen(video.id)}>
-                  {tag && <span class="tag">{tag}</span>}
-                  <span class="title">{video.title}</span>
-                  <span class="quiet">{from}</span>
-                </button>
-                <button class="tick" onClick={() => onDone(video.id)}><Icon name="tick" />Done</button>
-              </div>
-            </article>
-          );
-        })}
-      </div>
-      <div ref={end} />
-    </>
-  );
-}
-
 interface HomeProps {
   app: AppData;
   tab: Tab;
   onTab: (t: Tab) => void;
+  feed: FeedName;
+  onFeed: (f: FeedName) => void;
   day: string;
+  today: string;
+  explore: ExploreState;
+  onRemoveTopic: (t: Topic) => void;
+  onSearch: () => void;
   /** Shown above the feed, for example "You are offline". */
   line?: ComponentChildren;
   /** Shown in place of the feed when nothing is saved on the phone. */
   message?: ComponentChildren;
-  onOpen: (id: string) => void;
-  onDone: (id: string) => void;
+  onOpen: (v: Video) => void;
+  onDone: (v: Video) => void;
   onSteps: (id: SubjectId) => void;
   onSettings: () => void;
   onToast: (text: string) => void;
 }
 
-export function Home({ app, tab, onTab, day, line, message, onOpen, onDone, onSteps, onSettings, onToast }: HomeProps) {
+export function Home({ app, tab, onTab, feed, onFeed, day, today, explore, onRemoveTopic, onSearch, line, message, onOpen, onDone, onSteps, onSettings, onToast }: HomeProps) {
   const { data } = app, followed = data.settings!.subjects;
   const shown: SubjectId[] = tab === 'all' ? followed : [tab];
   // The feed stays still while a person scrolls. Videos that arrive later are added at the end,
@@ -143,13 +108,19 @@ export function Home({ app, tab, onTab, day, line, message, onOpen, onDone, onSt
         <button class="round" aria-label="Settings" onClick={onSettings}><Icon name="settings" /></button>
       </header>
       {line}
+      <div class="feeds" role="group" aria-label="Feed">
+        <button aria-pressed={feed === 'steps'} onClick={() => onFeed('steps')}>My steps</button>
+        <button aria-pressed={feed === 'explore'} onClick={() => onFeed('explore')}>Explore</button>
+      </div>
       <div class="where">
-        {tab === 'all'
+        {feed === 'explore' ? null : tab === 'all'
           ? followed.map((id) => <SubjectRow key={id} data={data} id={id} onOpen={() => onTab(id)} />)
           : <StepPanel app={app} id={tab} onSteps={() => onSteps(tab)} onToast={onToast} />}
-        {resume?.v && <Row video={resume.v} place={resume.p} tag="Continue watching" detail={`${minutes(resume.v.seconds - resume.p.at)} left`} onOpen={onOpen} />}
+        {resume?.v && <Row video={resume.v} place={resume.p} tag="Continue watching" detail={`${minutes(resume.v.seconds - resume.p.at)} left`} onOpen={() => onOpen(resume.v!)} />}
       </div>
-      {message ?? (
+      {message ?? (feed === 'explore' ? (
+        <Explore app={app} shown={shown} today={today} state={explore} onOpen={onOpen} onDone={onDone} onRemove={onRemoveTopic} onSearch={onSearch} />
+      ) : (
         <>
           <FeedList key={`${tab}-${data.version}`} data={data} items={items} showSubject={shown.length > 1} onOpen={onOpen} onDone={onDone} />
           <footer>
@@ -159,7 +130,7 @@ export function Home({ app, tab, onTab, day, line, message, onOpen, onDone, onSt
             <p class="quiet">Videos and pictures from YouTube</p>
           </footer>
         </>
-      )}
+      ))}
     </main>
   );
 }

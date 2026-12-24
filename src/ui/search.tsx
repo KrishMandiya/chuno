@@ -4,9 +4,10 @@ import { TOPIC } from '../catalog/words';
 import { searchOwn } from '../search/own';
 import { wordsFor } from '../search/youtube';
 import type { Usage } from '../store/db';
-import type { SubjectId, Video } from '../types';
+import type { SubjectId, Topic, Video } from '../types';
 import { YouTubeError, type Problem } from '../youtube/client';
 import { DAILY_SEARCHES, nextReset } from '../youtube/usage';
+import { AddTopic, type Offer } from './add-topic';
 import { pathOf, type AppData } from './data';
 import { minutes } from './format';
 import { PROBLEMS, siteAddress } from './message';
@@ -23,10 +24,11 @@ interface SearchProps {
   now: () => number;
   getUsage: () => Promise<Usage>;
   searchAll: (text: string, id: SubjectId) => Promise<Video[]>;
-  onOpen: (v: Video) => void;
+  onOpen: (v: Video, offer: Offer) => void;
+  onAddTopic: (t: Topic) => void;
 }
 
-export function SearchPage({ app, online, now, getUsage, searchAll, onOpen }: SearchProps) {
+export function SearchPage({ app, online, now, getUsage, searchAll, onOpen, onAddTopic }: SearchProps) {
   const { data } = app, { subjects, langs } = data.settings!;
   const [text, setText] = useState('');
   const [shown, setShown] = useState(PAGE);
@@ -43,6 +45,7 @@ export function SearchPage({ app, online, now, getUsage, searchAll, onOpen }: Se
   // The subject the words belong to, until a person chooses one: known words first, then what our channels have.
   const into = chosen && subjects.includes(chosen) ? chosen : subjects.find((id) => TOPIC[id].test(typed)) ?? own[0]?.subject ?? subjects[0]!;
   const words = wordsFor(typed, into);
+  const offer: Offer = { text: typed.replace(/\s+/g, ' '), words, into };
   const fromYouTube = result && result.videos.filter((v) => !data.removed.has(v.id) && !own.some((o) => o.id === v.id));
   const left = usage ? searchesLeft(usage) : null;
 
@@ -69,7 +72,7 @@ export function SearchPage({ app, online, now, getUsage, searchAll, onOpen }: Se
 
   const row = (v: Video) => {
     const done = pathOf(data, v.subject).done.includes(v.id);
-    return <Row key={v.id} video={v} place={data.places.get(v.id)} tag={done ? 'Done' : undefined} detail={`${v.channelTitle}, ${minutes(v.seconds)}`} onOpen={() => onOpen(v)} />;
+    return <Row key={v.id} video={v} place={data.places.get(v.id)} tag={done ? 'Done' : undefined} detail={`${v.channelTitle}, ${minutes(v.seconds)}`} onOpen={() => onOpen(v, offer)} />;
   };
   const time = new Date(nextReset(now())).toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit' });
   const leftText = left === null ? '' : `${left} ${left === 1 ? 'search' : 'searches'} left today`;
@@ -102,6 +105,7 @@ export function SearchPage({ app, online, now, getUsage, searchAll, onOpen }: Se
             <>
               <h2>From YouTube</h2>
               <p class="quiet">{`Searched for “${result.words}”. ${leftText}.`}</p>
+              {result.videos.length > 0 && <AddTopic key={words} app={app} offer={offer} now={now} onAdd={onAddTopic} />}
               {fromYouTube.length ? <div class="feed">{fromYouTube.map(row)}</div> : <p class="quiet">YouTube found nothing for this. Try other words.</p>}
             </>
           ) : (

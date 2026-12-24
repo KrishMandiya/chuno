@@ -1,12 +1,15 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'preact/hooks';
+import { isDue, updateTopics } from './explore/topics';
 import { createPlaces } from './player/place';
 import type { MountPlayer } from './player/player';
 import type { Store } from './store/db';
 import { searchYouTube } from './search/youtube';
 import { runUpdate } from './sync/update';
-import type { SubjectId, Video } from './types';
+import type { SubjectId, Topic, Video } from './types';
+import { AddTopic, type Offer } from './ui/add-topic';
 import { useAppData, progress, type Opened } from './ui/data';
-import { Home, type Tab } from './ui/home';
+import type { ExploreState } from './ui/explore';
+import { Home, type FeedName, type Tab } from './ui/home';
 import { Line, Message, PROBLEMS, siteAddress } from './ui/message';
 import { Icon } from './ui/parts';
 import { SavedList } from './ui/saved';
@@ -42,6 +45,9 @@ export function App({ store, makeClient, mountPlayer, quick, now }: AppProps) {
   const app = useAppData(store, places, now);
   const [page, setPage] = useState<Page>('home');
   const [tab, setTab] = useState<Tab>('all');
+  const [feed, setFeed] = useState<FeedName>('steps');
+  const [explore, setExplore] = useState<ExploreState>({ loading: false, problem: null });
+  const [offer, setOffer] = useState<Offer & { id: string } | null>(null);
   const [over, setOver] = useState<Over>(null);
   const [dialog, setDialog] = useState<Dialog>(null);
   const [toast, setToast] = useState<{ text: string; undo: boolean } | null>(null);
@@ -126,6 +132,21 @@ export function App({ store, makeClient, mountPlayer, quick, now }: AppProps) {
     return () => { removeEventListener('online', onOnline); removeEventListener('offline', onOffline); document.removeEventListener('visibilitychange', onShow); };
   }, [update]);
 
+  /* New videos for topics: once a day, and only when Explore is open */
+  const topicsRunning = useRef(false);
+  const today = pacificDate(now());
+  const due = app ? isDue(app.data.topics, [...app.data.topicVideos.values()], today).length : 0;
+  useEffect(() => {
+    if (feed !== 'explore' || !key || !due || !online || topicsRunning.current) return;
+    topicsRunning.current = true;
+    setExplore({ loading: true, problem: null });
+    void updateTopics({ store, client: makeClient(key), now }, appNow.current!.data.settings!.langs).catch((): Problem => 'other').then(async (found) => {
+      topicsRunning.current = false;
+      await appNow.current!.reloadTopicVideos();
+      setExplore({ loading: false, problem: found });
+    });
+  }, [feed, key, due, online, today]);
+
   if (!app) return null;
   const { data } = app;
   const testKey = (k: string) => makeClient(k).test();
@@ -137,6 +158,7 @@ export function App({ store, makeClient, mountPlayer, quick, now }: AppProps) {
   const shownTab: Tab = subjects.length === 1 ? subjects[0]! : tab !== 'all' && !subjects.includes(tab) ? 'all' : tab;
   const goTab = (t: Tab) => { setTab(t); window.scrollTo(0, 0); };
 
+  const doneWith = (v: Video) => { app.keep(v); done(v.id); };
   const done = (id: string) => {
     const v = app.current().videos.get(id);
     if (!v) return;
@@ -177,7 +199,8 @@ export function App({ store, makeClient, mountPlayer, quick, now }: AppProps) {
 
   const watching = over && 'watch' in over ? data.videos.get(over.watch) : undefined;
   const openVideo = (id: string) => open({ watch: id });
-  const openFound = (v: Video) => { app.keep(v); openVideo(v.id); };
+  const openFound = (v: Video, from?: Offer) => { setOffer(from ? { ...from, id: v.id } : null); app.keep(v); openVideo(v.id); };
+  const addTopic = (t: Topic) => { app.addTopic(t); if (shownTab !== 'all' && !t.subjects.includes(shownTab)) setTab('all'); say(`${t.text} is added.`, false); };
   const goPage = (p: Page) => { setPage(p); window.scrollTo(0, 0); };
   const covered = over !== null;
 
@@ -186,15 +209,16 @@ export function App({ store, makeClient, mountPlayer, quick, now }: AppProps) {
       <div class="base" aria-hidden={covered || undefined} inert={covered}>
         <div hidden={page !== 'home'}>
           <Home
-            app={app} tab={shownTab} onTab={goTab} day={new Date(now()).toDateString()} line={line} message={message}
-            onOpen={openVideo} onDone={done} onSteps={(steps) => setDialog({ steps })} onSettings={() => open({ settings: true })}
+            app={app} tab={shownTab} onTab={goTab} feed={feed} onFeed={(f) => { setFeed(f); window.scrollTo(0, 0); }} today={today} explore={explore}
+            onRemoveTopic={(t) => { app.removeTopic(t.id); say(`${t.text} is removed.`); }} onSearch={() => goPage('search')} day={new Date(now()).toDateString()} line={line} message={message}
+            onOpen={(v) => openFound(v)} onDone={doneWith} onSteps={(steps) => setDialog({ steps })} onSettings={() => open({ settings: true })}
             onToast={(text) => { say(text); window.scrollTo(0, 0); }}
           />
         </div>
         <div hidden={page !== 'search'}>
           <SearchPage
             app={app} online={online} now={now} getUsage={() => store.usage(pacificDate(now()))}
-            searchAll={(text, id) => searchYouTube({ store, client: makeClient(data.settings!.key), now }, text, id, data.settings!.langs)} onOpen={openFound}
+            searchAll={(text, id) => searchYouTube({ store, client: makeClient(data.settings!.key), now }, text, id, data.settings!.langs)} onOpen={openFound} onAddTopic={addTopic}
           />
         </div>
         {page === 'saved' && <SavedList app={app} onOpen={openVideo} />}
@@ -207,7 +231,7 @@ export function App({ store, makeClient, mountPlayer, quick, now }: AppProps) {
 
       {watching && (
         <Watch
-          key={watching.id} app={app} video={watching} mountPlayer={mountPlayer} loadChapters={loadChapters} backText={BACK[page]} onBack={() => back()} onOpen={openVideo}
+          key={watching.id} app={app} video={watching} mountPlayer={mountPlayer} loadChapters={loadChapters} backText={BACK[page]} offer={offer?.id === watching.id && <AddTopic app={app} offer={offer} now={now} onAdd={addTopic} />} onBack={() => back()} onOpen={openVideo}
           onDone={() => back(() => done(watching.id))}
           onTooHard={() => back(() => { app.tooHard(watching.id); say('Removed. Showing easier videos.'); window.scrollTo(0, 0); })}
           onNotUseful={() => back(() => { app.notUseful(watching.id); say('Removed from your feed.'); })}

@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { currentStep, finish, goTo, mainsFor, newPath, nextStepId } from '../feed/path';
 import type { Places } from '../player/place';
-import type { Saved, Store } from '../store/db';
-import type { Chapter, PathState, Place, Settings, SubjectId, Video } from '../types';
+import type { Saved, Store, TopicVideos } from '../store/db';
+import type { Chapter, PathState, Place, Settings, SubjectId, Topic, Video } from '../types';
 
 export interface Data {
   settings: Settings | null;
@@ -14,6 +14,10 @@ export interface Data {
   saved: Saved[];
   /** Goes up when the feed must be built again. Otherwise the feed stays still while scrolling. */
   version: number;
+  topics: Topic[];
+  topicVideos: Map<string, TopicVideos>;
+  /** The same as `version`, for Explore. */
+  exploreVersion: number;
 }
 export interface Opened { subject: SubjectId; from: string }
 export type AppData = NonNullable<ReturnType<typeof useAppData>>;
@@ -32,7 +36,7 @@ export function progress(d: Data, id: SubjectId): { done: number; all: number } 
 export function useAppData(store: Store, places: Places, now: () => number) {
   const [data, setData] = useState<Data | null>(null);
   const latest = useRef<Data | null>(null);
-  const before = useRef<Pick<Data, 'paths' | 'removed'> | null>(null);
+  const before = useRef<Pick<Data, 'paths' | 'removed' | 'topics'> | null>(null);
 
   const change = useCallback((patch: Partial<Data>, rebuild = false) => {
     const d = latest.current!;
@@ -43,9 +47,9 @@ export function useAppData(store: Store, places: Places, now: () => number) {
   useEffect(() => {
     let stopped = false;
     void (async () => {
-      const [settings, videos, paths, removed, gone, placeMap, saved] = await Promise.all([store.settings(), store.videos(), store.paths(), store.removed(), store.gone(), places.load(), store.saved()]);
+      const [settings, videos, paths, removed, gone, placeMap, saved, topics, topicVideos] = await Promise.all([store.settings(), store.videos(), store.paths(), store.removed(), store.gone(), places.load(), store.saved(), store.topics(), store.topicVideos()]);
       if (stopped) return;
-      latest.current = { settings, videos: new Map(videos.map((v) => [v.id, v])), paths, removed, gone, places: placeMap, saved, version: 0 };
+      latest.current = { settings, videos: new Map(videos.map((v) => [v.id, v])), paths, removed, gone, places: placeMap, saved, version: 0, topics, topicVideos: new Map(topicVideos.map((t) => [t.id, t])), exploreVersion: 0 };
       setData(latest.current);
     })();
     return () => { stopped = true; };
@@ -53,7 +57,7 @@ export function useAppData(store: Store, places: Places, now: () => number) {
 
   const actions = useMemo(() => {
     const d = () => latest.current!;
-    const keep = () => { before.current = { paths: d().paths, removed: d().removed }; };
+    const keep = () => { before.current = { paths: d().paths, removed: d().removed, topics: d().topics }; };
     const savePath = (p: PathState, rebuild: boolean) => {
       void store.savePath(p);
       change({ paths: [...d().paths.filter((x) => x.subject !== p.subject), p] }, rebuild);
@@ -95,7 +99,8 @@ export function useAppData(store: Store, places: Places, now: () => number) {
         const paths = d().paths.map((p) => old.paths.find((x) => x.subject === p.subject) ?? newPath(p.subject));
         paths.forEach((p) => void store.savePath(p));
         const moved = paths.some((p, i) => p.stepId !== d().paths[i]!.stepId || p.easy !== d().paths[i]!.easy);
-        change({ paths, removed: old.removed }, moved);
+        for (const t of old.topics) if (!d().topics.includes(t)) void store.saveTopic(t);
+        change({ paths, removed: old.removed, topics: old.topics, exploreVersion: d().exploreVersion + (old.topics === d().topics ? 0 : 1) }, moved);
       },
       remember(id: string, at: number) {
         const v = d().videos.get(id);
@@ -110,6 +115,22 @@ export function useAppData(store: Store, places: Places, now: () => number) {
         const when = now();
         void (has ? store.unsave(id) : store.save(id, when));
         change({ saved: has ? d().saved.filter((s) => s.id !== id) : [{ id, when }, ...d().saved] });
+      },
+      addTopic(t: Topic) {
+        before.current = null;
+        void store.saveTopic(t);
+        change({ topics: [...d().topics.filter((x) => x.id !== t.id), t], exploreVersion: d().exploreVersion + 1 });
+      },
+      removeTopic(id: string) {
+        keep();
+        void store.deleteTopic(id);
+        const topicVideos = new Map(d().topicVideos);
+        topicVideos.delete(id);
+        change({ topics: d().topics.filter((t) => t.id !== id), topicVideos, exploreVersion: d().exploreVersion + 1 });
+      },
+      async reloadTopicVideos() {
+        const list = await store.topicVideos();
+        change({ topicVideos: new Map(list.map((t) => [t.id, t])), exploreVersion: d().exploreVersion + 1 });
       },
       /** Keeps a video from a YouTube search when it is opened, so its place and Save work. */
       keep(v: Video) {

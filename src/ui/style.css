@@ -77,6 +77,18 @@ footer { padding: 34px 20px 130px; text-align: center; display: grid; gap: 14px;
 .page > .quiet { padding: 0 20px; }
 .page > .note { padding-top: 26px; }
 
+/* Explore */
+.feeds { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; margin: 4px 16px 14px; padding: 4px; background: var(--soft); border-radius: 18px; }
+.feeds button { min-height: 44px; border-radius: 14px; font-weight: 700; text-align: center; color: var(--quiet); }
+.feeds [aria-pressed=true] { background: var(--bg); color: var(--ink); box-shadow: 0 1px 4px #0002; }
+.topics-bar { padding: 0 16px 20px; }
+.chip.topic { display: inline-flex; align-items: center; padding-right: 0; margin: 0; }
+.chip.topic button { width: 44px; height: 44px; text-align: center; font-size: 22px; line-height: 1; }
+.added { padding: 18px 20px 0; }
+.ask + .feed, .added + .feed { margin-top: 24px; }
+.body .ask { margin: 26px 0 0; }
+.body .added { padding: 18px 0 0; }
+
 /* Search */
 .search form { display: grid; grid-template-columns: minmax(0, 1fr) 54px; gap: 8px; padding: 0 16px 16px; }
 .search input { font: inherit; width: 100%; min-height: 54px; padding: 0 18px; border-radius: 18px; border: 2px solid transparent; background: var(--soft); color: var(--ink); }
