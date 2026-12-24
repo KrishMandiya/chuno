@@ -9,6 +9,8 @@ Asked for and approved by the user on 25 December 2026. Uses the rules in [DESIG
 - **Add to course** is on every video, under the player. It opens under the buttons, never over the player.
 - **Add lessons** has one field. Words search our channels at once, and all of YouTube after a tap, together
   with the name of the course. A pasted link shows that video, or a playlist with all its lessons.
+- In **Edit**, lessons are dragged by their handle. Near the top or bottom the list scrolls by itself. A tap on
+  the handle shows arrows, and the arrow keys work, for people who cannot drag.
 - **Edit** renames, moves, removes, turns the order around and deletes. Removing can be undone;
   deleting asks first.
 - **Hide this course** works on suggested courses. It can be undone, and hidden courses can come back.
@@ -37,4 +39,4 @@ On a laptop both parts share one line.
 | `src/store/db.ts` | Version 5: table `courses` |
 | `src/sync/update.ts` | Refreshes lessons of own courses |
 | `src/ui/data.ts` | Make, rename, add, remove, move, delete, hide |
-| `src/ui/courses.tsx`, `add-lessons.tsx`, `to-course.tsx`, `watch.tsx` | Screens |
+| `src/ui/courses.tsx`, `edit-lessons.tsx`, `add-lessons.tsx`, `to-course.tsx`, `watch.tsx` | Screens |

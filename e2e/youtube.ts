@@ -8,6 +8,8 @@ export const main = (s: 'ai' | 'content', step: number) => subject(s).steps[step
 export class FakeYouTube {
   requests: string[] = [];
   searches: string[] = [];
+  /** How many lessons every playlist has. */
+  lessons = 6;
   /** Set to an error reason to make every request fail. */
   refuse: { status: number; reason: string } | null = null;
   answer(url: URL) {
@@ -21,7 +23,7 @@ export class FakeYouTube {
     if (path === 'channels') return { status: 200, body: { items: p.get('id')!.split(',').map((id) => ({ id, contentDetails: { relatedPlaylists: { uploads: 'UU' + id.slice(2) } } })) } };
     if (path === 'playlistItems' && p.get('playlistId')!.startsWith('PL')) {
       const key = p.get('playlistId')!.slice(-6);
-      return { status: 200, body: { items: Array.from({ length: 6 }, (_, i) => ({ contentDetails: { videoId: `${key}0000${i + 1}` } })) } };
+      return { status: 200, body: { items: Array.from({ length: this.lessons }, (_, i) => ({ contentDetails: { videoId: `${key}${String(i + 1).padStart(5, '0')}` } })) } };
     }
     if (path === 'playlistItems') {
       const page = Number(p.get('pageToken') ?? 0), key = p.get('playlistId')!.slice(2, 8);

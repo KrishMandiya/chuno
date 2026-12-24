@@ -38,6 +38,88 @@ test('an own course from a playlist and a search, also after closing the app', a
   await expect(page.getByRole('button', { name: /Python.*1 of 7 lessons done/ })).toBeVisible();
 });
 
+/** A real finger: the browser decides itself whether it scrolls or drags. */
+async function finger(page: Page) {
+  const cdp = await page.context().newCDPSession(page);
+  const send = (type: 'touchStart' | 'touchMove' | 'touchEnd' | 'touchCancel', points: { x: number; y: number }[]) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: points });
+  let at = { x: 0, y: 0 };
+  return {
+    down: async (x: number, y: number) => { at = { x, y }; await send('touchStart', [at]); },
+    move: async (y: number) => { const from = at.y; for (let i = 1; i <= 8; i++) { at = { ...at, y: from + ((y - from) * i) / 8 }; await send('touchMove', [at]); await page.waitForTimeout(16); } },
+    up: () => send('touchEnd', []),
+    cancel: () => send('touchCancel', []),
+  };
+}
+const order = (page: Page) => page.locator('.lessons.edit b').evaluateAll((l) => l.map((x) => Number(x.textContent!.slice(-2))));
+const middle = async (page: Page, n: number) => { const r = (await page.locator('.grip').nth(n).boundingBox())!; return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; };
+
+test('lessons are dragged into a new order, which stays', async ({ page }) => {
+  await setUp(page);
+  await expect(card(page, first)).toBeVisible();
+  await make(page, 'Python');
+  await course(page).getByRole('button', { name: 'Add lessons' }).tap();
+  await page.getByLabel('Search, or paste a YouTube link').fill(LIST);
+  await page.getByRole('button', { name: 'Add all 6 lessons' }).tap();
+  await page.goBack();
+  await page.getByRole('button', { name: 'Edit' }).tap();
+  expect(await order(page)).toEqual([1, 2, 3, 4, 5, 6]);
+  const f = await finger(page);
+  let from = await middle(page, 4), to = await middle(page, 1);
+  await f.down(from.x, from.y);
+  await f.move(to.y);
+  await page.screenshot({ path: 'test-results/look/drag-light.png' });
+  await f.up();
+  await expect.poll(() => order(page)).toEqual([1, 5, 2, 3, 4, 6]);
+  // The other direction, past the end.
+  from = await middle(page, 0); to = await middle(page, 5);
+  await f.down(from.x, from.y);
+  await f.move(to.y + 60);
+  await f.up();
+  await expect.poll(() => order(page)).toEqual([5, 2, 3, 4, 6, 1]);
+  // A call or another interruption changes nothing.
+  from = await middle(page, 0); to = await middle(page, 3);
+  await f.down(from.x, from.y);
+  await f.move(to.y);
+  await f.cancel();
+  await expect(page.locator('.dragging')).toHaveCount(0);
+  expect(await order(page)).toEqual([5, 2, 3, 4, 6, 1]);
+  // A tap on the handle shows the arrows.
+  await page.locator('.grip').nth(1).tap();
+  await page.getByRole('button', { name: /^Move up/ }).tap();
+  await expect.poll(() => order(page)).toEqual([2, 5, 3, 4, 6, 1]);
+  await page.getByRole('button', { name: 'Finish editing' }).tap();
+  await page.reload();
+  await courses(page);
+  await page.getByRole('region', { name: 'My courses' }).getByRole('button', { name: /Python/ }).tap();
+  await page.getByRole('button', { name: 'Edit' }).tap();
+  expect(await order(page)).toEqual([2, 5, 3, 4, 6, 1]);
+});
+test('a long course scrolls by itself while dragging, and still scrolls by touching a title', async ({ page, youtube }) => {
+  youtube.lessons = 40;
+  await setUp(page);
+  await expect(card(page, first)).toBeVisible();
+  await make(page, 'Python');
+  await course(page).getByRole('button', { name: 'Add lessons' }).tap();
+  await page.getByLabel('Search, or paste a YouTube link').fill(LIST);
+  await page.getByRole('button', { name: 'Add all 40 lessons' }).tap();
+  await page.goBack();
+  await page.getByRole('button', { name: 'Edit' }).tap();
+  const scrolled = () => course(page).evaluate((s) => s.scrollTop);
+  const f = await finger(page), from = await middle(page, 0);
+  await f.down(from.x, from.y);
+  await f.move(900);
+  await expect.poll(scrolled, { timeout: 8000 }).toBeGreaterThan(1200);
+  await f.up();
+  const place = (await order(page)).indexOf(1);
+  expect(place).toBeGreaterThan(20);
+  const at = await scrolled();
+  await f.down(120, 300);
+  await f.move(700);
+  await f.up();
+  await expect.poll(scrolled).toBeLessThan(at - 200);
+  expect((await order(page)).indexOf(1)).toBe(place);
+});
+
 for (const width of [320, 360, 412, 1280]) {
   test(`the buttons under a video are tidy (${width} wide)`, async ({ page }) => {
     await page.setViewportSize({ width, height: 860 });

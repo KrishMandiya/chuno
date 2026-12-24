@@ -129,8 +129,12 @@ test('Edit moves, removes with Undo, and renames', async () => {
   const { store } = await begin({ prepare: python });
   const page = await openPython();
   fireEvent.click(button('Edit', page));
+  expect(within(page).queryByRole('button', { name: /^Move up/ })).toBeNull(); // the arrows wait for a tap on the handle
+  fireEvent.click(button('Move: Python three', page));
   fireEvent.click(button('Move up: Python three', page));
   await waitFor(async () => expect(await saved(store)).toEqual([['Python', [a.id, c.id, b.id]]]));
+  fireEvent.click(button('Move: Python one', page));
+  expect(within(page).getAllByRole('button', { name: /^Move up/ })).toHaveLength(1);
   expect(button('Move up: Python one', page)).toHaveProperty('disabled', true);
   fireEvent.click(button('Remove: Python three', page));
   await waitFor(async () => expect(await saved(store)).toEqual([['Python', [a.id, b.id]]]));
@@ -143,6 +147,15 @@ test('Edit moves, removes with Undo, and renames', async () => {
   fireEvent.click(button('Finish editing', page));
   await waitFor(async () => expect((await saved(store))[0]![0]).toBe('Learn Python'));
   expect(within(page).getByRole('heading', { name: 'Learn Python' })).toBeTruthy();
+});
+test('the arrow keys move a lesson too', async () => {
+  const { store } = await begin({ prepare: python });
+  const page = await openPython();
+  fireEvent.click(button('Edit', page));
+  fireEvent.keyDown(button('Move: Python one', page), { key: 'ArrowDown' });
+  await waitFor(async () => expect(await saved(store)).toEqual([['Python', [b.id, a.id, c.id]]]));
+  fireEvent.keyDown(button('Move: Python one', page), { key: 'ArrowUp' });
+  await waitFor(async () => expect(await saved(store)).toEqual([['Python', [a.id, b.id, c.id]]]));
 });
 test('an empty name keeps the old one', async () => {
   const { store } = await begin({ prepare: python });

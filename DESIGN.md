@@ -55,6 +55,7 @@ Main colour is for: the current tab, main buttons, progress, and New find.
 - **Buttons under a video:** Done alone on the first line, in the main colour. Below it **one** soft panel
   with the small actions, each an icon over its name, like the bottom menu. Each is as wide as its words need. A new
   action joins this panel; never add a second row of large buttons. On a laptop both share one line.
+- **Changing an order:** drag by the handle at the left of a row. Arrows appear only after a tap on it.
 - What a button opens appears under the buttons, never over YouTube's player.
 
 ## For the real build

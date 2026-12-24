@@ -33,7 +33,7 @@ Based on the [plan](../specs/2026-12-24-focus-feed-design.md) and the
 | 5 | Search | Search our channels and all of YouTube | Medium | Done |
 | 5b | Explore | A mixed feed from your own topics and our channels | Medium | Done |
 | 6 | Courses and Shorts | Playlists in order, full courses, Shorts | Medium | Done |
-| 6b | My courses | Your own courses from any videos and playlists | Medium | Online, phone check left |
+| 6b | My courses | Your own courses from any videos and playlists | Medium | Done |
 | 6c | Backup | Save your courses and progress to a file, and restore them | Small | Next |
 | 7 | Your channels | Trust and Hide channels | Medium | |
 | 8 | More subjects | AI/ML, Programming, Business, and adding your own | Medium | |
@@ -121,7 +121,8 @@ Added on 25 December 2026 at the user's request. Details: [My courses plan](2026
 - **What it is:** courses the user makes from any YouTube videos, in their own order. The buttons under a
   video became Done and one row of small actions.
 - **Finished when:** the user has made a course on the phone and followed a few of its lessons.
-- **Result, 25 December 2026:** checked with a real playlist and a real search on the laptop.
+- **Result, 25 December 2026:** checked with a real playlist and a real search on the laptop, and on
+  the user's phone. The user then asked to drag lessons into a new order, which was added.
 
 ## Phase 6c: Backup
 Moved here from phase 9, because own courses are real work that a cleared browser would lose.

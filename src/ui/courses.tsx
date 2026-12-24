@@ -6,6 +6,7 @@ import { courseProgress, fullCourses, lessonsOf, sortCourses } from '../courses/
 import { currentStep } from '../feed/path';
 import type { OwnCourse, SubjectId, Video } from '../types';
 import { pathOf, type AppData, type Data } from './data';
+import { EditLessons } from './edit-lessons';
 import { minutes } from './format';
 import { Icon, Picture, Row, Sheet } from './parts';
 import { CourseName, lessonCount, MAX_NAME } from './to-course';
@@ -184,19 +185,8 @@ export function OwnCourseScreen({ app, course, covered, onBack, onOpen, onAdd, o
             <label class="field">Name of the course
               <input type="text" maxLength={MAX_NAME} autocomplete="off" enterkeyhint="done" value={name} onInput={(e) => setName(e.currentTarget.value)} onBlur={saveName} />
             </label>
-            <ol class="lessons edit">
-              {course.ids.map((id, i) => {
-                const title = data.videos.get(id)?.title ?? 'Video not available';
-                return (
-                  <li key={id}>
-                    <b>{title}</b>
-                    <button aria-label={`Move up: ${title}`} disabled={i === 0} onClick={() => app.moveLesson(course.id, id, -1)}><Icon name="up" /></button>
-                    <button aria-label={`Move down: ${title}`} disabled={i === course.ids.length - 1} onClick={() => app.moveLesson(course.id, id, 1)}><Icon name="down" /></button>
-                    <button aria-label={`Remove: ${title}`} onClick={() => onRemove(id)}><Icon name="cross" /></button>
-                  </li>
-                );
-              })}
-            </ol>
+            {course.ids.length > 1 && <p class="quiet drag-help">Hold the lines and drag a lesson to its new place.</p>}
+            <EditLessons lessons={course.ids.map((id) => ({ id, title: data.videos.get(id)?.title ?? 'Video not available' }))} onMove={(id, to) => app.moveLesson(course.id, id, to)} onRemove={onRemove} />
             <div class="edit-end">
               {course.ids.length > 1 && <button class="button wide" onClick={() => app.reverseCourse(course.id)}>Turn the order around</button>}
               <button class="button wide delete-text" onClick={() => setAsking(true)}>Delete this course</button>

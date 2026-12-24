@@ -15,6 +15,7 @@ const PATHS = {
   hard: <path d="M5 20v-4M12 20v-9M19 20V5" />,
   no: <><circle cx="12" cy="12" r="8" /><path d="M6.500 6.500l11 11" /></>,
   plus: <path d="M12 5v14M5 12h14" />,
+  grip: <path d="M5 8.500h14M5 15.500h14" />,
   up: <path d="M6 14.500l6-6 6 6" />,
   down: <path d="M6 9.500l6 6 6-6" />,
   cross: <path d="M6.500 6.500l11 11M17.500 6.500l-11 11" />,

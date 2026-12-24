@@ -2,7 +2,7 @@ import 'fake-indexeddb/auto';
 import { expect, test } from 'vitest';
 import { openDB } from 'idb';
 import { readLink } from '../src/courses/link';
-import { courseWords, move, ownLessons, readPlaylist, readVideos } from '../src/courses/own';
+import { courseWords, dropPlace, moveTo, ownLessons, readPlaylist, readVideos } from '../src/courses/own';
 import { openStore } from '../src/store/db';
 import { runUpdate } from '../src/sync/update';
 import { CHANNELS } from '../src/catalog/channels';
@@ -34,11 +34,23 @@ test('the name of the course is added to a search once', () => {
   expect(courseWords('Python', ' python  loops ')).toBe('python loops');
   expect(courseWords('Python', 'constructor')).toBe('Python constructor');
 });
-test('moving a lesson stops at both ends', () => {
-  expect(move(['a', 'b', 'c'], 'c', -1)).toEqual(['a', 'c', 'b']);
-  expect(move(['a', 'b', 'c'], 'a', 1)).toEqual(['b', 'a', 'c']);
-  expect(move(['a', 'b', 'c'], 'a', -1)).toEqual(['a', 'b', 'c']);
-  expect(move(['a', 'b', 'c'], 'c', 1)).toEqual(['a', 'b', 'c']);
+test('a lesson moves to any place, and never past the ends', () => {
+  const ids = ['a', 'b', 'c', 'd'];
+  expect(moveTo(ids, 'd', 0)).toEqual(['d', 'a', 'b', 'c']);
+  expect(moveTo(ids, 'a', 2)).toEqual(['b', 'c', 'a', 'd']);
+  expect(moveTo(ids, 'a', -1)).toEqual(ids);
+  expect(moveTo(ids, 'd', 9)).toEqual(ids);
+  expect(moveTo(ids, 'missing', 0)).toEqual(ids);
+});
+test('where a dragged lesson lands, also when titles have different heights', () => {
+  const rows = [{ top: 0, height: 60 }, { top: 60, height: 100 }, { top: 160, height: 60 }];
+  expect(dropPlace(rows, 0, 0)).toBe(0);
+  expect(dropPlace(rows, 0, 49)).toBe(0); // its lower edge is not past the middle of the next one
+  expect(dropPlace(rows, 0, 51)).toBe(1);
+  expect(dropPlace(rows, 0, 500)).toBe(2);
+  expect(dropPlace(rows, 2, -49)).toBe(2);
+  expect(dropPlace(rows, 2, -51)).toBe(1);
+  expect(dropPlace(rows, 2, -500)).toBe(0);
 });
 test('lessons keep the order of the person, and missing ones are known', () => {
   const a = video(), b = video();

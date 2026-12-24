@@ -14,13 +14,17 @@ export function ownLessons(course: OwnCourse, videos: Map<string, Video>): { les
   return { lessons: course.ids.flatMap((id) => videos.get(id) ?? []), missing: course.ids.filter((id) => !videos.has(id)) };
 }
 
-/** Moves a lesson one place up (-1) or down (1). */
-export function move(ids: string[], id: string, by: -1 | 1): string[] {
-  const from = ids.indexOf(id), to = from + by;
-  if (from < 0 || to < 0 || to >= ids.length) return ids;
-  const next = [...ids];
-  [next[from], next[to]] = [next[to]!, next[from]!];
-  return next;
+/** Puts a lesson at another place in the list. */
+export function moveTo(ids: string[], id: string, to: number): string[] {
+  const from = ids.indexOf(id);
+  return from < 0 || to < 0 || to >= ids.length ? ids : ids.toSpliced(from, 1).toSpliced(to, 0, id);
+}
+/** Where a dragged row lands: it passes another row when its edge is over the middle of that row. */
+export function dropPlace(rows: { top: number; height: number }[], from: number, by: number): number {
+  const top = rows[from]!.top + by, bottom = top + rows[from]!.height;
+  const middle = (r: { top: number; height: number }) => r.top + r.height / 2;
+  const passedUp = rows.slice(0, from).filter((r) => top < middle(r)).length, passedDown = rows.slice(from + 1).filter((r) => bottom > middle(r)).length;
+  return from - passedUp + passedDown;
 }
 
 /** "loops" in a course called Python is searched as "Python loops". */

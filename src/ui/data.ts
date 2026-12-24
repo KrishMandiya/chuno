@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'preact/hooks';
-import { move } from '../courses/own';
+import { moveTo } from '../courses/own';
 import { currentStep, finish, goTo, mainsFor, newPath, nextStepId } from '../feed/path';
 import type { Places } from '../player/place';
 import type { Playlist, Saved, Store, TopicVideos } from '../store/db';
@@ -189,7 +189,7 @@ export function useAppData(store: Store, places: Places, now: () => number) {
         saveCourse({ ...c, ids: [...new Set([...c.ids, ...videos.map((v) => v.id)])] });
       },
       removeLesson(course: string, id: string) { keep({ lesson: takeOut(course, id) }); },
-      moveLesson(course: string, id: string, by: -1 | 1) { const c = courseOf(course); if (c) saveCourse({ ...c, ids: move(c.ids, id, by) }); },
+      moveLesson(course: string, id: string, to: number) { const c = courseOf(course); if (c) saveCourse({ ...c, ids: moveTo(c.ids, id, to) }); },
       reverseCourse(id: string) { const c = courseOf(id); if (c) saveCourse({ ...c, ids: [...c.ids].reverse() }); },
       deleteCourse(id: string) { before.current = null; void store.deleteCourse(id); change({ courses: d().courses.filter((c) => c.id !== id) }); },
       hideCourse(id: string) { keep({ hidden: id }); saveHidden([...new Set([...(d().settings!.hidden ?? []), id])]); },

@@ -123,9 +123,18 @@ footer { padding: 34px 20px 130px; text-align: center; display: grid; gap: 14px;
 .course-name { width: 100%; justify-items: stretch; margin-top: 10px; }
 .to-course .course-name { margin-top: 0; }
 .finished { margin-top: 14px; }
-.lessons.edit li { display: flex; align-items: center; min-height: 60px; }
+.drag-help { margin-top: 20px; }
+.drag-help + .lessons { margin-top: 8px; }
+.lessons.edit { gap: 0; margin-inline: -12px; }
+.lessons.edit li { display: flex; align-items: center; min-height: 64px; border-radius: 16px; background: var(--bg); }
+.lessons.edit .grip { color: var(--quiet); touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; cursor: grab; }
+.sorting { user-select: none; -webkit-user-select: none; }
+.sorting li:not(.dragging) { transition: transform .16s ease; }
+.lessons.sorting .dragging { position: relative; z-index: 1; background: var(--soft); box-shadow: 0 8px 24px -6px #0006; }
+.sorting .dragging .grip { color: var(--main); cursor: grabbing; }
+@media (prefers-reduced-motion: reduce) { .sorting li:not(.dragging) { transition: none; } }
 .lessons.edit b { flex: 1; min-width: 0; font-weight: 600; line-height: 1.25; padding-right: 8px; }
-.lessons.edit button { width: 44px; height: 48px; display: grid; place-items: center; }
+.lessons.edit button { width: 44px; height: 52px; flex: none; display: grid; place-items: center; }
 .lessons.edit button:disabled { opacity: .25; }
 .edit-end { display: grid; gap: 8px; margin-top: 26px; }
 .button.delete { background: #b3261e; color: #fff; }
