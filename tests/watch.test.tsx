@@ -148,3 +148,15 @@ test('Save keeps a video in Saved, also after it is done', async () => {
   fireEvent.click(button('Saved', await screen.findByRole('region', { name: 'Watch' })));
   await waitFor(async () => expect(await store.saved()).toEqual([]));
 });
+test('a quick double tap on Back goes back only once', async () => {
+  await start();
+  await open();
+  const spy = vi.spyOn(history, 'back');
+  const b = button('Back to feed');
+  fireEvent.click(b);
+  fireEvent.click(b);
+  expect(spy).toHaveBeenCalledTimes(1);
+  await waitFor(() => expect(screen.queryByRole('region', { name: 'Watch' })).toBeNull());
+  await open(second); // and the next video can be closed again
+  await goBack();
+});

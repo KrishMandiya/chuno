@@ -44,6 +44,7 @@ export function App({ store, makeClient, mountPlayer, quick, now }: AppProps) {
   const [problem, setProblem] = useState<Problem | null>(null);
   const [showAddress, setShowAddress] = useState(false);
   const afterBack = useRef<(() => void) | null>(null);
+  const goingBack = useRef(false);
   const overNow = useRef<Over>(null);
   overNow.current = over;
 
@@ -51,6 +52,7 @@ export function App({ store, makeClient, mountPlayer, quick, now }: AppProps) {
   useEffect(() => {
     if (history.state) history.replaceState(null, ''); // after a reload, start at the feed
     const onPop = (e: PopStateEvent) => {
+      goingBack.current = false;
       setOver(readOver(e.state));
       const then = afterBack.current;
       afterBack.current = null;
@@ -64,7 +66,12 @@ export function App({ store, makeClient, mountPlayer, quick, now }: AppProps) {
     setToast(null);
     setOver(next);
   };
-  const back = (then?: () => void) => { afterBack.current = then ?? null; history.back(); };
+  const back = (then?: () => void) => {
+    if (goingBack.current) return; // a second tap would leave the app
+    goingBack.current = true;
+    afterBack.current = then ?? null;
+    history.back();
+  };
   useEffect(() => {
     document.documentElement.classList.toggle('covered', over !== null);
   }, [over]);
