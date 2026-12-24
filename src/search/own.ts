@@ -1,11 +1,17 @@
 import { judge, SHORT_SECONDS } from '../feed/judge';
 import type { Lang, SubjectId, Video } from '../types';
 
-const SMALL = new Set('a an the and or of in on to for with how what is do i my kaise kare karen kya hai ka ki ke ko me mein se aur'.split(' '));
+const SMALL = new Set('a an the and or of in on to for with how what is do i my kaise kare karen kya hai ka ki ke ko me mein se aur likhe likhen banaye banaen sikhe sikhen seekhe seekhen'.split(' '));
 /** Hinglish creators sometimes write these in Hindi script. */
 const HINDI = new Map(Object.entries({ 'एआई': 'ai', 'वीडियो': 'video', 'विडियो': 'video', 'एडिटिंग': 'editing', 'हुक': 'hook', 'स्क्रिप्ट': 'script', 'यूट्यूब': 'youtube', 'चैनल': 'channel', 'थंबनेल': 'thumbnail', 'स्टोरी': 'story', 'स्टोरीटेलिंग': 'storytelling', 'टूल्स': 'tools', 'प्रॉम्प्ट': 'prompt', 'एजेंट': 'agent', 'रील्स': 'reels' }));
 
 const split = (text: string): string[] => (text.normalize('NFC').toLowerCase().match(/[\p{L}\p{N}\p{M}]+/gu) ?? []).map((w) => HINDI.get(w) ?? w);
+
+/** The part that stays the same: hooks and hook, keyframes and keyframing, stories and story. */
+function stem(w: string): string {
+  const short = w.replace(/(?:ies|ing|es|s|e|y)$/, '');
+  return short.length >= 4 ? short : w.length > 3 ? w.replace(/s$/, '') : w;
+}
 
 interface Entry { title: string[]; rest: string[] }
 const entries = new WeakMap<Video, Entry>();
@@ -25,9 +31,12 @@ function score(e: Entry, wanted: string[]): number {
   const together = joined.length >= 4 && e.title.some((_, i) => e.title.slice(i).join('').startsWith(joined));
   let sum = together ? 5 : 0;
   for (const w of wanted) {
+    const root = stem(w);
     if (e.title.includes(w)) sum += 4;
-    else if (e.title.some((x) => x.startsWith(w))) sum += 3;
-    else if (e.rest.some((x) => x.startsWith(w))) sum += 1;
+    else if (e.title.some((x) => x.startsWith(root))) sum += 3;
+    // One word that the title writes as two: "keyframes", "Key frames".
+    else if (root.length >= 6 && e.title.some((x, i) => `${x}${e.title[i + 1] ?? ''}`.startsWith(root))) sum += 3;
+    else if (e.rest.some((x) => x.startsWith(root))) sum += 1;
     else if (!together) return 0;
   }
   return sum;

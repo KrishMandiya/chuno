@@ -47,3 +47,12 @@ test('words that mean something in JavaScript are ordinary words', () => {
   expect(titles(list, 'constructor')).toEqual(['Python constructor explained', 'Hooks']);
   expect(titles(list, 'toString')).toEqual(['Hooks']);
 });
+test('word endings do not matter', () => {
+  const list = [v('Keyframing in depth'), v('One hook formula'), v('The story behind it'), v('Salary talk')];
+  expect(titles(list, 'keyframes')).toEqual(['Keyframing in depth']);
+  expect(titles(list, 'hooks')).toEqual(['One hook formula']);
+  expect(titles(list, 'stories')).toEqual(['The story behind it']);
+  expect(titles(list, 'sales')).toEqual([]);
+});
+test('one word written apart, next to other words', () => expect(titles([v('Key frames | Class 8 | Premiere Pro')], 'premiere pro keyframes')).toHaveLength(1));
+test('Hinglish verbs are small words too', () => expect(titles([v('My script formula')], 'script kaise likhe')).toHaveLength(1));
