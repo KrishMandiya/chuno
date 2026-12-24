@@ -72,28 +72,30 @@ Screenplay's from November 2022, so they only add older videos.
 Every channel was looked up with your key, and its real videos were read by title. **They wait for your approval.**
 A teacher can teach more than one subject; each video goes where its title fits.
 
-| Subject | Channel | Language | Good for |
-|---|---|---|---|
-| Programming | CodeWithHarry | Hinglish | The main lessons: Python from zero |
-| | Chai aur Code | Hinglish | Python with exercises, DSA; only its courses |
-| | CampusX, Piyush Garg | Hinglish | A few Python lessons |
-| | Corey Schafer | English | Clear Python lessons |
-| | Bro Code | English | Short Python lessons, one topic each |
-| | freeCodeCamp | English | Long courses |
-| | NeetCode | English | Problem solving |
-| | codebasics | English | DSA and machine learning; only its courses |
-| AI/ML | CampusX | Hinglish | The main lessons: machine learning, deep learning |
-| | Krish Naik Hindi, Krish Naik | Hinglish, English | Statistics, models, neural networks |
-| | StatQuest | English | One idea at a time |
-| | 3Blue1Brown | English | Maths and neural networks in pictures; only its courses |
-| | Andrej Karpathy | English | Building it in code; harder |
-| | DeepLearning.AI | English | Andrew Ng's course; only its courses |
-| | CodeWithHarry, freeCodeCamp, codebasics | both | A few lessons |
-| Business | Sahil Khanna | Hinglish | Marketing, selling, founder topics |
-| | Sandeep Maheshwari | Hinglish | One course of 40 short lessons |
-| | Y Combinator | English | Ideas, customers, funding |
-| | The Futur | English | Price, selling, personal brand |
-| | Think School | English | Long talks on selling and brands |
+The last column counts the videos that fit a step now, chosen lessons included.
+
+| Subject | Channel | Language | Good for | Videos |
+|---|---|---|---|---|
+| Programming | Bro Code | English | Short Python lessons, one topic each | 99 |
+| | Corey Schafer | English | Clear Python lessons | 88 |
+| | CodeWithHarry | Hinglish | The main lessons: Python from zero | 65 |
+| | Chai aur Code | Hinglish | Python with exercises, DSA; only its courses | 39 |
+| | codebasics | English | DSA; only its courses | 20 |
+| | NeetCode | English | A course of 61 easy problems to practise | only the course |
+| | freeCodeCamp | English | Long courses | 3 |
+| AI/ML | CampusX | Hinglish | The main lessons: machine learning, deep learning | 228 |
+| | StatQuest | English | One idea at a time | 121 |
+| | Krish Naik Hindi, Krish Naik | Hinglish, English | Statistics, models, neural networks | 60 |
+| | codebasics | English | Machine learning with Python; only its courses | 30 |
+| | 3Blue1Brown | English | Maths and neural networks in pictures; only its courses | 24 |
+| | Andrej Karpathy | English | Building it in code; harder | 10 |
+| | DeepLearning.AI | English | Andrew Ng's course of 41 lessons | only the course |
+| | CodeWithHarry, freeCodeCamp | Hinglish, English | A few lessons | 6 |
+| Business | Sahil Khanna | Hinglish | Marketing, selling, founder topics | 103 |
+| | The Futur | English | Price, selling, personal brand | 63 |
+| | Y Combinator | English | Ideas, customers, funding | 40 |
+| | Sandeep Maheshwari | Hinglish | A course of 40 short lessons | 4 and the course |
+| | Think School | English | Long talks on selling; its newest videos are mostly news and politics, which stay out | 3 |
 
 **Left out, although they were on the first list:** Alex Hormozi (now almost only Shorts and get-rich titles), Raj Shamani
 (very long talks about everything) and HubSpot Marketing (not chosen by you). A few single lessons by Alex Hormozi,

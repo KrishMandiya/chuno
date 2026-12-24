@@ -170,7 +170,7 @@ Assuming 75 channels with 200 videos each (15,000 videos):
 | Normal day (2 updates) | under 400, with detail refreshes | up to 10, plus yours |
 
 This is about 4% of the daily units. Measured on 24 December 2026 with 19 channels: 149 units, 3,545 videos, 1.4 MB, and the feed
-appears after 0.25 seconds on a laptop. Measured on 25 December 2026 with all five subjects (33 channels, 46 playlists): about 310 units
+appears after 0.25 seconds on a laptop. Measured on 25 December 2026 with all five subjects (33 channels, 47 playlists): about 310 units
 the first time, 6,195 videos, and 95 seconds until everything is read. Phone storage with 75 channels: under 10 MB (est.),
 because long descriptions are cut and thumbnails are not stored by us.
 
