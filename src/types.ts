@@ -1,0 +1,78 @@
+export type SubjectId = 'ai' | 'content';
+export type Lang = 'hinglish' | 'english';
+
+export interface Step {
+  id: string;
+  name: string;
+  note?: string;
+  /** Lessons that open the next step, in learning order. */
+  main: string[];
+  /** Extra videos placed by a person, because their titles do not show the topic. */
+  more: string[];
+  /** Words that place other videos in this step. */
+  has: RegExp;
+  not?: RegExp;
+  /** Only videos chosen by a person or from our channels. */
+  handOnly?: boolean;
+}
+
+export interface Subject {
+  id: SubjectId;
+  name: string;
+  steps: Step[];
+  /** Older videos stay out unless a person chose them. 'YYYY-MM' */
+  oldest?: string;
+}
+
+export interface Channel {
+  id: string;
+  name: string;
+  subject: SubjectId;
+  lang: Lang;
+  /** The whole channel is about the subject, so titles need no matching word. */
+  whole?: boolean;
+}
+
+export interface Video {
+  id: string;
+  title: string;
+  tags: string[];
+  channelId: string;
+  channelTitle: string;
+  seconds: number;
+  published: string;
+  subject: SubjectId;
+  lang: Lang;
+  /** Chosen by a person in the catalog. */
+  picked: boolean;
+  fetchedAt: number;
+}
+
+export interface PathState {
+  subject: SubjectId;
+  stepId: string;
+  done: string[];
+  easy: boolean;
+}
+
+/** Where a video stopped. */
+export interface Place {
+  id: string;
+  at: number;
+  when: number;
+}
+
+export type Why = 'main' | 'step' | 'next';
+
+export interface FeedItem {
+  video: Video;
+  why: Why;
+  stepName: string;
+}
+
+export interface Settings {
+  key: string;
+  privacyAt: number;
+  subjects: SubjectId[];
+  langs: Lang[];
+}
