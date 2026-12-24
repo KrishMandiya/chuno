@@ -10,7 +10,7 @@ to be measured during building.
 | Need | Target |
 |---|---|
 | Show only chosen fields | Nothing enters the feed without passing the filters in section 4 |
-| Open fast on a phone | Feed appears from saved data in under 2 seconds (est.) |
+| Open fast on a phone | Feed appears from saved data in under 2 seconds |
 | Cost | Zero |
 | Stay inside YouTube's limits | Under 100 searches and 10,000 units a day |
 | Private | No account; choices and history stay on the phone |
@@ -110,7 +110,7 @@ The feed is built in groups of 10:
 Each path is a file in the app: step name, main lesson IDs, extra IDs chosen by hand, and words that
 place other videos in the step. A video belongs to one step or none. Videos that match no step stay
 out of the feed but can be found by search. When a step's checked videos run out, up to 5 New
-finds follow and the feed ends. The tested version is in `spike/phase-3/steps.js`.
+finds follow and the feed ends. The code is in `src/feed/` and the steps in `src/catalog/subjects.ts`.
 
 - The same channel does not appear twice within any 4 videos, when there are
   enough channels.
@@ -163,7 +163,8 @@ Assuming 75 channels with 200 videos each (15,000 videos):
 | Each normal update | about 80 to 150 | 0 |
 | Normal day (2 updates) | under 400, with detail refreshes | up to 10, plus yours |
 
-This is about 4% of the daily units. Phone storage: about 15 to 30 MB (est.),
+This is about 4% of the daily units. Measured on 24 December 2026 with 19 channels: 149 units, 3,545 videos, 1.4 MB, and the feed
+appears after 0.25 seconds on a laptop. Phone storage with 75 channels: under 10 MB (est.),
 because long descriptions are cut and thumbnails are not stored by us.
 
 ### Search all of YouTube

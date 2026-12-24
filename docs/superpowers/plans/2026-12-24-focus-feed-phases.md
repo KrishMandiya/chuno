@@ -59,7 +59,7 @@ You can start using the app daily after phase 4.
 - **Finished when:** 1 and 2 work, and at least 90 of the 100 videos that pass
   the filter belong in the feed.
 - **Result so far:** search and the player work on the computer. The video check failed (33 Yes
-  of 69) because the feed felt random. A second test, `spike/phase-3/path.html`, makes the feed
+  of 69) because the feed felt random. A second test page (now removed; its rules live in `src/`) makes the feed
   follow learning steps. **You approved this feed**, and the plan and system design now use it.
   Full screen works in a normal browser but not in the Claude app's Browser pane, which ignores
   full screen requests. **Your Android phone passed** on

@@ -16,10 +16,12 @@ a free trial that asks for a card, skip it.
 4. **Limit the key,** so nobody else can use it:
    - Leave the service account option off.
    - Under **API restrictions**, choose only **YouTube Data API v3**.
-   - Under **Application restrictions**, choose **Websites** and add
-     `http://localhost:5190/*`
+   - Under **Application restrictions**, choose **Websites** and add the address of the
+     app. The app shows it under "How do I get a key?", for example
+     `https://yourname.github.io/*`. Use the whole website, not one page: browsers only
+     tell Google the website's address.
    - Save. Google can take a few minutes to apply this.
-5. **Copy the key** and paste it into the test page. Press **Run the tests**.
+5. **Copy the key** and paste it into the app. Press **Check my key**.
 
 Button names can change a little over time.
 
@@ -27,11 +29,10 @@ Button names can change a little over time.
 
 | Message | What to do |
 |---|---|
-| This key is not valid | Copy the whole key again |
-| The key does not allow this page | Check the website address in step 4, including `/*` |
-| YouTube Data API v3 is not turned on | Repeat step 2 with the right project, then wait a few minutes |
-| The key does not allow YouTube Data API v3 | Check API restrictions in step 4 |
-| Today's limit is finished | Try again after it resets, in the early afternoon India time |
+| Your YouTube key does not work | Copy the whole key again |
+| Your key does not allow this website | Check the website address in step 4, including `/*` |
+| YouTube is not turned on for your key | Repeat step 2 with the right project, check API restrictions in step 4, then wait a few minutes |
+| Today's YouTube limit is used up | Try again after it resets, in the early afternoon India time |
 
 If you ever share the key by mistake, delete it on the Credentials page and make a
 new one.

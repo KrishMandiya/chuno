@@ -4,7 +4,6 @@ dist/
 .env.*
 !.env.example
 *.local
-spike/phase-3/pool*.json
 test-results/
 playwright-report/
 .superpowers/

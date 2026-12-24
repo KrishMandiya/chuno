@@ -2,8 +2,7 @@ import preact from '@preact/preset-vite';
 import type { Plugin } from 'vite';
 import { VitePWA } from 'vite-plugin-pwa';
 import { defineConfig } from 'vitest/config';
-
-const BASE = '/focus-feed/';
+import { APP } from './app.config';
 
 /** The finished page may only load from itself and the YouTube addresses it needs. */
 const SECURITY = [
@@ -18,6 +17,8 @@ const SECURITY = [
   "form-action 'none'",
 ].join('; ');
 
+const appName = (): Plugin => ({ name: 'app-name', transformIndexHtml: { order: 'pre', handler: (html) => html.replaceAll('%APP_NAME%', APP.name) } });
+
 const securityRule = (): Plugin => ({
   name: 'security-rule',
   apply: 'build', // the development server needs looser rules
@@ -25,23 +26,24 @@ const securityRule = (): Plugin => ({
 });
 
 export default defineConfig({
-  base: BASE,
+  base: APP.path,
   plugins: [
     preact(),
+    appName(),
     securityRule(),
     VitePWA({
       registerType: 'prompt', // a new version waits until the app is closed, so it never reloads during a video
       injectRegister: 'script',
       manifest: {
-        name: 'Focus Feed', short_name: 'Focus Feed', description: 'A video feed that follows your own learning steps',
-        display: 'standalone', start_url: BASE, scope: BASE, theme_color: '#ffffff', background_color: '#ffffff',
+        name: APP.name, short_name: APP.name, description: 'A video feed that follows your own learning steps',
+        display: 'standalone', start_url: APP.path, scope: APP.path, theme_color: '#ffffff', background_color: '#ffffff',
         icons: [
           { src: 'icons/icon-192.png', sizes: '192x192', type: 'image/png' },
           { src: 'icons/icon-512.png', sizes: '512x512', type: 'image/png' },
           { src: 'icons/icon-maskable-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
         ],
       },
-      workbox: { globPatterns: ['**/*.{html,js,css,woff2,png}'], navigateFallback: `${BASE}index.html` },
+      workbox: { globPatterns: ['**/*.{html,js,css,woff2,png}'], navigateFallback: `${APP.path}index.html` },
     }),
   ],
   server: { port: 5173, strictPort: true },

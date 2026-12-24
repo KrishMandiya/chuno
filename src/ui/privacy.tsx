@@ -1,8 +1,10 @@
+import { APP } from '../../app.config';
+
 /** The privacy page. Shown in setup and in Settings. */
 export function PrivacyText() {
   return (
     <div class="text">
-      <p>Focus Feed has no account and no server. Your key, your progress and your saved videos stay in this browser. Everything you choose stays on this device.</p>
+      <p>{APP.name} has no account and no server. Your key, your progress and your saved videos stay in this browser. Everything you choose stays on this device.</p>
       <h3>What goes to YouTube</h3>
       <p>The app asks YouTube for video details, using your own key. Videos play in YouTube's own player, and pictures come from YouTube. YouTube can collect data about this, such as your internet address and what you watch.</p>
       <h3>What is kept, and for how long</h3>

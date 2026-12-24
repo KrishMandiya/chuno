@@ -8,7 +8,7 @@
 
 **Tech Stack:** TypeScript 7, Preact 11, Vite 8, vite-plugin-pwa 2, idb 8, Vitest 5 with fake-indexeddb and jsdom, @testing-library/preact, Playwright 1.66, @fontsource-variable/figtree, @fontsource/mukta. Node 24.
 
-**Spec:** [plan](../specs/2026-12-24-focus-feed-design.md), [system design](../specs/2026-12-24-focus-feed-architecture.md), [subjects and channels](../specs/2026-12-24-subjects-and-channels.md), [design rules](../../../DESIGN.md). Working reference: `spike/phase-3/steps.js`, `filter.js`, `path.js`, `path.html`.
+**Spec:** [plan](../specs/2026-12-24-focus-feed-design.md), [system design](../specs/2026-12-24-focus-feed-architecture.md), [subjects and channels](../specs/2026-12-24-subjects-and-channels.md), [design rules](../../../DESIGN.md). Working reference (removed when the phase ended, still in the Git history): `spike/phase-3/steps.js`, `filter.js`, `path.js`, `path.html`.
 
 ## Global Constraints
 

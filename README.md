@@ -1,0 +1,49 @@
+# Focus Feed
+
+A video feed you control. You choose the subjects, and the feed follows your own learning steps instead of what you click.
+
+- **Step by step:** each subject has 6 steps with main lessons. Finish them, and the next step opens and the feed changes.
+- **Your place is kept:** every video continues where you stopped.
+- **Save** videos for later, or remove the ones you don't want.
+- **Private:** no account, no server, no tracking by this app. Your key and progress stay in your browser.
+- **Free**, and it works offline (playing videos needs internet).
+
+Videos play in YouTube's own player. This project is not made or approved by YouTube or Google.
+
+The included subjects are AI and Content creation, with Hinglish and English lessons.
+
+## Use it
+
+You need your own free YouTube key. [How to get one](docs/youtube-key-guide.md). The key is stored only in your browser. Never put it in the code or in an issue.
+
+## Run it on your computer
+
+You need [Node.js](https://nodejs.org) 22 or newer, and Chrome for the phone-size tests.
+
+```
+npm install
+npm run dev
+```
+
+Open <http://localhost:5173/focus-feed/>. Your key must allow the website `http://localhost:5173/*`.
+
+| Command | What it does |
+|---|---|
+| `npm test` | Tests the rules and screens |
+| `npm run e2e` | Tests the whole app at phone size, with a pretend YouTube |
+| `npm run test:build` | Builds the app and checks the finished files |
+
+## Make it yours
+
+- Subjects, steps and lessons: `src/catalog/subjects.ts`
+- Channels: `src/catalog/channels.ts`
+- Words that let videos in or keep them out: `src/catalog/words.ts`
+- Name and web path: `app.config.ts`
+
+How it works inside: [system design](docs/superpowers/specs/2026-12-24-focus-feed-architecture.md).
+
+If you run your own copy for other people, YouTube's [API terms](https://developers.google.com/youtube/terms/api-services-terms-of-service) apply to you.
+
+## Licence
+
+[MIT](LICENSE)
