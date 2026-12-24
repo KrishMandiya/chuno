@@ -28,7 +28,7 @@
 - `npm test` must pass before every commit. Commits end with the Co-Authored-By line in use for this repository.
 - Creating the public repository, pushing and publishing need the user's yes at that moment (Task 11).
 
-**Progress, 24 December 2026:** Tasks 1 to 9 are built, and Task 10 is done except step 3 (the user's real key). Task 11 has not started. Code is on the branch `phase-4`, on this computer only.
+**Progress, 24 December 2026:** all tasks are done except Task 11 step 6, the check on the user's phone.
 
 ## Review Focus
 
