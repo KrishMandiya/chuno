@@ -30,7 +30,7 @@ Based on the [plan](../specs/2026-12-24-focus-feed-design.md) and the
 | 2 | Screen design | Clickable screens with sample videos | Small | Done |
 | 3 | Quick tests | Answers to the three risks | Small | Done, except Shorts on the phone |
 | 4 | Basic app | AI and Content creation feed on your phone | Large | Done |
-| 5 | Search | Search our channels and all of YouTube | Medium | |
+| 5 | Search | Search our channels and all of YouTube | Medium | Online, phone check left |
 | 6 | Learning tools | Continue learning, courses, Shorts | Medium | |
 | 7 | New finds | Discovery, Trust, Hide | Medium | |
 | 8 | More subjects | AI/ML, Programming, Business, and adding your own | Medium | |
@@ -95,6 +95,8 @@ Detailed steps: [building plan](2026-12-24-phase-4-basic-app.md).
   reuse of the same day's searches, clear message when the limit ends.
 - **You do:** search for things you really want to learn.
 - **Finished when:** both searches work and the counter is correct.
+- **Result, 24 December 2026:** built from the [search plan](2026-12-24-phase-5-search.md). Checked with
+  the user's 3,500 videos and one real YouTube search. Still to do: the user's phone.
 
 ## Phase 6: Learning tools
 - **I do:** a full Continue learning list,

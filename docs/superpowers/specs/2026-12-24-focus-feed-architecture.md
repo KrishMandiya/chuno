@@ -190,7 +190,8 @@ finished, the app believes YouTube.
 | `paths` | subject, current step, finished lessons, easier videos on or off | until you delete it |
 | `saved` | video or playlist ID, date | until you delete it |
 | `feedback` | video ID marked Not useful | until you delete it |
-| `searches` | words, result IDs, date | 1 day |
+| `searches` | words, results, date | 1 day |
+| `found` | ID, subject and language of each opened search result | until you delete it |
 | `usage` | units and searches used, by Pacific date | 30 days |
 | `settings` | fields, language, switches, privacy agreement date, YouTube key | until you delete it |
 

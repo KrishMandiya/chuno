@@ -30,12 +30,15 @@ function score(e: Entry, wanted: string[]): number {
   // The words next to each other, also when one side writes them as one word: "lang graph", "langgraph".
   const together = joined.length >= 4 && e.title.some((_, i) => e.title.slice(i).join('').startsWith(joined));
   let sum = together ? 5 : 0;
-  for (const w of wanted) {
+  for (const [i, w] of wanted.entries()) {
     const root = stem(w);
+    // Two words that the title writes as one: "premiere pro", "#premierepro".
+    const pairs = [`${wanted[i - 1] ?? ' '}${w}`, `${w}${wanted[i + 1] ?? ' '}`];
     if (e.title.includes(w)) sum += 4;
     else if (e.title.some((x) => x.startsWith(root))) sum += 3;
     // One word that the title writes as two: "keyframes", "Key frames".
-    else if (root.length >= 6 && e.title.some((x, i) => `${x}${e.title[i + 1] ?? ''}`.startsWith(root))) sum += 3;
+    else if (root.length >= 6 && e.title.some((x, k) => `${x}${e.title[k + 1] ?? ''}`.startsWith(root))) sum += 3;
+    else if (e.title.some((x) => pairs.some((p) => x.startsWith(p)))) sum += 3;
     else if (e.rest.some((x) => x.startsWith(root))) sum += 1;
     else if (!together) return 0;
   }

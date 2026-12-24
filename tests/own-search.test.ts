@@ -56,3 +56,6 @@ test('word endings do not matter', () => {
 });
 test('one word written apart, next to other words', () => expect(titles([v('Key frames | Class 8 | Premiere Pro')], 'premiere pro keyframes')).toHaveLength(1));
 test('Hinglish verbs are small words too', () => expect(titles([v('My script formula')], 'script kaise likhe')).toHaveLength(1));
+test('two words that the title writes as one', () => {
+  expect(titles([v('Key frames | Class 8 #keyframing #premierepro'), v('Premiere night')], 'premiere pro keyframes')).toEqual(['Key frames | Class 8 #keyframing #premierepro']);
+});
