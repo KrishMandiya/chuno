@@ -1,11 +1,16 @@
 import type { Video } from '../types';
 
-const NUMBERED = /^(.*?)\b(?:part|tutorial|day|video|class|lecture|lesson|episode)[\s#:.-]*(\d{1,3})\b/i;
+const NUMBERED = /^(.*?)\b(part|tutorial|day|video|class|lecture|lesson|episode)[\s#:.-]*(\d{1,3})\b/i;
 
-/** "Random forests part 2" is number 2 of a series by this teacher. */
+/**
+ * "Random forests part 2" is number 2 of that series by this teacher. For "lesson 2" and other words
+ * the text before it often changes, so all lessons of the teacher are one series.
+ */
 export function partOf(v: Video): { series: string; n: number } | null {
   const m = NUMBERED.exec(v.title);
-  return m && { series: `${v.channelId} ${m[1]!.trim().toLowerCase()}`, n: Number(m[2]) };
+  if (!m) return null;
+  const [, before, word, n] = m as unknown as [string, string, string, string], kind = word.toLowerCase();
+  return { series: `${v.channelId} ${kind} ${kind === 'part' ? before.trim().toLowerCase() : ''}`, n: Number(n) };
 }
 
 /** Lessons of one course, and numbered parts by one teacher, share their places so that the first one comes first. */

@@ -112,3 +112,8 @@ test('numbered parts of one teacher come in order, also without a course', () =>
     expect(f.filter((v) => v.channelId === 'UCother').map((v) => v.title.match(/\d/)![0])).toEqual(['1', '2']);
   }
 });
+test('numbered lessons come in order when only the numbers show that they belong together', () => {
+  const titles = ['Python loops, nested', 'Python loops: the basics', 'Python functions', 'More Python loops'].map((t, i) => `${t} | Lesson ${[7, 4, 6, 5][i]}`);
+  const list = titles.map((title) => video({ subject: 'programming', title, channelId: 'UCone' }));
+  for (const day of ['a', 'b', 'c']) expect(feed(list, [{ ...newPath('programming'), stepId: 'py-flow' }], { day }).map((x) => x.video.title.slice(-1))).toEqual(['4', '5', '6', '7']);
+});

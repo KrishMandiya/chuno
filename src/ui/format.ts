@@ -12,3 +12,4 @@ export function minutes(seconds: number): string {
 }
 /** "AI", "AI and Content", "AI, Content and Business". */
 export const listed = (names: string[]): string => (names.length < 2 ? names.join('') : `${names.slice(0, -1).join(', ')} and ${names.at(-1)}`);
+export const videoCount = (n: number): string => (n === 0 ? 'No videos' : `${n} ${n === 1 ? 'video' : 'videos'}`);

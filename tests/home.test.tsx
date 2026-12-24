@@ -121,3 +121,11 @@ test('videos that arrive later are added at the end, and nothing moves', async (
   expect(cards().slice(0, before.length)).toEqual(before);
   Object.defineProperty(window, 'scrollY', { value: 0, configurable: true });
 });
+test('a video without a large picture shows the small one, not the grey picture of YouTube', async () => {
+  await start();
+  const img = document.querySelector<HTMLImageElement>('main .big img')!;
+  expect(img.src).toMatch(/hq720\.jpg$/);
+  Object.defineProperty(img, 'naturalWidth', { value: 120 }); // YouTube's grey picture is always this wide
+  fireEvent.load(img);
+  expect(img.src).toMatch(/mqdefault\.jpg$/);
+});

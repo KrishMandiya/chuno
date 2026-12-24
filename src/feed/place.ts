@@ -19,10 +19,10 @@ export function isUnwanted(v: Video): boolean {
 export function placeVideo(v: Video): number {
   const byHand = LESSONS.get(v.id);
   if (byHand?.subject === v.subject) return byHand.step;
-  const { id, steps } = subject(v.subject);
+  const { id, steps, near } = subject(v.subject);
   const searched = isReady(id) ? -1 : steps.findIndex((x) => x.more.includes(v.id));
   if (searched >= 0) return searched;
-  return isUnwanted(v) ? -1 : steps.findIndex((x) => x.has.test(v.title) && !x.not?.test(v.title));
+  return isUnwanted(v) || (near && !near.test(v.title)) ? -1 : steps.findIndex((x) => x.has.test(v.title) && !x.not?.test(v.title));
 }
 
 /** Videos of strangers stay out of the steps, unless they were searched for this one. */

@@ -12,6 +12,7 @@ import { openStore, type Store } from '../src/store/db';
 import { cleanSteps, findTeachers, movedStep, readMore, toSubject } from '../src/subjects/own';
 import { runUpdate } from '../src/sync/update';
 import type { OwnSubject, PathState, Video } from '../src/types';
+import { YouTubeError } from '../src/youtube/client';
 import { video } from './helpers';
 
 const HOUR = 3_600_000, T0 = Date.parse('2026-12-25T06:00:00Z');
@@ -26,7 +27,7 @@ beforeEach(async () => { store = await openStore(`own-subject-${++n}`); setOwnSu
 /* Steps */
 test('without step names, the steps go from easy to hard', () => {
   expect(subject('my-1').steps.map((s) => s.name)).toEqual(['Basics', 'Go further', 'Advanced']);
-  expect(['Photoshop for beginners', 'What is a layer mask?', 'Blend modes in Photoshop', 'Advanced retouching', 'Full Photoshop course for beginners'].map((t) => placeVideo(of(t)))).toEqual([0, 0, 1, 2, 0]);
+  expect(['Photoshop for beginners', 'What is a layer mask in Photoshop?', 'Blend modes in Photoshop', 'Advanced Photoshop retouching', 'Full Photoshop course for beginners'].map((t) => placeVideo(of(t)))).toEqual([0, 0, 1, 2, 0]);
 });
 test('with step names, a video goes to the first step that its title is about', () => {
   expect(subject('my-2').steps.map((s) => s.name)).toEqual(['Knife skills', 'Rice and dal', 'Bread']);
@@ -47,10 +48,17 @@ test('after the steps change, the person stays at the same step', () => {
 });
 
 /* Which videos count */
-test('all videos of a chosen teacher count, and only clear clickbait stays out', () => {
-  expect(judge(dish('Roast chicken for Diwali with overnight marinade')).ok).toBe(true);
-  expect(judge(dish('My kitchen tour')).ok).toBe(true);
+test('teachers talk about other things too: only titles with words of the subject or a step count', () => {
+  expect(['Blend modes in Photoshop', 'How I made my first Rs. 10,000', 'DaVinci Resolve for beginners', 'All Photoshop tools'].map((t) => judge(of(t)).ok)).toEqual([true, false, false, true]);
+  expect(['Cooking for two', 'Perfect rice and dal at home', 'My kitchen tour'].map((t) => judge(dish(t)).ok)).toEqual([true, true, false]);
+  expect(placeVideo(of('My story as a beginner'))).toBe(-1); // also when a word for easy is in the title
+  expect(judge(dish('Cooking a roast for Diwali with overnight marinade')).ok).toBe(true); // junk elsewhere, not in a kitchen
   expect(judge(dish('SHOCKING: earn money from home cooking')).ok).toBe(false);
+});
+test('one strong word of the name is enough, and short words must be whole', () => {
+  const near = (name: string, title: string) => toSubject({ ...cooking, name, steps: [] }).near!.test(title);
+  expect([near('Public speaking', 'Speak with confidence'), near('Stock market basics', 'How the market works'), near('Learn guitar', 'Guitars for small hands')]).toEqual([true, true, true]);
+  expect([near('Java', 'JavaScript in one hour'), near('Learn guitar', 'Learn to code'), near('Stock market basics', 'Basics of yoga')]).toEqual([false, false, false]);
 });
 test('a teacher of a ready-made subject only brings the videos that are about the own subject', () => {
   const bro = CHANNELS.find((c) => c.name === 'Bro Code')!.id;
@@ -68,6 +76,7 @@ test('a teacher of two own subjects: each video goes where its title fits', () =
   expect(home('Illustrator pen tool')).toMatchObject({ subject: 'my-4' });
   expect(home('Photoshop pen tool')).toMatchObject({ subject: 'my-1' });
   expect(home('Colour theory')).toMatchObject({ subject: 'my-1' });
+  expect(judge(home('Colour theory')).ok).toBe(false);
   expect(home('Colour theory').found).toBeUndefined();
 });
 test('videos of a deleted subject move to a subject that exists', () => {
@@ -79,7 +88,7 @@ test('videos of a deleted subject move to a subject that exists', () => {
 const feed = (videos: Video[], path: PathState) => buildFeed({ videos, paths: [path], removed: none, langs, gone: none, day: 'd' }).map((x) => x.video.id);
 test('the feed shows the current step, and any 5 finished videos open the next one', () => {
   expect(NEED).toBe(5);
-  const easy = Array.from({ length: 6 }, () => of('Photoshop for beginners')), hard = of('Advanced retouching');
+  const easy = Array.from({ length: 6 }, () => of('Photoshop for beginners')), hard = of('Advanced Photoshop retouching');
   let path = newPath('my-1');
   expect(new Set(feed([...easy, hard], path))).toEqual(new Set(easy.map((v) => v.id)));
   for (const v of easy.slice(0, 4)) { const r = finish(path, v.id, none, langs, none, true); expect(r.opened).toBe(false); path = r.path; }
@@ -106,10 +115,12 @@ test('videos that were searched for a step are in that step', () => {
 
 /* Finding teachers */
 interface Hit { id: string; title: string; channel: string; seconds?: number; hindi?: boolean }
-function youtube(answers: Hit[][]) {
+/** `newest`: the titles of a channel's newest videos. */
+function youtube(answers: Hit[][], newest: Record<string, string[]> = {}) {
   const asked: Record<string, string>[] = [], all = answers.flat();
   return { asked, client: { get: async (path: string, p: Record<string, string>) => {
     if (path === 'search') { asked.push(p); return { items: answers[asked.length - 1]!.map((h) => ({ id: { videoId: h.id } })) }; }
+    if (path === 'playlistItems') { const titles = newest[`UC${p.playlistId!.slice(2)}`]; if (!titles) throw new YouTubeError('other'); return { items: titles.map((title) => ({ snippet: { title } })) }; }
     return { items: p.id!.split(',').flatMap((id) => { const h = all.find((x) => x.id === id); return h ? [{ id, snippet: { title: h.title, channelId: h.channel, channelTitle: `Name of ${h.channel}`, publishedAt: '2026-01-01T00:00:00Z', liveBroadcastContent: 'none', ...(h.hindi ? { defaultAudioLanguage: 'hi' } : {}) }, contentDetails: { duration: `PT${h.seconds ?? 900}S` }, status: { privacyStatus: 'public', embeddable: true } }] : []; }) };
   } } };
 }
@@ -127,6 +138,12 @@ test('teachers are found with 2 searches, most fitting lessons first, with examp
   expect(found[0]).toMatchObject({ name: 'Name of UCa', examples: ['Photoshop layers explained', 'Photoshop masks', 'Photoshop text effects'] });
   await findTeachers({ store, client: yt.client, now: () => T0 + HOUR }, 'Photoshop', langs, []);
   expect(yt.asked).toHaveLength(2); // the same day: no new searches
+});
+test('the teachers with the most new videos about the subject come first, and those without any are left out', async () => {
+  const yt = youtube([[hit('a1', 'UCa', 'Photoshop layers'), hit('a2', 'UCa', 'Photoshop masks'), hit('b1', 'UCb', 'Photoshop colours'), hit('c1', 'UCc', 'Photoshop for beginners'), hit('d1', 'UCd', 'Photoshop text')], []],
+    { UCa: ['Photoshop news', 'My new camera', 'My story'], UCb: ['Photoshop one', 'Photoshop two', 'My cat'], UCc: ['My life as a freelancer'] });
+  const found = await findTeachers({ store, client: yt.client, now: () => T0 }, 'Photoshop', langs, []);
+  expect(found.map((t) => [t.id, t.newest])).toEqual([['UCb', { about: 2, of: 3 }], ['UCa', { about: 1, of: 3 }], ['UCd', undefined]]); // not known: last, but not lost
 });
 test('hidden channels are not offered, and with one language both searches use it', async () => {
   const yt = youtube([[hit('a1', 'UCa', 'Photoshop layers')], [hit('b1', 'UCb', 'Photoshop masks')]]);

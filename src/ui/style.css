@@ -45,7 +45,7 @@ code { background: var(--soft); padding: 4px 8px; border-radius: 8px; user-selec
 .bars i { flex: 1; height: 7px; border-radius: 4px; background: var(--empty); }
 .bars .full { background: var(--main); }
 .buttons { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 16px; }
-.button { min-height: 50px; border-radius: 16px; font-weight: 700; text-align: center; padding: 6px 12px; background: var(--soft); display: flex; align-items: center; justify-content: center; gap: 8px; }
+.button { min-height: 50px; border-radius: 16px; font-weight: 700; text-align: center; padding: 6px 12px; background: var(--soft); display: flex; align-items: center; justify-content: center; gap: 8px; text-wrap: balance; }
 .panel .button { background: var(--bg); }
 .button.main, .panel .button.main { background: var(--main); color: var(--on-main); }
 .button[aria-pressed=true] { color: var(--main); }
@@ -266,7 +266,7 @@ form { display: grid; gap: 14px; justify-items: start; }
 .subject-list input { width: 24px; height: 24px; accent-color: var(--main); flex: none; }
 .subject-list :is(b, .quiet) { display: block; line-height: 1.3; }
 .subject-list li > button { flex: none; min-height: 48px; padding: 0 18px 0 4px; font-weight: 700; font-size: 15px; color: var(--quiet); }
-.teachers .quiet { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.teachers .quiet:last-child { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .teachers li > button { min-height: 44px; margin-right: 10px; padding: 0 12px; border-radius: 14px; background: var(--bg); color: var(--ink); font-size: 14px; }
 .body h1 + .quiet { margin-top: 8px; }
 .body h1 + .field { margin-top: 18px; }

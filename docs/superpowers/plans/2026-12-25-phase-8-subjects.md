@@ -15,8 +15,11 @@ Agreed on 24 December 2026: follow up to 5 subjects, up to 2 in focus, and an ow
 - **One series for each language.** A person with both languages follows mostly the Hinglish teacher. A person with
   only English gets an English series of the same topics (`only` in a step).
 - **Only lessons.** The newest videos of many teachers are news and opinions. In the new subjects a video appears
-  only when its title fits a step, also in Explore and Shorts. Lessons from the middle of a course do not appear
-  alone; "Follow a course" opens them in order.
+  only when its title fits a step, also in Explore and Shorts.
+- **In the teacher's order.** Lessons of a course, and numbered parts of a series, come into My steps with the first one
+  first. Explore leaves out the later ones.
+- **Older lessons too.** The best lessons are often older than the newest 200 videos, so 14 older playlists of
+  these teachers are read as well.
 - **Business is stricter:** titles about getting rich, crores, millionaires, secrets and tricks stay out. Channels that
   mostly make such videos were left out, although some of them were on the first list.
 
@@ -34,15 +37,15 @@ Python lessons moved from AI to Programming. A video that was finished in one su
 - Only channels, lessons and courses of followed subjects are read from YouTube.
 
 ## An own subject
-1. The user types what they want to get better at. The app searches YouTube twice and shows about 10 teachers with
-   examples of their lessons.
+1. The user types what they want to get better at. The app searches YouTube twice and shows about 10 teachers. For each
+   one it reads the newest 50 titles (1 unit) and shows how many are about the subject. The best ones come first.
 2. The user ticks some teachers. The language is a guess that can be changed with a tap.
 3. **Steps:** the app sorts from easy to hard by itself, or the user names the steps. A video goes to a step when its
    title has the words of that step.
 4. A step has no main lessons, because nobody chose them. Any 5 finished videos open the next step.
 5. "Find more videos for this step" searches YouTube once, only after a tap.
-- All videos of a ticked teacher count, because the user chose this teacher for this subject. If the teacher also
-  teaches another subject, the title must fit.
+- **Only titles with words of the subject or of a step come in.** Real teachers also post vlogs, podcasts and videos about
+  money: of 100 videos by one guitar teacher, 58 were about guitar.
 - Editing changes the name, the teachers and the steps. Deleting asks first, and finished videos stay finished.
 - Own subjects are part of the backup.
 
@@ -57,3 +60,9 @@ Python lessons moved from AI to Programming. A video that was finished in one su
 ## Check
 Real videos of all channels are put through the real rules. For each subject 100 titles are read by hand; 90 must
 be useful lessons for their step. The user approves the teachers before anything goes online.
+
+**Result, 25 December 2026:** 6,195 real videos of all five subjects. Of 100 titles, about 98 fit in Programming, 99 in AI/ML
+and 95 in Business, read by Claude and not yet judged by the user. Reading everything the first time used about 310 of
+10,000 units and took 95 seconds; the main lessons come first, after 2 to 3 seconds. With 6,220 videos and a browser
+slowed down 4 times, the app opens in 1.2 seconds and a subject in 0.1 seconds. Finding teachers was tried with
+Photoshop, public speaking, guitar and the stock market.

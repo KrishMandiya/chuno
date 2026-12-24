@@ -48,7 +48,7 @@ export class FakeYouTube {
     }
     if (path === 'playlistItems') {
       const page = Number(p.get('pageToken') ?? 0), key = p.get('playlistId')!.slice(2, 8);
-      return { status: 200, body: { items: Array.from({ length: 50 }, (_, i) => ({ contentDetails: { videoId: `${key}${String(page * 50 + i).padStart(5, '0')}` } })), nextPageToken: String(page + 1) } };
+      return { status: 200, body: { items: Array.from({ length: 50 }, (_, i) => { const videoId = `${key}${String(page * 50 + i).padStart(5, '0')}`; return { contentDetails: { videoId }, snippet: { title: key === 'photo3' && i % 3 ? 'My week' : this.details(videoId).snippet.title } }; }), nextPageToken: String(page + 1) } };
     }
     return { status: 200, body: { items: p.get('id')!.split(',').map((id) => this.details(id)) } };
   }

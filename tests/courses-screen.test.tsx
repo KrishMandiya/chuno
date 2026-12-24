@@ -95,3 +95,12 @@ test('Saved also lists everything that is not finished', async () => {
   const list = await screen.findByRole('region', { name: 'Not finished yet' });
   expect(within(list).getAllByRole('button').map((b) => b.dataset.open)).toEqual([cc[1]!.id, cc[0]!.id]);
 });
+test('with many subjects, the list of suggested courses starts short', async () => {
+  const lessons = catalogVideos(NOW).slice(0, 30);
+  await start({ settings: { ...settings, subjects: ['ai', 'content', 'programming', 'aiml', 'business'] }, prepare: async (s) => { for (const [i, c] of COURSES.entries()) await s.savePlaylist({ id: c.id, ids: [lessons[i % 30]!.id], fetchedAt: NOW }); } });
+  fireEvent.click(button('Courses', screen.getByRole('group', { name: 'Feed' })));
+  const rows = () => screen.getAllByRole('button', { name: /lessons done$/ }).length;
+  expect(rows()).toBe(8);
+  fireEvent.click(button(`Show all ${COURSES.length} courses`));
+  expect(rows()).toBe(COURSES.length);
+});

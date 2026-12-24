@@ -104,7 +104,8 @@ test('a video that was finished in one subject is finished in the others', async
 });
 
 /* An own subject */
-const youtube = [{ id: 'maskvideo01', title: 'Photoshop masks for beginners' }, { id: 'layervideo1', title: 'Photoshop layers explained' }];
+/** Teachers talk about other things too: the third video must not come into the feed. */
+const youtube = [{ id: 'mystory0001', title: 'How I made my first video' }, { id: 'maskvideo01', title: 'Photoshop masks for beginners' }, { id: 'layervideo1', title: 'Photoshop layers explained' }];
 async function toTeachers(name = 'Photoshop') {
   fireEvent.click(button(/Add your own subject/, await openList()));
   await screen.findByRole('heading', { name: 'Add your own subject' });
@@ -119,6 +120,7 @@ test('adding an own subject: name, teachers, steps, and its feed', async () => {
   const page = screen.getByRole('region', { name: 'Add a subject' });
   expect((button('Continue', page) as HTMLButtonElement).disabled).toBe(true);
   expect(within(page).getByText('Photoshop masks for beginners')).toBeTruthy(); // an example of their lessons
+  expect(within(page).getByText('2 of 3 videos fit')).toBeTruthy();
   fireEvent.click(box(/^New channel/, page));
   fireEvent.click(button(/^Language of New channel: English/, page));
   fireEvent.click(button('Continue', page));
@@ -131,6 +133,7 @@ test('adding an own subject: name, teachers, steps, and its feed', async () => {
   expect(button('Photoshop', nav()).getAttribute('aria-pressed')).toBe('true');
   expect(screen.getByRole('heading', { name: 'Basics' })).toBeTruthy();
   await waitFor(() => expect(inFeed('maskvideo01')).toBe(true));
+  expect(inFeed('mystory0001')).toBe(false);
 });
 test('own step names', async () => {
   const { store } = await start({ youtube });
@@ -208,6 +211,7 @@ test('editing: name, teachers and steps', async () => {
   const { store } = await mine({ videos: [lesson('Photoshop for beginners'), lesson('Photoshop basics', { channelId: 'UCart', channelTitle: 'Art Teacher', id: 'artteacher1' })] });
   fireEvent.click(button('Edit Photoshop', await openList()));
   const page = await screen.findByRole('region', { name: 'Edit subject' });
+  expect(within(page).getAllByText('1 video about Photoshop')).toHaveLength(2); // what each teacher brings
   type('Name of the subject', 'Photo editing');
   fireEvent.click(box(/^Art Teacher/, page));
   fireEvent.click(within(page).getByRole('radio', { name: /^My own steps/ }));

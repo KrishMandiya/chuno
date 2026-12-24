@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'preact/hooks';
 import { SUBJECTS } from '../catalog/subjects';
+import { judgeWords } from '../feed/judge';
 import type { Store } from '../store/db';
 import { cleanSteps, findTeachers, MAX_STEPS, MAX_TEACHERS } from '../subjects/own';
 import type { Lang, OwnId, OwnSubject } from '../types';
@@ -7,6 +8,7 @@ import { YouTubeError, type Client, type Problem } from '../youtube/client';
 import { nextReset, pacificDate } from '../youtube/usage';
 import type { AppData } from './data';
 import { useChannelNames } from './channels';
+import { videoCount } from './format';
 import { PROBLEMS } from './message';
 import { Icon, Sheet } from './parts';
 import { searchesLeft } from './search';
@@ -14,7 +16,7 @@ import { MAX_NAME } from './to-course';
 
 const LANG: Record<Lang, string> = { hinglish: 'Hinglish', english: 'English' };
 const SEARCHES = 2;
-interface Teacher { id: string; name: string; lang: Lang; examples: string[]; on: boolean }
+interface Teacher { id: string; name: string; lang: Lang; /** How much this person teaches it, and an example. */ about: string[]; on: boolean }
 interface FormProps { app: AppData; store: Store; makeClient: () => Client; now: () => number; online: boolean; onBack: () => void }
 
 /** Asks YouTube for teachers, and says in plain words when that does not work. */
@@ -36,7 +38,7 @@ function useSearch({ app, store, makeClient, now, online }: Omit<FormProps, 'onB
       const found = await findTeachers({ store, client: makeClient(), now }, name, settings!.langs, channels.filter((c) => c.choice === 'hidden').map((c) => c.id), more);
       await count();
       if (!found.length) setTrouble(`No teachers found for “${name}”. Try a shorter or more common name.`);
-      return found.map(({ id, name: by, lang, examples }) => ({ id, name: by, lang, examples: examples.slice(0, 2), on: false }));
+      return found.map(({ id, name: by, lang, examples, newest }) => ({ id, name: by, lang, on: false, about: newest ? [`${newest.about} of ${newest.of} videos fit`, examples[0]!] : examples.slice(0, 2) }));
     } catch (e) {
       const n = await count();
       setTrouble(say(e instanceof YouTubeError ? e.problem : 'other', n));
@@ -69,7 +71,7 @@ function TeacherList({ list, withLang, onChange }: { list: Teacher[]; withLang: 
         <li key={t.id}>
           <label>
             <input type="checkbox" checked={t.on} disabled={!t.on && full} onChange={() => set(t.id, { on: !t.on })} />
-            <span><b>{t.name}</b> {t.examples.map((e) => <span key={e} class="quiet">{e}</span>)}</span>
+            <span><b>{t.name}</b> {t.about.map((e) => <span key={e} class="quiet">{e}</span>)}</span>
           </label>
           {withLang && <button aria-label={`Language of ${t.name}: ${LANG[t.lang]}. Change`} onClick={() => set(t.id, { lang: t.lang === 'hinglish' ? 'english' : 'hinglish' })}>{LANG[t.lang]}</button>}
         </li>
@@ -92,7 +94,7 @@ function StepChoice({ steps, onChange }: { steps: Steps; onChange: (s: Steps) =>
           <label class="field">Your steps, one on each line
             <textarea rows={5} autocomplete="off" placeholder={'Tools and layers\nMasks\nText effects'} value={steps.text} onInput={(e) => onChange({ ...steps, text: e.currentTarget.value })} />
           </label>
-          <p class="quiet">{`Up to ${MAX_STEPS} steps. A video goes to a step when its title has the same words.`}</p>
+          <p class="quiet">{`Up to ${MAX_STEPS} steps. Use words that teachers write in their titles, because a video goes to the step with the same words.`}</p>
         </div>
       )}
     </>
@@ -136,7 +138,7 @@ export function NewSubject({ part: asked, onPart, onAdded, ...rest }: FormProps 
           {part === 2 && (
             <>
               <h1>Choose your teachers</h1>
-              <p class="quiet">{`Tick the people you want to learn ${called} from. Three to five is a good number.${langs.length > 1 ? ' Tap a language if it is wrong.' : ''}`}</p>
+              <p class="quiet">{`Tick three to five people. The number shows how many of their newest videos are about ${called}.${langs.length > 1 ? ' Tap a language if it is wrong.' : ''}`}</p>
               <TeacherList list={list} withLang={langs.length > 1} onChange={setList} />
               <FindMore search={search} onClick={() => void search.find(called, true).then((found) => setList((now) => joined(now, found)))} />
               <button class="button main wide" disabled={!chosen(list).length} onClick={() => onPart(3)}>Continue</button>
@@ -163,7 +165,10 @@ export function EditSubject({ own, onSaved, onDelete, ...rest }: FormProps & { o
   const [name, setName] = useState(own.name);
   const [steps, setSteps] = useState<Steps>({ own: own.steps.length > 0, text: own.steps.join('\n') });
   const [asking, setAsking] = useState(false);
-  const [list, setList] = useState<Teacher[]>(() => own.teachers.map((t) => ({ ...t, name: nameOf(t.id), on: true, examples: [...videos.values()].filter((v) => v.channelId === t.id && v.subject === own.id).slice(0, 2).map((v) => v.title) })));
+  const [list, setList] = useState<Teacher[]>(() => own.teachers.map((t) => {
+    const lessons = [...videos.values()].filter((v) => v.channelId === t.id && v.subject === own.id && judgeWords(v).ok);
+    return { ...t, name: nameOf(t.id), on: true, about: [`${videoCount(lessons.length)} about ${own.name}`, ...lessons.slice(0, 1).map((v) => v.title)] };
+  }));
   const search = useSearch(rest), called = name.trim().replace(/\s+/g, ' '), only = subjects.length === 1 && subjects[0] === own.id;
 
   const save = () => { app.changeSubject({ ...own, name: called, teachers: chosen(list), steps: stepsOf(steps) }); onSaved(); };

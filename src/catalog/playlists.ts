@@ -40,6 +40,7 @@ export const COURSES: Course[] = [
   { id: 'PL-osiE80TeTsqhIuOqKhwlXsIBIdSeYtc', name: 'Classes in Python', by: 'Corey Schafer', subject: 'programming', step: 'py-bigger', lang: 'english' },
   { id: 'PLu71SKxNbfoAMcPw8uJXxjeLwYQV8MkpQ', name: 'DSA in Python', by: 'Chai aur Code', subject: 'programming', step: 'dsa', lang: 'hinglish', numbered: true, skip: ['9J1R3NVsT3Y', 'XpYC980Ft1U', 'hpsdorIGDv4'] },
   { id: 'PLeo1K3hjS3uu_n_a__MI_KktGTLYopZ12', name: 'Data structures in short lessons', by: 'codebasics', subject: 'programming', step: 'dsa', lang: 'english' },
+  { id: 'PLot-Xpze53lfQmTEztbgdp8ALEoydvnRQ', name: 'Practise with easy problems', by: 'NeetCode', subject: 'programming', step: 'dsa', lang: 'english', note: 'Try each problem yourself on leetcode.com first. Then watch how it is solved.' },
 
   { id: 'PLKnIA16_Rmvbr7zKYQuBfsVkjoLcJgxHH', name: 'Machine learning in 100 days', by: 'CampusX', subject: 'aiml', step: 'ml-idea', lang: 'hinglish' },
   { id: 'PLkDaE6sCZn6FNC6YRfRQc_FbeQrF8BwGI', name: 'Machine learning with Andrew Ng', by: 'DeepLearning.AI', subject: 'aiml', step: 'ml-idea', lang: 'english' },

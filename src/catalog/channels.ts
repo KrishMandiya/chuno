@@ -2,13 +2,13 @@ import type { Channel } from '../types';
 
 /** Channels whose uploads may enter the feed. Every video is still judged on its own. */
 export const CHANNELS: Channel[] = [
-  { id: 'UCCWi3hpnq_Pe03nGxuS7isg', name: 'CampusX', subjects: ['ai', 'aiml', 'programming'], lang: 'hinglish', whole: true },
+  { id: 'UCCWi3hpnq_Pe03nGxuS7isg', name: 'CampusX', subjects: ['ai', 'aiml'], lang: 'hinglish', whole: true },
   { id: 'UCjWY5hREA6FFYrthD0rZNIw', name: 'Krish Naik Hindi', subjects: ['ai', 'aiml'], lang: 'hinglish', whole: true },
   { id: 'UCKWaEZ-_VweaEx1j62do_vQ', name: 'IBM Technology', subjects: ['ai'], lang: 'english' },
   { id: 'UC2UXDak6o7rBm23k3Vv5dww', name: 'Tina Huang', subjects: ['ai'], lang: 'english' },
   { id: 'UCbo-KbSjJDG6JWQ_MTZ_rNA', name: 'Nick Saraev', subjects: ['ai'], lang: 'english' },
   { id: 'UCNU_lfiiWBdtULKOw6X0Dig', name: 'Krish Naik', subjects: ['ai', 'aiml'], lang: 'english' },
-  { id: 'UCf9T51_FmMlfhiGpoes0yFA', name: 'Piyush Garg', subjects: ['ai', 'programming'], lang: 'hinglish' },
+  { id: 'UCf9T51_FmMlfhiGpoes0yFA', name: 'Piyush Garg', subjects: ['ai'], lang: 'hinglish' },
   { id: 'UCeVMnSShP_Iviwkknt83cww', name: 'CodeWithHarry', subjects: ['ai', 'programming', 'aiml'], lang: 'hinglish' },
 
   { id: 'UCKjtXtjtCFhHymvpEf7jtLg', name: 'CONTROL Z', subjects: ['content'], lang: 'hinglish' },
@@ -27,7 +27,7 @@ export const CHANNELS: Channel[] = [
   { id: 'UCCezIgC97PvUuR4_gbFUs5g', name: 'Corey Schafer', subjects: ['programming'], lang: 'english' },
   { id: 'UC4SVo0Ue36XCfOyb5Lh1viQ', name: 'Bro Code', subjects: ['programming'], lang: 'english' },
   { id: 'UC8butISFwT-Wl7EV0hUK0BQ', name: 'freeCodeCamp', subjects: ['programming', 'aiml'], lang: 'english' },
-  { id: 'UC_mYaQAE6-71rjSN6CeCA-g', name: 'NeetCode', subjects: ['programming'], lang: 'english' },
+  { id: 'UC_mYaQAE6-71rjSN6CeCA-g', name: 'NeetCode', subjects: ['programming'], lang: 'english', lists: true },
   { id: 'UCh9nVJoWXmFb7sLApWGcLPQ', name: 'codebasics', subjects: ['programming', 'aiml'], lang: 'english', lists: true },
 
   { id: 'UCtYLUTtgS3k1Fg4y5tAhLbw', name: 'StatQuest', subjects: ['aiml'], lang: 'english' },

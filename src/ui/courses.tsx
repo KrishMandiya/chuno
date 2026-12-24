@@ -94,6 +94,7 @@ const Line = ({ done, all }: { done: number; all: number }) => <span class="cour
 export function Courses({ app, shown, onCourse, onOpen }: { app: AppData; shown: SubjectId[]; onCourse: (id: string) => void; onOpen: (v: Video) => void }) {
   const { data } = app;
   const [all, setAll] = useState(false);
+  const [allSuggested, setAllSuggested] = useState(false);
   const list = coursesFor(data, shown);
   const hidden = COURSES.filter((c) => data.settings!.hidden?.includes(c.id) && courseIn(c, shown)).length;
   const full = useMemo(() => fullCourses({ videos: data.videos.values(), paths: shown.map((id) => pathOf(data, id)), removed: data.removed, langs: data.settings!.langs }), [data.videos, data.paths, data.removed, data.settings, shown.join()]);
@@ -101,8 +102,9 @@ export function Courses({ app, shown, onCourse, onOpen }: { app: AppData; shown:
     <div class="courses">
       <MyCourses app={app} onCourse={onCourse} />
       <h2>Suggested courses</h2>
-      {list.length ? <div class="feed">{list.map((s) => <CourseRow key={s.course.id} data={data} shown={shown} state={s} onOpen={() => onCourse(s.course.id)} />)}</div>
+      {list.length ? <div class="feed">{list.slice(0, allSuggested ? undefined : FIRST).map((s) => <CourseRow key={s.course.id} data={data} shown={shown} state={s} onOpen={() => onCourse(s.course.id)} />)}</div>
         : <p class="quiet">{hidden ? 'You have hidden these courses.' : 'Courses appear here after the next update.'}</p>}
+      {!allSuggested && list.length > FIRST && <button class="link" onClick={() => setAllSuggested(true)}>Show all {list.length} courses</button>}
       {hidden > 0 && <button class="link" onClick={app.showHidden}>{`Show ${hidden} hidden ${hidden === 1 ? 'course' : 'courses'}`}</button>}
       {full.length > 0 && (
         <>

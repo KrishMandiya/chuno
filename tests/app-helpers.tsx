@@ -51,7 +51,7 @@ export async function start(o: { settings?: Settings | null; videos?: Video[]; p
         return { items: (o.youtube ?? []).map((i) => ({ id: { videoId: i.id } })) };
       }
       if (typeof o.youtube === 'string') throw new YouTubeError(o.youtube);
-      if (Array.isArray(o.youtube) && path === 'playlistItems') return { items: o.youtube.map((i) => ({ contentDetails: { videoId: i.id } })) };
+      if (Array.isArray(o.youtube) && path === 'playlistItems') return { items: o.youtube.map((i) => ({ contentDetails: { videoId: i.id }, snippet: { title: i.title } })) };
       if (Array.isArray(o.youtube) && path === 'channels') return { items: params.id!.split(',').map((id) => ({ id, contentDetails: { relatedPlaylists: { uploads: `UU${id.slice(2)}` } } })) };
       if (path === 'videos') asked.push(params.id!);
       if (Array.isArray(o.youtube) && path === 'videos') return { items: o.youtube.map((i) => ({ id: i.id, snippet: { title: i.title, description: '', channelId: 'UCnew', channelTitle: 'New channel', publishedAt: '2026-05-01T00:00:00Z', liveBroadcastContent: 'none' }, contentDetails: { duration: 'PT10M' }, status: { privacyStatus: 'public', embeddable: true } })) };

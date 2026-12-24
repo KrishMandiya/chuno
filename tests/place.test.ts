@@ -87,4 +87,5 @@ test.each<[SubjectId, string, number]>([
   ['aiml', 'Outlier removal with standard deviation', 2], ['aiml', 'Imbalanced data: undersampling and oversampling', 3], ['aiml', 'Decision trees part 2: missing data', 3], ['aiml', 'Power transformer: Box-Cox transform', 2], ['aiml', 'Derivative of the sigmoid function', 4],
   ['business', 'Transfer pricing: how big companies pay less tax', -1], ['business', 'The valuation mistake founders make in negotiation', 5], ['business', 'Network marketing: why your money depends on friends', -1], ['business', 'Push and pull marketing: why price decides', 4],
   ['business', 'Cost leadership and other generic strategies', -1], ['business', 'Sales training 10: a customer for life, with a business model', 3], ['business', 'Pricing questions, AMA', -1],
+  ['business', 'How to succeed with a startup', 5], ['business', 'Growth for startups', 4], ['business', 'How to apply and succeed at our program', -1],
 ])('%s: "%s" goes to %i (from real videos)', (s, t, k) => expect(at(s)(t)).toBe(k));

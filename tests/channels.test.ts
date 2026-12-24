@@ -46,8 +46,8 @@ test('a hidden channel is not read any more', async () => {
   expect(lists).not.toContain(`UU${CHANNELS[0]!.id.slice(2)}`);
   expect(lists).toContain(`UU${CHANNELS[1]!.id.slice(2)}`);
 });
-const campus = CHANNELS.find((c) => c.name === 'CampusX')!.id;
-const home = (title: string, followed: SubjectId[], more: ChannelChoice[] = []) => withChannels([video({ title, channelId: campus, subject: 'ai', lang: 'english' })], more, followed)[0]!.subject;
+const harry = CHANNELS.find((c) => c.name === 'CodeWithHarry')!.id;
+const home = (title: string, followed: SubjectId[], more: ChannelChoice[] = []) => withChannels([video({ title, channelId: harry, subject: 'ai', lang: 'english' })], more, followed)[0]!.subject;
 test('a video of a teacher with more subjects goes to the subject where it is a lesson', () => {
   const all: SubjectId[] = ['ai', 'content', 'programming', 'aiml'];
   expect(home('LangGraph memory', all)).toBe('ai');

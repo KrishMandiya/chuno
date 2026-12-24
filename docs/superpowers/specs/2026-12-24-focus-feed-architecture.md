@@ -118,9 +118,11 @@ finds follow and the feed ends. The code is in `src/feed/` and the steps in `src
   enough channels.
 - In **All**, about 6 of every 10 places go to the focus subjects and 4 to the others.
   Inside each group, subjects take turns.
-- **Subjects you add** use about 2 searches once, to suggest channels. They are stored
-  on the phone in a `subjects` table (name, words, channels, followed, focus) and are
-  part of the backup. The ready-made ones come with the app.
+- **A teacher can teach more subjects.** When videos are shown, each one goes to the first followed subject of its
+  teacher where the title fits a step (`src/feed/channels.ts`). A finished video counts in every subject.
+- **Order:** lessons of one course, and numbered parts of a series, keep the teacher's order (`src/feed/series.ts`).
+- **Subjects you add** use 2 searches once, to find teachers. They are stored on the phone in a `subjects` table and
+  are part of the backup. The ready-made ones come with the app. The code is in `src/subjects/`.
 - The order changes once a day and stays still while you scroll.
 
 ### What can change the feed
@@ -146,6 +148,8 @@ own scores from them.
 - **Best older courses:** a channel's best full course may not be in its newest
   200 videos. So the channel list can also name single videos and playlists,
   which are always fetched.
+- **Only followed subjects:** channels, lessons and playlists of other subjects are not read. A subject that is turned off
+  keeps its videos.
 - **When you open the app:** if the last update is over 12 hours old, get new videos.
 - **New finds:** once a day, one search per followed subject, 10 at most.
 - **Every 25 days:** details are refreshed. Anything not refreshed for 30 days is
@@ -166,7 +170,8 @@ Assuming 75 channels with 200 videos each (15,000 videos):
 | Normal day (2 updates) | under 400, with detail refreshes | up to 10, plus yours |
 
 This is about 4% of the daily units. Measured on 24 December 2026 with 19 channels: 149 units, 3,545 videos, 1.4 MB, and the feed
-appears after 0.25 seconds on a laptop. Phone storage with 75 channels: under 10 MB (est.),
+appears after 0.25 seconds on a laptop. Measured on 25 December 2026 with all five subjects (33 channels, 46 playlists): about 310 units
+the first time, 6,195 videos, and 95 seconds until everything is read. Phone storage with 75 channels: under 10 MB (est.),
 because long descriptions are cut and thumbnails are not stored by us.
 
 ### Search all of YouTube
@@ -186,7 +191,8 @@ finished, the app believes YouTube.
 | `videos` | ID, title, topics with times (read from the description), channel, length, date, language, source, fetch time | 30 days unless refreshed |
 | `playlists` | ID, ordered video IDs, subject | 30 days unless refreshed |
 | `courses` | your own courses: name, ordered video IDs, date | until you delete it |
-| `choices` | channels you trust (with subject and language) or hide | until you delete it |
+| `subjects` | your own subjects: name, teachers (IDs and language), step names, videos searched for a step | until you delete it |
+| `choices` | channels you trust (with subjects and language) or hide | until you delete it |
 | `channels` | how far each channel was read, last update | until you delete it |
 | `progress` | video ID, position, finished, last watched | until you delete it |
 | `paths` | subject, current step, finished lessons, easier videos on or off | until you delete it |

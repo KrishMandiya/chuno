@@ -2,12 +2,13 @@ import { subject } from '../catalog/subjects';
 import { ADVERT, OWN_JUNK, SKIP } from '../catalog/words';
 import { SHORT_SECONDS } from '../feed/judge';
 import { searchWords, type SearchOptions } from '../search/youtube';
-import { isAbout, mentions } from '../search/words';
+import { isAbout, isNear, mentions } from '../search/words';
 import type { Lang, OwnId, OwnSubject, PathState, Step, Subject, Video } from '../types';
 
 export const MAX_STEPS = 8;
 export const MAX_TEACHERS = 8;
 const SHOWN_TEACHERS = 10;
+const ASKED_TEACHERS = 16;
 
 const stepOf = (id: string, name: string, o: OwnSubject, test: (title: string) => boolean): Step => ({ id, name, main: [], more: o.more?.[id] ?? [], has: { test } });
 
@@ -21,7 +22,7 @@ const LEVELS = [{ id: 'easy', name: 'Basics', words: '* for beginners' }, { id: 
 export function toSubject(o: OwnSubject): Subject {
   const steps = o.steps.length ? o.steps.map((name) => stepOf(name.toLowerCase(), name, o, (title) => mentions(title, name)))
     : LEVELS.map(({ id, name }, level) => stepOf(id, name, o, (title) => levelOf(title) === level));
-  return { id: o.id, name: o.name, steps };
+  return { id: o.id, name: o.name, steps, near: { test: (title) => isNear(title, o.name) || o.steps.some((name) => mentions(title, name)) } };
 }
 
 /** One step on each line. */
@@ -42,9 +43,20 @@ export function movedStep(p: PathState, before: OwnSubject, after: OwnSubject): 
 /** Clear clickbait, adverts, and languages the person did not ask for. */
 const isPoor = (v: Video, name: string) => [OWN_JUNK, ADVERT, SKIP].some((words) => words.test(v.title) && !words.test(name)) || (SKIP.test(v.channelTitle) && !SKIP.test(name));
 
-export interface FoundTeacher { id: string; /** From YouTube: shown, but never saved. */ name: string; lang: Lang; lessons: number; examples: string[] }
+export interface FoundTeacher { id: string; /** From YouTube: shown, but never saved. */ name: string; lang: Lang; lessons: number; examples: string[]; /** How many of the newest 50 videos are about the subject. Missing: not known. */ newest?: { about: number; of: number } }
 
-/** Searches YouTube twice for people who teach this. Those with the most fitting lessons come first; views do not matter. `more` uses other words. */
+/** The titles of the newest videos of a channel tell if it really is about this. 1 unit. */
+async function newestOf({ client }: SearchOptions, channelId: string, name: string): Promise<FoundTeacher['newest']> {
+  try {
+    const answer: { items?: { snippet: { title: string } }[] } = await client.get('playlistItems', { part: 'snippet', playlistId: `UU${channelId.slice(2)}`, maxResults: '50' });
+    const titles = (answer.items ?? []).map((i) => i.snippet.title);
+    return titles.length ? { about: titles.filter((t) => isNear(t, name)).length, of: titles.length } : undefined;
+  } catch {
+    return undefined; // the list is useful without it
+  }
+}
+
+/** Searches YouTube twice for people who teach this. Those with the most new videos about it come first; views do not matter. `more` uses other words. */
 export async function findTeachers(o: SearchOptions, name: string, langs: Lang[], hidden: string[], more = false): Promise<FoundTeacher[]> {
   const [first, second] = more ? ['lessons', 'step by step'] : ['tutorial', 'full course'];
   const ask = (lang: Lang, words: string): [Lang, string] => [lang, `${name} ${words}${lang === 'hinglish' ? ' in Hindi' : ''}`];
@@ -63,10 +75,15 @@ export async function findTeachers(o: SearchOptions, name: string, langs: Lang[]
     const hinglish = list.filter((v) => v.lang === 'hinglish').length * 2 >= list.length;
     return { id, name: list[0]!.channelTitle, lang: hinglish ? 'hinglish' : 'english', lessons: list.length, examples: list.slice(0, 3).map((v) => v.title) };
   }).filter((t) => langs.includes(t.lang)).sort((a, b) => b.lessons - a.lessons); // equal ones stay in YouTube's order
-  if (langs.length < 2) return all.slice(0, SHOWN_TEACHERS);
-  const some = new Set(langs.flatMap((lang) => all.filter((t) => t.lang === lang).slice(0, SHOWN_TEACHERS / 2)));
-  for (const t of all) if (some.size < SHOWN_TEACHERS) some.add(t);
-  return all.filter((t) => some.has(t));
+  /** The first ones, with both languages when both are wanted. */
+  const best = (list: FoundTeacher[], n: number) => {
+    const some = new Set(langs.flatMap((lang) => list.filter((t) => t.lang === lang).slice(0, Math.ceil(n / langs.length))));
+    for (const t of list) if (some.size < n) some.add(t);
+    return list.filter((t) => some.has(t));
+  };
+  const asked = await Promise.all(best(all, ASKED_TEACHERS).map(async (t) => ({ ...t, newest: await newestOf(o, t.id, name) })));
+  const share = (t: FoundTeacher) => (t.newest ? t.newest.about / t.newest.of : -1);
+  return best(asked.filter((t) => t.newest?.about !== 0).sort((a, b) => share(b) - share(a)), SHOWN_TEACHERS);
 }
 
 /** Searches YouTube once for a step that needs more videos. */

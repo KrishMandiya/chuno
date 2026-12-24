@@ -30,6 +30,8 @@ export interface Subject {
   oldest?: string;
   /** Only videos that fit a step may appear, also in Explore and Shorts. */
   lessonsOnly?: boolean;
+  /** For a subject a person made: is a title of one of its teachers about it? */
+  near?: Match;
 }
 
 export interface Channel {

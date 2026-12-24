@@ -7,6 +7,8 @@
 A video feed you control. You choose the subjects, and the feed follows your own learning steps instead of what you click.
 
 - **Step by step:** each subject has 6 steps with main lessons. Finish them, and the next step opens and the feed changes.
+- **Your subjects:** AI, Content creation, Programming, AI/ML and Business are ready, with Hinglish and English lessons. Follow up to 5, with up to 2 in focus.
+- **Add any other subject:** type what you want to learn, tick the teachers you like, and the feed is ready.
 - **Your place is kept:** every video continues where you stopped.
 - **My courses:** make your own course from any YouTube videos or playlists, in your own order.
 - **Your channels:** trust a teacher to get their videos in your feeds, or hide a channel.
@@ -21,8 +23,6 @@ A video feed you control. You choose the subjects, and the feed follows your own
 - **Free**, and it works offline (playing videos needs internet).
 
 Videos play in YouTube's own player. This project is not made or approved by YouTube or Google.
-
-The included subjects are AI and Content creation, with Hinglish and English lessons.
 
 ## Use it
 
@@ -47,7 +47,8 @@ Open <http://localhost:5173/chuno/>. Your key must allow the website `http://loc
 
 ## Make it yours
 
-- Subjects, steps and lessons: `src/catalog/subjects.ts`
+- Subjects, steps and lessons: `src/catalog/subjects.ts`, and one file each for Programming, AI/ML and Business
+- Courses and older playlists: `src/catalog/playlists.ts`
 - Channels: `src/catalog/channels.ts`
 - Words that let videos in or keep them out: `src/catalog/words.ts`
 - Name and web path: `app.config.ts`

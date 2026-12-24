@@ -111,8 +111,8 @@ test('a teacher of two followed subjects is listed once, with the other subject 
   fireEvent.click(button('Settings'));
   fireEvent.click(button('See all channels', await screen.findByRole('region', { name: 'Settings' })));
   const page = await screen.findByRole('region', { name: 'Your channels' });
-  expect(within(page).getAllByRole('button', { name: 'Hide: CampusX' })).toHaveLength(1);
-  expect(within(page).getByText('CampusX').parentElement!.textContent).toBe('CampusXAlso AI/ML and Programming');
+  expect(within(page).getAllByRole('button', { name: 'Hide: CodeWithHarry' })).toHaveLength(1);
+  expect(within(page).getByText('CodeWithHarry').parentElement!.textContent).toBe('CodeWithHarryAlso Programming and AI/ML');
   expect(within(page).queryByText('StudioBinder')).toBeNull(); // only for Content
 });
 test('changing the subjects of a channel keeps the one that is not followed now', async () => {

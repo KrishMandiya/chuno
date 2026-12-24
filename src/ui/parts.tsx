@@ -25,14 +25,18 @@ const PATHS = {
 };
 export const Icon = ({ name }: { name: keyof typeof PATHS }) => <svg viewBox="0 0 24 24" aria-hidden="true">{PATHS[name]}</svg>;
 
+/** YouTube's grey "no picture", which it sends for older videos without a large picture. */
+const GREY_WIDTH = 120;
 /** YouTube's picture of a video, its length, and how far it was watched. */
 export function Picture({ video, place, large }: { video: Video; place?: Place; large?: boolean }) {
   const small = `https://i.ytimg.com/vi/${video.id}/mqdefault.jpg`;
+  const trySmall = (i: HTMLImageElement) => { if (i.src === small) return false; i.src = small; return true; };
   return (
     <span class="picture">
       <img
         src={large ? `https://i.ytimg.com/vi/${video.id}/hq720.jpg` : small} alt="" loading="lazy"
-        onError={(e) => { const i = e.currentTarget; if (i.src !== small) i.src = small; else i.style.visibility = 'hidden'; }}
+        onLoad={(e) => { if (e.currentTarget.naturalWidth === GREY_WIDTH) trySmall(e.currentTarget); }}
+        onError={(e) => { if (!trySmall(e.currentTarget)) e.currentTarget.style.visibility = 'hidden'; }}
       />
       <span class="length">{clock(video.seconds)}</span>
       {place && <span class="watched"><i style={{ width: `${Math.min(100, (place.at / video.seconds) * 100)}%` }} /></span>}

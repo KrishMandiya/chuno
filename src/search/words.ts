@@ -70,6 +70,15 @@ function speaksOf(e: Entry, title: string, text: string): boolean {
 export const isAbout = (v: Video, text: string): boolean => speaksOf(entryOf(v), v.title, text);
 export const mentions = (title: string, text: string): boolean => speaksOf({ title: split(title), rest: [] }, title, text);
 
+/** Words that say how something is taught, not what. */
+const WEAK = new Set('learn learning basic basics skill skills course tutorial tutorials training lesson lessons tips beginner beginners advanced'.split(' '));
+const sameWord = (x: string, wanted: string) => stem(x) === stem(wanted) || (stem(wanted).length >= 5 && x.startsWith(stem(wanted)));
+/** Has the title one of the strong words of this name? That is enough for a teacher who was chosen for it. */
+export function isNear(title: string, name: string): boolean {
+  const all = wantedWords(name), strong = all.filter((w) => !WEAK.has(w)), words = split(title);
+  return (strong.length ? strong : all).some((w) => words.some((x) => sameWord(x, w)));
+}
+
 /** Do these words belong to the subject? */
 export const isTopic = (id: SubjectId, text: string): boolean => (isReady(id) ? TOPIC[id].test(text) : mentions(text, subject(id).name));
 

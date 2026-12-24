@@ -1,5 +1,5 @@
 import { CHANNELS } from '../catalog/channels';
-import { isKnown, isReady, LESSONS } from '../catalog/subjects';
+import { isKnown, isReady, LESSONS, subject } from '../catalog/subjects';
 import { isTopic } from '../search/words';
 import type { ChannelChoice, Lang, OwnSubject, SubjectId, Video } from '../types';
 import { placeVideo } from './place';
@@ -36,9 +36,9 @@ function homeOf(v: Video, subjects: SubjectId[], followed: SubjectId[]): Subject
   const main = subjects.find(isReady), mine = subjects.filter((s) => followed.includes(s));
   if (subjects.length === 1) return subjects[0]!;
   const fits = (s: SubjectId) => placeVideo({ ...v, subject: s }) >= 0;
-  return mine.find((s) => (isReady(s) ? fits(s) : isTopic(s, v.title)))
+  return mine.find((s) => (isReady(s) ? fits(s) : subject(s).near!.test(v.title)))
     ?? mine.find((s) => isReady(s) && isTopic(s, v.title))
-    ?? main ?? mine.find((s) => !isReady(s) && fits(s)) ?? mine[0]!;
+    ?? main ?? mine[0]!;
 }
 
 /** Puts every video in its subject. This is decided again each time, because subjects, teachers and steps can change. */

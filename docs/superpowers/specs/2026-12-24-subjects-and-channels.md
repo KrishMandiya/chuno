@@ -68,37 +68,36 @@ Think Media is mostly camera reviews. The filter now removes those; if too littl
 left, drop the channel. Film Booth's last video is from April 2024 and Lessons from the
 Screenplay's from November 2022, so they only add older videos.
 
-### AI/ML engineering
-| Channel | Language | Good for | Status |
-|---|---|---|---|
-| CampusX | Hinglish, confirm | Maths, machine learning, deep learning, in order | Found |
-| Krish Naik | English | RAG, agents, projects | Found |
-| StatQuest | English | Machine learning basics, slowly | Found |
-| 3Blue1Brown | English | Seeing how neural networks work | Found |
-| Andrej Karpathy | English | Coding AI from scratch; harder | Found |
-| DeepLearning.AI | English | Full lectures | Found |
+### AI/ML, Programming and Business: proposed on 25 December 2026
+Every channel was looked up with your key, and its real videos were read by title. **They wait for your approval.**
+A teacher can teach more than one subject; each video goes where its title fits.
 
-### Programming
-| Channel | Language | Good for | Status |
+| Subject | Channel | Language | Good for |
 |---|---|---|---|
-| CodeWithHarry | Hinglish, confirm | Python for complete beginners | Found |
-| Piyush Garg | Hinglish, confirm | Web and AI development | Found |
-| Chai aur Code | Hinglish, confirm | Programming basics | To check |
-| freeCodeCamp | English | Long one-shot courses | Found |
-| Corey Schafer | English | Clear Python lessons | To check |
-| NeetCode | English | DSA | To check |
+| Programming | CodeWithHarry | Hinglish | The main lessons: Python from zero |
+| | Chai aur Code | Hinglish | Python with exercises, DSA; only its courses |
+| | CampusX, Piyush Garg | Hinglish | A few Python lessons |
+| | Corey Schafer | English | Clear Python lessons |
+| | Bro Code | English | Short Python lessons, one topic each |
+| | freeCodeCamp | English | Long courses |
+| | NeetCode | English | Problem solving |
+| | codebasics | English | DSA and machine learning; only its courses |
+| AI/ML | CampusX | Hinglish | The main lessons: machine learning, deep learning |
+| | Krish Naik Hindi, Krish Naik | Hinglish, English | Statistics, models, neural networks |
+| | StatQuest | English | One idea at a time |
+| | 3Blue1Brown | English | Maths and neural networks in pictures; only its courses |
+| | Andrej Karpathy | English | Building it in code; harder |
+| | DeepLearning.AI | English | Andrew Ng's course; only its courses |
+| | CodeWithHarry, freeCodeCamp, codebasics | both | A few lessons |
+| Business | Sahil Khanna | Hinglish | Marketing, selling, founder topics |
+| | Sandeep Maheshwari | Hinglish | One course of 40 short lessons |
+| | Y Combinator | English | Ideas, customers, funding |
+| | The Futur | English | Price, selling, personal brand |
+| | Think School | English | Long talks on selling and brands |
 
-### Business
-| Channel | Language | Good for | Status |
-|---|---|---|---|
-| Raj Shamani | Hinglish, confirm | Founder interviews; long | Found |
-| Think School | English | Indian business case studies | Found |
-| Y Combinator | English | Being a founder, startups | Found |
-| HubSpot Marketing | English | Marketing, sales | Found |
-| Alex Hormozi | English | Selling and offers | To check |
-
-Business channels sometimes promise quick money or sell expensive courses. The
-clickbait filter is stricter here.
+**Left out, although they were on the first list:** Alex Hormozi (now almost only Shorts and get-rich titles), Raj Shamani
+(very long talks about everything) and HubSpot Marketing (not chosen by you). A few single lessons by Alex Hormozi,
+HubSpot and others were chosen by hand. You can still trust any of these channels in the app.
 
 ## Phase 3 check, 24 December 2026
 
@@ -135,11 +134,11 @@ Lessons from the Screenplay, video by video. Lessons for other editing apps are 
 ## Adding your own subject
 
 1. Type what you want to get better at.
-2. The app searches YouTube for channels (about 2 searches, once).
-3. Tick 3 to 5 channels and mark each Hinglish or English.
-4. The subject is ready with the standard tabs. Topics can be added later.
+2. The app searches YouTube for teachers (2 searches) and shows examples of their lessons.
+3. Tick 3 to 5 teachers. Their language is a guess that you can change.
+4. Choose the steps: from easy to hard, or your own step names.
 
-You can save many subjects but follow **5 at a time**, with up to **2 in focus**.
+Five finished videos open the next step. You can have many subjects but follow **5 at a time**, with up to **2 in focus**.
 Focus subjects fill about 6 of every 10 places in the mixed feed.
 
 ## Sources

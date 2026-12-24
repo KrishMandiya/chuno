@@ -46,7 +46,9 @@ Main colour is for: the current tab, main buttons, progress, and New find.
 - **Home:** All, then subject names, and Settings; My steps, Explore or Courses; then the videos. In All, the
   subjects share **one row of small step cards that swipes sideways**, so more subjects never push
   the videos down. With three or more, the next card is partly visible.
-- **Subjects:** follow up to 5, focus up to 2, add your own.
+- **Subjects:** the soft plus after the subject names (and a button in Settings) opens Your subjects: one soft row with a tick
+  for each subject, then Add your own subject, then Focus as chips. Focus only shows with three or more subjects.
+  The chosen name on Home is always shown whole. A subject of your own is made in three short parts, one question each.
 - **Bottom menu:** Home, Shorts, Search, Saved. Settings opens from Home.
 - **Shorts:** one at a time in its tall shape, with our text and buttons below the player; next only on tap;
   longer lesson offered after 10.

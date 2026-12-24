@@ -35,8 +35,8 @@ Based on the [plan](../specs/2026-12-24-focus-feed-design.md) and the
 | 6 | Courses and Shorts | Playlists in order, full courses, Shorts | Medium | Done |
 | 6b | My courses | Your own courses from any videos and playlists | Medium | Done |
 | 6c | Backup | Save your courses and progress to a file, and restore them | Small | Done |
-| 7 | Your channels | Trust and Hide channels | Medium | Online, phone check left |
-| 8 | More subjects | AI/ML, Programming, Business, and adding your own | Medium | |
+| 7 | Your channels | Trust and Hide channels | Medium | Done |
+| 8 | More subjects | AI/ML, Programming, Business, and adding your own | Medium | Built, teachers to approve |
 | 9 | Finish and real use | Reminder, then 30 days of use | Medium | |
 
 You can start using the app daily after phase 4.
