@@ -227,3 +227,15 @@ test('course videos from other teachers are refreshed, not deleted', async () =>
   expect((await store.videos()).filter((v) => v.found).every((v) => v.fetchedAt === time)).toBe(true);
   expect((await store.videos()).filter((v) => v.found).length).toBe(COURSES.length * 60);
 });
+test('a video found and started while an update runs keeps its details', async () => {
+  yt.fail = (path) => {
+    if (path === 'channels') { // the person opens a search result now
+      void store.putVideos([video({ id: 'justfound01', found: true, fetchedAt: time })]);
+      void store.saveFound({ id: 'justfound01', subject: 'ai', lang: 'english' });
+      void store.savePlace({ id: 'justfound01', at: 60, when: time });
+    }
+    return null;
+  };
+  expect(await run()).toBe('updated');
+  expect((await store.videos()).find((v) => v.id === 'justfound01')).toMatchObject({ found: true });
+});

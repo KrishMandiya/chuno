@@ -141,3 +141,19 @@ test('many results start short', async () => {
   fireEvent.click(button('Show more from your channels'));
   expect(rows()).toHaveLength(40);
 });
+
+test('a found video stays open when new videos arrive at the same moment', async () => {
+  // The list of saved videos was read just before the found video was saved.
+  const { store } = await start({ youtube: [{ id: 'fromsearch1', title: 'AI agents today' }], update: 'server' });
+  const before = await store.videos();
+  fireEvent.click(button('Search', screen.getByRole('navigation', { name: 'Menu' })));
+  fireEvent.input(screen.getByLabelText('Search videos'), { target: { value: 'agents xyz' } });
+  fireEvent.click(await screen.findByRole('button', { name: 'Search all of YouTube' }));
+  const found = await screen.findByRole('button', { name: /AI agents today/ });
+  store.videos = async () => before;
+  fireEvent.click(found);
+  await screen.findByRole('region', { name: 'Watch' });
+  window.dispatchEvent(new Event('online')); // starts an update, which reads the list
+  await new Promise((r) => setTimeout(r, 300));
+  expect(screen.getByRole('region', { name: 'Watch' })).toBeTruthy();
+});

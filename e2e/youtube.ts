@@ -44,7 +44,7 @@ export class FakeYouTube {
   }
   private details(id: string) {
     const c = CHANNELS.find((x) => x.id.slice(2, 8) === id.slice(0, 6)), n = Number(id.slice(6)) || 0;
-    return { id, snippet: { description: '0:00 Welcome\n10:00 The main idea\n40:00 Practice', title: c ? `${TITLES[n % TITLES.length]} ${n}` : id.startsWith('searched') ? `Sound design: Found on YouTube ${id.at(-1)}` : `Lesson ${id}`, tags: [], channelId: c?.id ?? 'UCother', channelTitle: c?.name ?? 'Another channel', publishedAt: '2026-06-01T00:00:00Z', liveBroadcastContent: 'none' }, contentDetails: { duration: c && n % 10 === 9 ? 'PT40S' : 'PT1H0M0S' }, status: { privacyStatus: 'public', embeddable: true } };
+    return { id, snippet: { description: '0:00 Welcome\n10:00 The main idea\n40:00 Practice', title: c ? `${TITLES[n % TITLES.length]} ${n}` : id.startsWith('other0') ? `What is generative AI ${n}` : id.startsWith('searched') ? `Sound design: Found on YouTube ${id.at(-1)}` : `Lesson ${id}`, tags: [], channelId: c?.id ?? 'UCother', channelTitle: c?.name ?? 'Another channel', publishedAt: '2026-06-01T00:00:00Z', liveBroadcastContent: 'none' }, contentDetails: { duration: c && n % 10 === 9 ? 'PT40S' : 'PT1H0M0S' }, status: { privacyStatus: 'public', embeddable: true } };
   }
 }
 

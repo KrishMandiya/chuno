@@ -186,7 +186,8 @@ finished, the app believes YouTube.
 | `videos` | ID, title, topics with times (read from the description), channel, length, date, language, source, fetch time | 30 days unless refreshed |
 | `playlists` | ID, ordered video IDs, subject | 30 days unless refreshed |
 | `courses` | your own courses: name, ordered video IDs, date | until you delete it |
-| `channelState` | trusted by you (with subject and language), hidden, last update | until you delete it |
+| `choices` | channels you trust (with subject and language) or hide | until you delete it |
+| `channels` | how far each channel was read, last update | until you delete it |
 | `progress` | video ID, position, finished, last watched | until you delete it |
 | `paths` | subject, current step, finished lessons, easier videos on or off | until you delete it |
 | `saved` | video or playlist ID, date | until you delete it |

@@ -3,6 +3,7 @@ import type { Store, UpdateNote, Usage } from '../store/db';
 import type { Problem } from '../youtube/client';
 import { DAILY_SEARCHES, DAILY_UNITS, pacificDate } from '../youtube/usage';
 import { BackupPart } from './backup';
+import { ChannelList } from './channels';
 import { Choices, LANGS, SHORTS_CHOICE, SUBJECT_CHOICES } from './choices';
 import type { AppData } from './data';
 import { KeyField } from './key-field';
@@ -26,6 +27,8 @@ export function SettingsScreen({ app, store, testKey, now, onRestored, onBack }:
           <h1>Settings</h1>
           <h2>Subjects</h2>
           <Choices keepOne options={SUBJECT_CHOICES} chosen={settings.subjects} onChange={(subjects) => void app.saveSettings({ ...settings, subjects })} />
+          <h2>Your channels</h2>
+          <ChannelList app={app} />
           <h2>Language</h2>
           <Choices keepOne options={LANGS} chosen={settings.langs} onChange={(langs) => void app.saveSettings({ ...settings, langs })} />
           <h2>Menu</h2>

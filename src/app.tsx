@@ -139,7 +139,7 @@ export function App({ store, makeClient, mountPlayer, quick, now }: AppProps) {
     } finally {
       running.current = false;
       setUpdating(false);
-      if (again.current && missing.current) void updateNow.current();
+      if (again.current) void updateNow.current();
     }
   }, [store, makeClient, now, key]);
   updateNow.current = update;
@@ -270,7 +270,7 @@ export function App({ store, makeClient, mountPlayer, quick, now }: AppProps) {
       {watching && (
         <Watch
           key={watching.id} app={app} video={watching} mountPlayer={mountPlayer} loadChapters={loadChapters} backText={from ? 'Back to the course' : BACK[page]} course={from} offer={offer?.id === watching.id && <AddTopic app={app} offer={offer} now={now} onAdd={addTopic} />} onBack={() => back()} onOpen={openLesson}
-          onDone={() => back(() => done(watching.id))}
+          onDone={() => back(() => done(watching.id))} onTrusted={() => void update()}
           onTooHard={() => back(() => { app.tooHard(watching.id); say('Removed. Showing easier videos.'); window.scrollTo(0, 0); })}
           onNotUseful={() => back(() => { app.notUseful(watching.id, ownCourse?.id); say(ownCourse ? 'Removed from this course and your feed.' : 'Removed from your feed.'); })}
         />

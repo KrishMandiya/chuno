@@ -100,6 +100,17 @@ footer { padding: 34px 20px 130px; text-align: center; display: grid; gap: 14px;
 .body .ask { margin: 26px 0 0; }
 .body .added { padding: 18px 0 0; }
 
+/* The channel of a video */
+.by { display: flex; flex-wrap: wrap; align-items: center; column-gap: 12px; }
+.by button { min-height: 44px; display: inline-flex; align-items: center; gap: 2px; font-weight: 700; font-size: 15px; }
+.by svg { width: 20px; height: 20px; color: var(--quiet); }
+.body .channel { margin: 4px 0 0; }
+.channel .buttons { margin-top: 0; }
+.channels { display: grid; gap: 12px; }
+.channels h3 { margin-top: 10px; }
+.channels ul { list-style: none; padding: 0; }
+.channels li { display: flex; justify-content: space-between; align-items: center; gap: 12px; min-height: 54px; font-weight: 600; }
+
 /* Under a video: Done alone, then one panel of small actions, like the bottom menu */
 .watch .body { container-type: inline-size; }
 .acts { display: grid; gap: 8px; margin-top: 16px; }

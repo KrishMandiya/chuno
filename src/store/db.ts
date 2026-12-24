@@ -1,5 +1,5 @@
 import { openDB, type DBSchema } from 'idb';
-import type { Lang, OwnCourse, PathState, Place, Settings, SubjectId, Topic, Video } from '../types';
+import type { ChannelChoice, Lang, OwnCourse, PathState, Place, Settings, SubjectId, Topic, Video } from '../types';
 
 export interface ChannelState { id: string; pages: number; next: string | null; updatedAt: number }
 /** What was used on one Pacific day. YouTube counts searches apart from everything else. */
@@ -16,7 +16,7 @@ export interface TopicVideos { id: string; date: string; videos: Video[] }
 export interface Found { id: string; subject: SubjectId; lang: Lang }
 
 /** Everything a person made. Written together when a backup is restored. */
-export interface Everything { settings: Settings | null; paths: PathState[]; places: Place[]; saved: Saved[]; removed: string[]; courses: OwnCourse[]; topics: Topic[]; found: Found[] }
+export interface Everything { settings: Settings | null; paths: PathState[]; places: Place[]; saved: Saved[]; removed: string[]; courses: OwnCourse[]; topics: Topic[]; found: Found[]; channels: ChannelChoice[] }
 
 /** YouTube's rule: details may be kept for 30 days without asking again. */
 const KEEP_MS = 30 * 86_400_000;
@@ -38,13 +38,15 @@ interface Tables extends DBSchema {
   topicVideos: { key: string; value: TopicVideos };
   playlists: { key: string; value: Playlist };
   courses: { key: string; value: OwnCourse };
+  choices: { key: string; value: ChannelChoice };
 }
 
 export type Store = Awaited<ReturnType<typeof openStore>>;
 
 export async function openStore(name = 'focus-feed') {
-  const db = await openDB<Tables>(name, 5, {
+  const db = await openDB<Tables>(name, 6, {
     upgrade(d, from) {
+      if (from < 6) d.createObjectStore('choices', { keyPath: 'id' });
       if (from < 5) d.createObjectStore('courses', { keyPath: 'id' });
       if (from < 4) d.createObjectStore('playlists', { keyPath: 'id' });
       if (from < 3) {
@@ -65,7 +67,7 @@ export async function openStore(name = 'focus-feed') {
     blocking(_current, _blocked, event) { (event.target as IDBDatabase).close(); }, // let a newer version of the app open it
   });
   /** Asks the browser to finish at once, so a change is not lost when the app is closed right after it. */
-  async function putNow<T extends 'paths' | 'courses'>(table: T, value: Tables[T]['value']): Promise<void> {
+  async function putNow<T extends 'paths' | 'courses' | 'choices' | 'found'>(table: T, value: Tables[T]['value']): Promise<void> {
     const tx = db.transaction(table, 'readwrite');
     const put = tx.store.put(value);
     tx.commit();
@@ -87,7 +89,9 @@ export async function openStore(name = 'focus-feed') {
     videos: () => db.getAll('videos'),
     async putVideos(list: Video[]) {
       const tx = db.transaction('videos', 'readwrite');
-      await Promise.all([...list.map((v) => tx.store.put(v)), tx.done]);
+      const puts = list.map((v) => tx.store.put(v));
+      tx.commit(); // also when the app is closed right after
+      await Promise.all([...puts, tx.done]);
     },
     async deleteVideos(list: string[]) {
       const tx = db.transaction('videos', 'readwrite');
@@ -120,6 +124,11 @@ export async function openStore(name = 'focus-feed') {
 
     channelState: () => db.getAll('channels'),
     saveChannelState: async (c: ChannelState) => { await db.put('channels', c); },
+    deleteChannelState: (id: string) => db.delete('channels', id),
+    /** Channels the person trusts or hides, newest first. */
+    choices: async () => (await db.getAll('choices')).sort((a, b) => b.at - a.at),
+    saveChoice: (c: ChannelChoice) => putNow('choices', c),
+    deleteChoice: (id: string) => db.delete('choices', id),
     usage,
     addUsage: (date: string, units: number) => changeUsage(date, (u) => ({ ...u, units: u.units + units })),
     blockUsage: (date: string) => changeUsage(date, (u) => ({ ...u, blocked: true })),
@@ -147,10 +156,10 @@ export async function openStore(name = 'focus-feed') {
     topicVideos: () => db.getAll('topicVideos'),
     saveTopicVideos: async (t: TopicVideos) => { await db.put('topicVideos', t); },
     found: () => db.getAll('found'),
-    saveFound: async (f: Found) => { await db.put('found', f); },
+    saveFound: (f: Found) => putNow('found', f),
     /** All of it or nothing. */
     async writeAll(e: Everything) {
-      const tx = db.transaction(['settings', 'paths', 'places', 'saved', 'removed', 'courses', 'topics', 'found'], 'readwrite');
+      const tx = db.transaction(['settings', 'paths', 'places', 'saved', 'removed', 'courses', 'topics', 'found', 'choices'], 'readwrite');
       tx.done.catch(() => {}); // the error is given below
       try {
         const work: Promise<unknown>[] = [];
@@ -162,6 +171,7 @@ export async function openStore(name = 'focus-feed') {
         for (const id of e.removed) add(tx.objectStore('removed').put({ id }));
         for (const x of e.courses) add(tx.objectStore('courses').put(x));
         for (const x of e.topics) add(tx.objectStore('topics').put(x));
+        for (const x of e.channels) add(tx.objectStore('choices').put(x));
         for (const x of e.found) add(tx.objectStore('found').put(x));
         await Promise.all([...work, tx.done]);
       } catch (error) {

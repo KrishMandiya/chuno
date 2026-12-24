@@ -8,7 +8,7 @@ import type { SubjectId, Topic, Video } from '../types';
 import { YouTubeError, type Problem } from '../youtube/client';
 import { DAILY_SEARCHES, nextReset } from '../youtube/usage';
 import { AddTopic, type Offer } from './add-topic';
-import { pathOf, type AppData } from './data';
+import { isHidden, pathOf, type AppData } from './data';
 import { minutes } from './format';
 import { PROBLEMS, siteAddress } from './message';
 import { Icon, Row } from './parts';
@@ -46,7 +46,7 @@ export function SearchPage({ app, online, now, getUsage, searchAll, onOpen, onAd
   const into = chosen && subjects.includes(chosen) ? chosen : subjects.find((id) => TOPIC[id].test(typed)) ?? own[0]?.subject ?? subjects[0]!;
   const words = wordsFor(typed, into);
   const offer: Offer = { text: typed.replace(/\s+/g, ' '), words, into };
-  const fromYouTube = result && result.videos.filter((v) => !data.removed.has(v.id) && !own.some((o) => o.id === v.id));
+  const fromYouTube = result && result.videos.filter((v) => !data.removed.has(v.id) && !isHidden(data, v.channelId) && !own.some((o) => o.id === v.id));
   const left = usage ? searchesLeft(usage) : null;
 
   const count = () => getUsage().then(setUsage);

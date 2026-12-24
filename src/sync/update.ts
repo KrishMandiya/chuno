@@ -46,8 +46,12 @@ export async function runUpdate({ store, client, now, online, missing: wantMissi
   const chosen = new Set(pickedIds());
   const isOld = (id: string) => start - (have.get(id) ?? -Infinity) >= REFRESH_DETAILS;
 
-  const due = CHANNELS.filter((c) => start - stateOf(c).updatedAt >= CHECK_CHANNELS);
-  const total = CHANNELS.length + 1;
+  const choices = await store.choices();
+  const trusted = new Map(choices.filter((c) => c.choice === 'trusted').map((c) => [c.id, c]));
+  const hidden = new Set(choices.filter((c) => c.choice === 'hidden').map((c) => c.id));
+  const channels: Channel[] = [...CHANNELS, ...[...trusted.values()].map((c) => ({ id: c.id, name: '', subject: c.subject, lang: c.lang }))].filter((c) => !hidden.has(c.id));
+  const due = channels.filter((c) => start - stateOf(c).updatedAt >= CHECK_CHANNELS);
+  const total = channels.length + 1;
   let asked = false;
   let failure: Problem | null = null;
 
@@ -55,7 +59,7 @@ export async function runUpdate({ store, client, now, online, missing: wantMissi
     for (const part of chunks(ids)) {
       asked = true;
       const answer: { items?: Details[] } = await client.get('videos', { part: 'snippet,contentDetails,status', id: part.join(), maxResults: String(AT_ONCE) });
-      const usable = (answer.items ?? []).flatMap((d) => toVideo(d, start, others.get(d.id)) ?? []);
+      const usable = (answer.items ?? []).flatMap((d) => toVideo(d, start, others.get(d.id), trusted) ?? []);
       const found = new Set(usable.map((v) => v.id));
       const lost = part.filter((id) => !found.has(id));
       await store.putVideos(usable);
@@ -115,10 +119,10 @@ export async function runUpdate({ store, client, now, online, missing: wantMissi
     }
     onProgress?.({ done, total });
 
-    const older = () => CHANNELS.filter((c) => { const s = stateOf(c); return s.next !== null && s.pages < MAX_PAGES; });
+    const older = () => channels.filter((c) => { const s = stateOf(c); return s.next !== null && s.pages < MAX_PAGES; });
     if (due.length || older().length) {
       asked = true;
-      const answer: { items?: { id: string; contentDetails: { relatedPlaylists: { uploads: string } } }[] } = await client.get('channels', { part: 'contentDetails', id: CHANNELS.map((c) => c.id).join(), maxResults: String(AT_ONCE) });
+      const answer: { items?: { id: string; contentDetails: { relatedPlaylists: { uploads: string } } }[] } = await client.get('channels', { part: 'contentDetails', id: channels.map((c) => c.id).join(), maxResults: String(AT_ONCE) });
       const uploads = new Map((answer.items ?? []).map((i) => [i.id, i.contentDetails.relatedPlaylists.uploads]));
       for (const c of due) {
         const list = uploads.get(c.id);
@@ -131,6 +135,7 @@ export async function runUpdate({ store, client, now, online, missing: wantMissi
       }
     }
 
+    for (const f of await store.found()) if (!others.has(f.id)) others.set(f.id, f); // also those opened while this update was running
     const mine = [...[...(await store.places()), ...(await store.saved())].map((x) => x.id), ...(await store.courses()).flatMap((c) => c.ids)];
     const wanted = new Set([...have.keys(), ...mine.filter((id) => have.has(id) || due.length > 0 || wantMissing)]);
     await getDetails([...wanted].filter(isOld));

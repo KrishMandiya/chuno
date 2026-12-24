@@ -7,7 +7,7 @@ import type { Store, Usage } from '../store/db';
 import type { OwnCourse, Video } from '../types';
 import { YouTubeError, type Client, type Problem } from '../youtube/client';
 import { pacificDate } from '../youtube/usage';
-import type { AppData } from './data';
+import { isHidden, type AppData } from './data';
 import { minutes } from './format';
 import { PROBLEMS, siteAddress } from './message';
 import { Icon, Picture } from './parts';
@@ -47,7 +47,7 @@ export function AddLessons({ app, course, online, now, store, makeClient, onBack
 
   const typed = text.trim(), link = readLink(typed), words = courseWords(course.name, typed);
   const linkKey = link && link !== 'unknown' ? `${link.video ?? ''}|${link.list ?? ''}` : '';
-  const own = useMemo(() => (typed && !link ? fitsFirst(searchOwn(data.videos.values(), typed, { subjects, langs }), course.name) : []), [data.videos, typed, course.name, subjects, langs]);
+  const own = useMemo(() => (typed && !link ? fitsFirst(searchOwn(data.videos.values(), typed, { subjects, langs }).filter((v) => !isHidden(data, v.channelId)), course.name) : []), [data.videos, typed, course.name, subjects, langs, data.channels]);
   const left = usage ? searchesLeft(usage) : null;
   const has = (v: Video) => course.ids.includes(v.id);
 
@@ -92,7 +92,7 @@ export function AddLessons({ app, course, online, now, store, makeClient, onBack
     </div>
   );
   const playlist = pasted?.list, toAdd = playlist?.videos.filter((v) => !has(v)) ?? [];
-  const others = found?.filter((v) => !own.some((o) => o.id === v.id));
+  const others = found?.filter((v) => !isHidden(data, v.channelId) && !own.some((o) => o.id === v.id));
 
   return (
     <section class="screen" aria-label="Add lessons">

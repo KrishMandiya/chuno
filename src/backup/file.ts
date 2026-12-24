@@ -3,7 +3,7 @@ import { isOwnId } from '../courses/own';
 import { MAX_TOPICS } from '../explore/topics';
 import { stepIndex } from '../feed/path';
 import type { Found, Saved, Store } from '../store/db';
-import type { Lang, OwnCourse, PathState, Place, Settings, SubjectId, Topic } from '../types';
+import type { ChannelChoice, Lang, OwnCourse, PathState, Place, Settings, SubjectId, Topic } from '../types';
 
 const VERSION = 1;
 const MAX_NAME = 60;
@@ -20,12 +20,14 @@ export interface Backup {
   courses: OwnCourse[];
   topics: Topic[];
   found: Found[];
+  /** Missing in backups made before 25 December 2026. */
+  channels: ChannelChoice[];
 }
 
 export async function makeBackup(store: Store, now: number): Promise<Backup & { app: string; version: number }> {
-  const [s, paths, places, saved, removed, courses, topics, found] = await Promise.all([store.settings(), store.paths(), store.places(), store.saved(), store.removed(), store.courses(), store.topics(), store.found()]);
+  const [s, paths, places, saved, removed, courses, topics, found, channels] = await Promise.all([store.settings(), store.paths(), store.places(), store.saved(), store.removed(), store.courses(), store.topics(), store.found(), store.choices()]);
   const settings: Backup['settings'] = s ? { subjects: s.subjects, langs: s.langs, ...(s.shorts === undefined ? {} : { shorts: s.shorts }), ...(s.hidden ? { hidden: s.hidden } : {}) } : {}; // named one by one, so the key cannot slip in
-  return { app: 'chuno', version: VERSION, madeAt: now, settings, paths, places, saved, removed: [...removed], courses, topics, found };
+  return { app: 'chuno', version: VERSION, madeAt: now, settings, paths, places, saved, removed: [...removed], courses, topics, found, channels };
 }
 
 /* Reading a file: every part is checked, because the file can be changed or damaged. */
@@ -63,6 +65,7 @@ export function readBackup(text: string): Backup | 'other' | 'newer' {
       const list = listOf(about, isSubject);
       return isText(id) && isText(words) && isText(sent) && isNumber(addedAt) && list.length ? { id, text: words, words: sent, subjects: list, addedAt } : null;
     }),
+    channels: each(o.channels, ({ id, choice, subject, lang, at }) => (typeof id === 'string' && /^UC[\w-]{1,30}$/.test(id) && (choice === 'trusted' || choice === 'hidden') && isSubject(subject) && isLang(lang) && isNumber(at) ? { id, choice, subject, lang, at } : null)),
     found: each(o.found, ({ id, subject, lang }) => (isVideo(id) && isSubject(subject) && isLang(lang) ? { id, subject, lang } : null)),
   };
 }
@@ -92,6 +95,7 @@ export async function restoreBackup(store: Store, b: Backup): Promise<void> {
     removed: both(now.removed, b.removed),
     courses: join(now.courses, b.courses, (here, file) => ({ ...file, ids: both(file.ids, here.ids) })),
     topics: topics.slice(0, Math.max(MAX_TOPICS, now.topics.length)), // each topic uses a search every day
+    channels: join(now.channels, b.channels, (here, file) => (file.at > here.at ? file : here)),
     found: join(now.found, b.found, (here) => here),
   });
 }

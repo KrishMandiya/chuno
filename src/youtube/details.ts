@@ -25,14 +25,14 @@ export const langOf = (d: Details): Lang => (/^hi\b/i.test(d.snippet.defaultAudi
 
 /**
  * Null when the video cannot be used in the app. `found` is what is known about a video
- * from a search; chosen lessons and our own channels go before it.
+ * from a search; chosen lessons, our own channels and trusted ones go before it.
  */
-export function toVideo(d: Details, now: number, found?: { subject: SubjectId; lang: Lang }): Video | null {
+export function toVideo(d: Details, now: number, found?: { subject: SubjectId; lang: Lang }, trusted?: Map<string, { subject: SubjectId; lang: Lang }>): Video | null {
   const length = seconds(d.contentDetails?.duration);
   const live = d.snippet.liveBroadcastContent;
   if (!length || d.status?.privacyStatus !== 'public' || d.status.embeddable === false || (live && live !== 'none')) return null;
   const byHand = picked.get(d.id);
-  const channel = channels.get(d.snippet.channelId);
+  const channel = channels.get(d.snippet.channelId) ?? trusted?.get(d.snippet.channelId);
   const ours: { subject: SubjectId; lang: Lang } | undefined = byHand ? { subject: byHand, lang: VIDEO_LANG[d.id]! } : channel;
   const about = ours ?? found;
   if (!about) return null;

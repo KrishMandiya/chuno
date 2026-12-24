@@ -9,6 +9,7 @@ A video feed you control. You choose the subjects, and the feed follows your own
 - **Step by step:** each subject has 6 steps with main lessons. Finish them, and the next step opens and the feed changes.
 - **Your place is kept:** every video continues where you stopped.
 - **My courses:** make your own course from any YouTube videos or playlists, in your own order.
+- **Your channels:** trust a teacher to get their videos in your feeds, or hide a channel.
 - **Backup:** save your courses and progress to a file, and restore them on any device. The key is not in it.
 - **Courses:** follow a teacher's playlist lesson by lesson, or find a whole course in one video.
 - **Shorts** only from your own subjects, one at a time. The tab can be turned off.

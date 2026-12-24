@@ -33,6 +33,15 @@ export interface Channel {
   whole?: boolean;
 }
 
+/** A channel that the person trusts or hides. Its name is not kept, because it belongs to YouTube. */
+export interface ChannelChoice {
+  id: string;
+  choice: 'trusted' | 'hidden';
+  subject: SubjectId;
+  lang: Lang;
+  at: number;
+}
+
 /** One topic in a video, and the second where it starts. */
 export interface Chapter {
   at: number;

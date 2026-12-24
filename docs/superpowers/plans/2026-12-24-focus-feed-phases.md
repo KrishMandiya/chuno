@@ -34,8 +34,8 @@ Based on the [plan](../specs/2026-12-24-focus-feed-design.md) and the
 | 5b | Explore | A mixed feed from your own topics and our channels | Medium | Done |
 | 6 | Courses and Shorts | Playlists in order, full courses, Shorts | Medium | Done |
 | 6b | My courses | Your own courses from any videos and playlists | Medium | Done |
-| 6c | Backup | Save your courses and progress to a file, and restore them | Small | Online, phone check left |
-| 7 | Your channels | Trust and Hide channels | Medium | |
+| 6c | Backup | Save your courses and progress to a file, and restore them | Small | Done |
+| 7 | Your channels | Trust and Hide channels | Medium | Built, phone check left |
 | 8 | More subjects | AI/ML, Programming, Business, and adding your own | Medium | |
 | 9 | Finish and real use | Reminder, then 30 days of use | Medium | |
 
@@ -135,6 +135,8 @@ Finding new videos is now part of Explore (phase 5b).
 - **I do:** Trust, which adds a channel you found to your channels, and Hide, which removes one.
 - **You do:** use both for a few days and tell me about bad results.
 - **Finished when:** a trusted channel's videos enter the feed, and a hidden channel's videos leave it.
+- Details: [Phase 7 plan](2026-12-25-phase-7-channels.md).
+- **Result, 25 December 2026:** on the laptop, trusting one real channel read 201 videos for 9 units.
 
 ## Phase 8: More subjects
 - **I do:** channels, courses and word lists for AI/ML engineering, Programming and
