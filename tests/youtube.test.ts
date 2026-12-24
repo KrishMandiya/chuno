@@ -1,15 +1,15 @@
 import { describe, expect, test, vi } from 'vitest';
 import { createClient, YouTubeError, type Problem } from '../src/youtube/client';
-import { pacificDate } from '../src/youtube/usage';
+import { nextReset, pacificDate } from '../src/youtube/usage';
 
 const KEY = 'SECRET-KEY';
 const NOON = Date.parse('2026-12-24T20:00:00Z');
 
 /** A small usage counter in memory, with the same rules as the database. */
 function counter() {
-  const days = new Map<string, { units: number; blocked: boolean }>();
-  const day = (date: string) => days.get(date) ?? days.set(date, { units: 0, blocked: false }).get(date)!;
-  return { days, usage: async (date: string) => ({ date, ...day(date) }), addUsage: async (date: string, n: number) => { day(date).units += n; }, blockUsage: async (date: string) => { day(date).blocked = true; } };
+  const days = new Map<string, { units: number; blocked: boolean; searches: number; searchesBlocked: boolean }>();
+  const day = (date: string) => days.get(date) ?? days.set(date, { units: 0, blocked: false, searches: 0, searchesBlocked: false }).get(date)!;
+  return { days, usage: async (date: string) => ({ date, ...day(date) }), addUsage: async (date: string, n: number) => { day(date).units += n; }, blockUsage: async (date: string) => { day(date).blocked = true; }, addSearch: async (date: string) => { day(date).searches++; }, blockSearches: async (date: string) => { day(date).searchesBlocked = true; } };
 }
 const reply = (status: number, body: unknown) => new Response(JSON.stringify(body), { status });
 const refusal = (status: number, o: { detail?: string; error?: string; limit?: string }) => reply(status, { error: { message: `Bad ${KEY}`, details: o.detail ? [{ reason: o.detail, metadata: { quota_limit: o.limit } }] : [], errors: o.error ? [{ reason: o.error }] : [] } });
@@ -99,3 +99,37 @@ describe('daily counter', () => {
 });
 
 test.each([['2026-12-24T07:59:00Z', '2026-12-23'], ['2026-12-24T08:01:00Z', '2026-12-24'], ['2026-07-01T07:01:00Z', '2026-07-01']])('%s is %s in Pacific time', (utc, date) => expect(pacificDate(Date.parse(utc))).toBe(date));
+
+describe('searches', () => {
+  test('a search uses 1 search and no units', async () => {
+    const { client, store } = setup([() => reply(200, {})]);
+    await client.get('search', { q: 'hooks' });
+    expect(store.days.get('2026-12-24')).toMatchObject({ units: 0, searches: 1 });
+  });
+  test('a finished search limit stops searches, not updates', async () => {
+    const { client, store } = setup([() => refusal(403, { error: 'quotaExceeded' }), () => reply(200, { ok: 1 })]);
+    expect(await problemOf(client.get('search', {}))).toBe('limit');
+    expect(store.days.get('2026-12-24')).toMatchObject({ blocked: false, searchesBlocked: true });
+    expect(await problemOf(client.get('search', {}))).toBe('limit');
+    expect(await client.get('videos', {})).toEqual({ ok: 1 });
+  });
+  test('a finished unit limit does not count as a finished search limit', async () => {
+    const { client, store } = setup([() => refusal(403, { error: 'quotaExceeded' })]);
+    await problemOf(client.get('videos', {}));
+    expect(store.days.get('2026-12-24')).toMatchObject({ blocked: true, searchesBlocked: false });
+  });
+  test('the 101st search is not sent', async () => {
+    const { client, store, fetch } = setup([() => reply(200, {})]);
+    for (let i = 0; i < 100; i++) await store.addSearch('2026-12-24');
+    expect(await problemOf(client.get('search', {}))).toBe('limit');
+    expect(fetch).not.toHaveBeenCalled();
+  });
+  test('a failed search is not sent again by itself, because each one may count', async () => {
+    const { client, fetch } = setup([() => refusal(500, {})]);
+    expect(await problemOf(client.get('search', {}))).toBe('server');
+    expect(fetch).toHaveBeenCalledTimes(1);
+  });
+});
+test.each([['2026-12-24T12:00:00Z', '2026-12-25T08:00:00.000Z'], ['2026-07-01T06:59:00Z', '2026-07-01T07:00:00.000Z'], ['2026-07-01T07:00:00Z', '2026-07-02T07:00:00.000Z'], ['2026-03-08T09:00:00Z', '2026-03-09T07:00:00.000Z'], ['2026-11-01T08:00:00Z', '2026-11-02T08:00:00.000Z']])('after %s the limits start again at %s', (now, reset) => {
+  expect(new Date(nextReset(Date.parse(now))).toISOString()).toBe(reset);
+});

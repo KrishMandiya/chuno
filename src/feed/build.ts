@@ -48,7 +48,7 @@ export function buildFeed({ videos, paths, removed, langs, gone, day }: FeedInpu
     // Early steps and "easier videos" care more about level.
     const levelWeight = k < 2 || p.easy ? 2 : 1;
     const extras = videos
-      .filter((v) => v.subject === p.subject && !out.has(v.id) && !mainIds.has(v.id) && langs.includes(v.lang) && judge(v).ok && placeVideo(v) === k && !(p.easy && level(v) === 2))
+      .filter((v) => !v.found && v.subject === p.subject && !out.has(v.id) && !mainIds.has(v.id) && langs.includes(v.lang) && judge(v).ok && placeVideo(v) === k && !(p.easy && level(v) === 2))
       .map((v) => ({
         v,
         // Lower comes first. Refused channels come later, never disappear.

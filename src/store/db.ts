@@ -1,10 +1,15 @@
 import { openDB, type DBSchema } from 'idb';
-import type { PathState, Place, Settings, SubjectId, Video } from '../types';
+import type { Lang, PathState, Place, Settings, SubjectId, Video } from '../types';
 
 export interface ChannelState { id: string; pages: number; next: string | null; updatedAt: number }
-export interface Usage { date: string; units: number; blocked: boolean }
+/** What was used on one Pacific day. YouTube counts searches apart from everything else. */
+export interface Usage { date: string; units: number; blocked: boolean; searches: number; searchesBlocked: boolean }
 export interface UpdateNote { at: number; error: string | null }
 export interface Saved { id: string; when: number }
+/** One search, kept for its day. `videos` is null until the details have arrived. */
+export interface SavedSearch { key: string; date: string; ids: string[]; videos: Video[] | null }
+/** A video from a YouTube search that was opened, with the subject it was found for. */
+export interface Found { id: string; subject: SubjectId; lang: Lang }
 
 /** YouTube's rule: details may be kept for 30 days without asking again. */
 const KEEP_MS = 30 * 86_400_000;
@@ -19,14 +24,21 @@ interface Tables extends DBSchema {
   removed: { key: string; value: { id: string } };
   gone: { key: string; value: { id: string } };
   channels: { key: string; value: ChannelState };
-  usage: { key: string; value: Usage };
+  usage: { key: string; value: Partial<Usage> & { date: string } };
+  searches: { key: string; value: SavedSearch };
+  found: { key: string; value: Found };
 }
 
 export type Store = Awaited<ReturnType<typeof openStore>>;
 
 export async function openStore(name = 'focus-feed') {
-  const db = await openDB<Tables>(name, 1, {
-    upgrade(d) {
+  const db = await openDB<Tables>(name, 2, {
+    upgrade(d, from) {
+      if (from < 2) {
+        d.createObjectStore('searches', { keyPath: 'key' });
+        d.createObjectStore('found', { keyPath: 'id' });
+      }
+      if (from >= 1) return;
       d.createObjectStore('settings');
       d.createObjectStore('notes');
       d.createObjectStore('paths', { keyPath: 'subject' });
@@ -36,10 +48,11 @@ export async function openStore(name = 'focus-feed') {
     blocking(_current, _blocked, event) { (event.target as IDBDatabase).close(); }, // let a newer version of the app open it
   });
   const ids = async (table: 'removed' | 'gone') => new Set(await db.getAllKeys(table));
-  const usage = async (date: string): Promise<Usage> => (await db.get('usage', date)) ?? { date, units: 0, blocked: false };
+  const whole = (date: string, u?: Partial<Usage>): Usage => ({ units: 0, blocked: false, searches: 0, searchesBlocked: false, ...u, date });
+  const usage = async (date: string): Promise<Usage> => whole(date, await db.get('usage', date));
   async function changeUsage(date: string, change: (u: Usage) => Usage) {
     const tx = db.transaction('usage', 'readwrite'); // one step, so overlapping requests are all counted
-    await tx.store.put(change((await tx.store.get(date)) ?? { date, units: 0, blocked: false }));
+    await tx.store.put(change(whole(date, await tx.store.get(date))));
     await tx.done;
   }
 
@@ -81,6 +94,17 @@ export async function openStore(name = 'focus-feed') {
     usage,
     addUsage: (date: string, units: number) => changeUsage(date, (u) => ({ ...u, units: u.units + units })),
     blockUsage: (date: string) => changeUsage(date, (u) => ({ ...u, blocked: true })),
+    addSearch: (date: string) => changeUsage(date, (u) => ({ ...u, searches: u.searches + 1 })),
+    blockSearches: (date: string) => changeUsage(date, (u) => ({ ...u, searchesBlocked: true })),
+    search: async (key: string): Promise<SavedSearch | null> => (await db.get('searches', key)) ?? null,
+    /** Also deletes the searches of other days. */
+    async saveSearch(s: SavedSearch) {
+      const tx = db.transaction('searches', 'readwrite');
+      const old = (await tx.store.getAll()).filter((x) => x.date !== s.date);
+      await Promise.all([...old.map((x) => tx.store.delete(x.key)), tx.store.put(s), tx.done]);
+    },
+    found: () => db.getAll('found'),
+    saveFound: async (f: Found) => { await db.put('found', f); },
     note: async (): Promise<UpdateNote> => (await db.get('notes', 'update')) ?? { at: 0, error: null },
     saveNote: async (n: UpdateNote) => { await db.put('notes', n, 'update'); },
   };

@@ -1,5 +1,6 @@
 import 'fake-indexeddb/auto';
 import { beforeEach, expect, test } from 'vitest';
+import { openDB } from 'idb';
 import { openStore, type Store } from '../src/store/db';
 import { video } from './helpers';
 
@@ -59,11 +60,11 @@ test('channel state', async () => {
   expect(await store.channelState()).toEqual([c]);
 });
 test('usage adds up for each day, also when requests overlap', async () => {
-  expect(await store.usage('2026-12-24')).toEqual({ date: '2026-12-24', units: 0, blocked: false });
+  expect(await store.usage('2026-12-24')).toEqual({ date: '2026-12-24', units: 0, blocked: false, searches: 0, searchesBlocked: false });
   await Promise.all([store.addUsage('2026-12-24', 1), store.addUsage('2026-12-24', 1), store.addUsage('2026-12-25', 5)]);
   await store.blockUsage('2026-12-24');
-  expect(await store.usage('2026-12-24')).toEqual({ date: '2026-12-24', units: 2, blocked: true });
-  expect(await store.usage('2026-12-25')).toEqual({ date: '2026-12-25', units: 5, blocked: false });
+  expect(await store.usage('2026-12-24')).toEqual({ date: '2026-12-24', units: 2, blocked: true, searches: 0, searchesBlocked: false });
+  expect(await store.usage('2026-12-25')).toEqual({ date: '2026-12-25', units: 5, blocked: false, searches: 0, searchesBlocked: false });
 });
 test('note about the last update', async () => {
   expect(await store.note()).toEqual({ at: 0, error: null });
@@ -88,4 +89,34 @@ test('opening again keeps everything', async () => {
   await store.save('a', 1);
   const again = await openStore(`test-${name}`);
   expect(await again.saved()).toEqual([{ id: 'a', when: 1 }]);
+});
+test('searches have their own count and limit', async () => {
+  await Promise.all([store.addSearch('2026-12-24'), store.addSearch('2026-12-24')]);
+  await store.blockSearches('2026-12-24');
+  expect(await store.usage('2026-12-24')).toEqual({ date: '2026-12-24', units: 0, blocked: false, searches: 2, searchesBlocked: true });
+});
+test("today's searches are kept, older ones are deleted", async () => {
+  await store.saveSearch({ key: 'a', date: '2026-12-23', ids: ['x'], videos: null });
+  await store.saveSearch({ key: 'b', date: '2026-12-24', ids: ['y'], videos: [] });
+  expect(await store.search('a')).toBeNull();
+  expect(await store.search('b')).toEqual({ key: 'b', date: '2026-12-24', ids: ['y'], videos: [] });
+});
+test('videos found on YouTube keep their subject and language', async () => {
+  await store.saveFound({ id: 'a', subject: 'content', lang: 'hinglish' });
+  expect(await store.found()).toEqual([{ id: 'a', subject: 'content', lang: 'hinglish' }]);
+});
+test('a phone with the first version of the database keeps everything', async () => {
+  const old = await openDB(`old-${name}`, 1, { upgrade(d) {
+    d.createObjectStore('settings'); d.createObjectStore('notes'); d.createObjectStore('paths', { keyPath: 'subject' }); d.createObjectStore('usage', { keyPath: 'date' });
+    for (const t of ['videos', 'places', 'saved', 'removed', 'gone', 'channels']) d.createObjectStore(t, { keyPath: 'id' });
+  } });
+  await old.put('settings', { key: 'k', privacyAt: 1, subjects: ['ai'], langs: ['english'] }, 'all');
+  await old.put('paths', { subject: 'ai', stepId: 'tools', done: ['x'], easy: false });
+  await old.put('usage', { date: '2026-12-24', units: 149, blocked: false });
+  old.close();
+  const now = await openStore(`old-${name}`);
+  expect((await now.settings())!.key).toBe('k');
+  expect((await now.paths())[0]!.done).toEqual(['x']);
+  expect(await now.usage('2026-12-24')).toEqual({ date: '2026-12-24', units: 149, blocked: false, searches: 0, searchesBlocked: false });
+  await now.saveFound({ id: 'a', subject: 'ai', lang: 'english' });
 });

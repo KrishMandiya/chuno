@@ -1,9 +1,9 @@
 import { CHANNELS } from '../catalog/channels';
-import { pickedIds, SUBJECTS, VIDEO_LANG } from '../catalog/subjects';
+import { pickedIds } from '../catalog/subjects';
 import type { ChannelState, Store } from '../store/db';
-import type { Channel, Lang, SubjectId, Video } from '../types';
-import { readChapters } from '../youtube/chapters';
+import type { Channel } from '../types';
 import { YouTubeError, type Client, type Problem } from '../youtube/client';
+import { toVideo, type Details } from '../youtube/details';
 
 const HOUR = 3_600_000;
 const CHECK_CHANNELS = 12 * HOUR;
@@ -20,38 +20,7 @@ export interface UpdateOptions {
   onProgress?: (p: { done: number; total: number }) => void;
 }
 
-const picked = new Map<string, SubjectId>(SUBJECTS.flatMap((s) => s.steps.flatMap((x) => [...x.main, ...x.more].map((id) => [id, s.id] as const))));
-const channels = new Map(CHANNELS.map((c) => [c.id, c]));
 const chunks = <T>(list: T[]): T[][] => Array.from({ length: Math.ceil(list.length / AT_ONCE) }, (_, i) => list.slice(i * AT_ONCE, (i + 1) * AT_ONCE));
-
-/** PT1H2M3S as seconds. */
-export function seconds(iso: string | undefined): number {
-  const m = /^P(?:(\d+)D)?(?:T(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?)?$/.exec(iso ?? '');
-  return m ? Number(m[1] ?? 0) * 86_400 + Number(m[2] ?? 0) * 3600 + Number(m[3] ?? 0) * 60 + Number(m[4] ?? 0) : 0;
-}
-
-interface Details {
-  id: string;
-  snippet: { title: string; description?: string; tags?: string[]; channelId: string; channelTitle: string; publishedAt: string; liveBroadcastContent?: string };
-  contentDetails?: { duration?: string };
-  status?: { privacyStatus?: string; embeddable?: boolean };
-}
-
-/** Null when the video cannot be used in the app. */
-function toVideo(d: Details, now: number): Video | null {
-  const length = seconds(d.contentDetails?.duration);
-  const live = d.snippet.liveBroadcastContent;
-  if (!length || d.status?.privacyStatus !== 'public' || d.status.embeddable === false || (live && live !== 'none')) return null;
-  const byHand = picked.get(d.id);
-  const channel = channels.get(d.snippet.channelId);
-  const about: { subject: SubjectId; lang: Lang } | undefined = byHand ? { subject: byHand, lang: VIDEO_LANG[d.id]! } : channel;
-  if (!about) return null;
-  return {
-    id: d.id, title: d.snippet.title, tags: (d.snippet.tags ?? []).slice(0, 12), channelId: d.snippet.channelId, channelTitle: d.snippet.channelTitle,
-    seconds: length, published: d.snippet.publishedAt.slice(0, 10), subject: about.subject, lang: about.lang, picked: byHand !== undefined, fetchedAt: now,
-    chapters: readChapters(d.snippet.description, length),
-  };
-}
 
 /** Gets new videos and keeps old details fresh. Safe to stop at any moment: the next run continues. */
 export async function runUpdate({ store, client, now, online, onProgress }: UpdateOptions): Promise<'fresh' | 'updated' | Problem> {
@@ -66,6 +35,8 @@ export async function runUpdate({ store, client, now, online, onProgress }: Upda
   const states = new Map((await store.channelState()).map((c) => [c.id, c]));
   const stateOf = (c: Channel): ChannelState => states.get(c.id) ?? { id: c.id, pages: 0, next: null, updatedAt: 0 };
   const gone = await store.gone();
+  const fromSearch = new Map((await store.found()).map((f) => [f.id, f]));
+  const chosen = new Set(pickedIds());
   const isOld = (id: string) => start - (have.get(id) ?? -Infinity) >= REFRESH_DETAILS;
 
   const due = CHANNELS.filter((c) => start - stateOf(c).updatedAt >= CHECK_CHANNELS);
@@ -77,13 +48,13 @@ export async function runUpdate({ store, client, now, online, onProgress }: Upda
     for (const part of chunks(ids)) {
       asked = true;
       const answer: { items?: Details[] } = await client.get('videos', { part: 'snippet,contentDetails,status', id: part.join(), maxResults: String(AT_ONCE) });
-      const usable = (answer.items ?? []).flatMap((d) => toVideo(d, start) ?? []);
+      const usable = (answer.items ?? []).flatMap((d) => toVideo(d, start, fromSearch.get(d.id)) ?? []);
       const found = new Set(usable.map((v) => v.id));
       const lost = part.filter((id) => !found.has(id));
       await store.putVideos(usable);
       await store.deleteVideos(lost);
       for (const v of usable) { have.set(v.id, start); if (gone.delete(v.id)) await store.setGone(v.id, false); }
-      for (const id of lost) { have.delete(id); if (picked.has(id) && !gone.has(id)) { gone.add(id); await store.setGone(id, true); } }
+      for (const id of lost) { have.delete(id); if (chosen.has(id) && !gone.has(id)) { gone.add(id); await store.setGone(id, true); } }
     }
   }
 

@@ -171,3 +171,14 @@ test('unfinished and saved videos get their details back', async () => {
   expect(ids).toContain(unfinished);
   expect(ids).toContain(saved);
 });
+test('a saved video from a YouTube search is refreshed, and comes back after a long break', async () => {
+  await store.saveFound({ id: 'fromSearch1', subject: 'content', lang: 'hinglish' });
+  await store.save('fromSearch1', 1);
+  await store.putVideos([video({ id: 'fromSearch1', subject: 'content', lang: 'hinglish', found: true, fetchedAt: time - 26 * DAY })]);
+  await run();
+  const get = async () => (await store.videos()).find((v) => v.id === 'fromSearch1');
+  expect(await get()).toMatchObject({ found: true, subject: 'content', lang: 'hinglish', fetchedAt: time });
+  time += 40 * DAY;
+  await run();
+  expect(await get()).toMatchObject({ found: true, fetchedAt: time });
+});

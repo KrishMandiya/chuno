@@ -1,6 +1,6 @@
 import { pickedIds } from '../catalog/subjects';
 import type { Store } from '../store/db';
-import { pacificDate } from './usage';
+import { DAILY_SEARCHES, pacificDate } from './usage';
 
 export type Problem = 'offline' | 'bad-key' | 'blocked-site' | 'api-off' | 'limit' | 'server' | 'other';
 
@@ -27,7 +27,7 @@ const WAITS = [1000, 4000, 10_000];
 
 export interface ClientOptions {
   key: string;
-  store: Pick<Store, 'usage' | 'addUsage' | 'blockUsage'>;
+  store: Pick<Store, 'usage' | 'addUsage' | 'blockUsage' | 'addSearch' | 'blockSearches'>;
   fetch?: typeof fetch;
   now?: () => number;
   sleep?: (ms: number) => Promise<void>;
@@ -38,14 +38,16 @@ export type Client = ReturnType<typeof createClient>;
 export function createClient({ key, store, fetch = (...a) => globalThis.fetch(...a), now = Date.now, sleep = (ms) => new Promise((done) => setTimeout(done, ms)) }: ClientOptions) {
   async function once(path: string, params: Record<string, string>): Promise<any> {
     const date = pacificDate(now());
-    if ((await store.usage(date)).blocked) throw new YouTubeError('limit');
+    const isSearch = path === 'search';
+    const used = await store.usage(date);
+    if (isSearch ? used.searchesBlocked || used.searches >= DAILY_SEARCHES : used.blocked) throw new YouTubeError('limit');
     let answer: Response;
     try {
       answer = await fetch(`${ADDRESS}${path}?${new URLSearchParams(params)}`, { headers: { 'X-Goog-Api-Key': key } });
     } catch {
       throw new YouTubeError('offline');
     }
-    await store.addUsage(date, 1);
+    await (isSearch ? store.addSearch(date) : store.addUsage(date, 1));
     const body = await answer.json().catch(() => null);
     if (answer.ok && body) return body;
     if (answer.ok || answer.status >= 500) throw new YouTubeError('server');
@@ -53,11 +55,12 @@ export function createClient({ key, store, fetch = (...a) => globalThis.fetch(..
     const today = parts.some((d) => /PerDay/i.test(d.metadata?.quota_limit ?? ''));
     // Too many requests in one minute is over soon; the daily limit is not.
     const problem = today ? 'limit' : parts.map((d) => REASONS[d.reason ?? '']).find(Boolean) ?? (answer.status === 429 ? 'server' : 'other');
-    if (problem === 'limit') await store.blockUsage(date);
+    if (problem === 'limit') await (isSearch ? store.blockSearches(date) : store.blockUsage(date));
     throw new YouTubeError(problem);
   }
 
-  async function get(path: 'channels' | 'playlistItems' | 'videos', params: Record<string, string>) {
+  async function get(path: 'channels' | 'playlistItems' | 'videos' | 'search', params: Record<string, string>) {
+    if (path === 'search') return once(path, params); // each try may count, so a person decides to try again
     for (let i = 0; ; i++) {
       try {
         return await once(path, params);

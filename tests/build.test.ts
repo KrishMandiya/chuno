@@ -68,6 +68,10 @@ test('removing many videos of a channel moves its others later, but keeps them',
   const sum = (a: number[]) => a.reduce((x, y) => x + y, 0);
   expect(sum(after)).toBeGreaterThan(sum(before));
 });
+test('a video opened from a YouTube search never enters the feed', () => {
+  const [a, b] = extras(2) as [Video, Video];
+  expect(ids(feed([a, { ...b, found: true }], [at(1)]))).toEqual([a.id]);
+});
 test('only the chosen language', () => {
   const hi = extras(3, { lang: 'hinglish' }), en = extras(3, { lang: 'english' });
   const f = ids(feed([...hi, ...en], [at(1)], { langs: ['hinglish'] }));
