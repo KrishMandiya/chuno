@@ -1,17 +1,14 @@
 import type { Page } from '@playwright/test';
 import { card, expect, main, setUp, test } from './youtube';
 
-const MORE = [['AI/ML engineering', 'Foundations'], ['Programming', 'Python for complete beginners'], ['Business', 'Selling']];
-/** The app has two subjects today. This copies a card, to see how Home looks with five. */
-const addSubjects = (page: Page) => page.evaluate((more) => {
-  const list = document.querySelector('[data-steps]')!;
-  for (const [subject, step] of more) {
-    const copy = list.lastElementChild!.cloneNode(true) as HTMLElement;
-    copy.querySelector('[data-subject]')!.textContent = subject!;
-    copy.querySelector('b')!.textContent = step!;
-    list.append(copy);
-  }
-}, MORE);
+/** Follows the other ready-made subjects, so that Home shows five. */
+async function addSubjects(page: Page) {
+  await page.getByRole('button', { name: 'Your subjects' }).tap();
+  for (const name of [/^Programming/, /^AI\/ML/, /^Business/]) await page.getByRole('checkbox', { name }).check();
+  await page.getByRole('button', { name: 'Back to feed' }).tap();
+  await expect(page.locator('.step-card')).toHaveCount(5);
+  await page.evaluate(() => { document.querySelector('.top nav')!.scrollLeft = 0; });
+}
 const firstVideo = (page: Page) => card(page, main('ai', 0)[0]!).evaluate((c) => c.getBoundingClientRect().top + scrollY);
 
 test('more subjects do not push the videos down', async ({ page }) => {
@@ -46,7 +43,7 @@ for (const colorScheme of ['light', 'dark'] as const) {
     await setUp(page);
     await expect(page.locator('.step-card').first()).toBeVisible();
     expect(await contrast(page, '.step-card .bars i', '.step-card')).toBeGreaterThan(1.5);
-    await page.getByRole('navigation', { name: 'Subjects' }).getByRole('button', { name: 'AI' }).tap();
+    await page.getByRole('navigation', { name: 'Subjects' }).getByRole('button', { name: 'AI', exact: true }).tap();
     expect(await contrast(page, '.panel.large .bars i', '.panel.large')).toBeGreaterThan(1.5);
   });
 }

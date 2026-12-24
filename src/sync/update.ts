@@ -51,8 +51,10 @@ export async function runUpdate({ store, client, now, online, missing: wantMissi
   const chosen = new Set(picks);
   const isOld = (id: string) => start - (have.get(id) ?? -Infinity) >= REFRESH_DETAILS;
 
-  const teachers = teachersOf(followed, await store.choices(), own);
-  const channels = [...teachers.values()].filter((t) => !t.lists);
+  const choices = await store.choices();
+  const channels = [...teachersOf(followed, choices, own).values()].filter((t) => !t.lists);
+  // Subjects that are turned off keep their videos, so their teachers must be known too.
+  const teachers = teachersOf([...SUBJECTS, ...own].map((s) => s.id), choices, own);
   const due = channels.filter((c) => start - stateOf(c).updatedAt >= CHECK_CHANNELS);
   const total = channels.length + 1;
   let asked = false;

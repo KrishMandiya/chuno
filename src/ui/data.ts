@@ -182,7 +182,7 @@ export function useAppData(store: Store, places: Places, now: () => number) {
         const r = finish(path, id, d().removed, d().settings!.langs, d().gone, placeVideo(v) === stepIndex(path));
         withoutPlace(id);
         savePath({ ...r.path, done: own.includes(id) ? own : [...own, id] }, r.opened);
-        return r.opened ? { subject: v.subject, from: currentStep(path)!.name } : null;
+        return r.opened && d().settings!.subjects.includes(v.subject) ? { subject: v.subject, from: currentStep(path)!.name } : null;
       },
       /** A Short that was watched or passed. It does not come back, and there is nothing to undo. */
       seen(id: string) {
@@ -300,7 +300,8 @@ export function useAppData(store: Store, places: Places, now: () => number) {
       addToStep(id: OwnId, stepId: string, videos: Video[]): number {
         const s = d().mine.find((x) => x.id === id), had = s?.more?.[stepId] ?? [];
         if (!s) return 0;
-        const isNew = videos.filter((v) => !had.includes(v.id) && !d().videos.has(v.id) && !d().removed.has(v.id));
+        const done = pathOf(d(), id).done, isHere = (v: Video) => d().videos.get(v.id)?.found === undefined && d().videos.has(v.id);
+        const isNew = videos.filter((v) => !had.includes(v.id) && !isHere(v) && !done.includes(v.id) && !d().removed.has(v.id));
         if (!isNew.length) return 0;
         keepVideos(isNew);
         change({ mine: saveMine({ ...s, more: { ...s.more, [stepId]: [...had, ...isNew.map((v) => v.id)] } }) }, true);

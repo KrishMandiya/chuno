@@ -1,9 +1,18 @@
 import { test as base, expect, type BrowserContext, type Page } from '@playwright/test';
 import { CHANNELS } from '../src/catalog/channels';
 import { subject } from '../src/catalog/subjects';
+import type { ReadyId } from '../src/types';
 
+/** What the pretend channels upload, by the first subject of the channel. */
+const UPLOADS: Partial<Record<string, string[]>> = {
+  programming: ['Python variables for beginners', 'Python loops explained', 'Python dictionaries in 10 minutes', 'Python classes step by step', 'Build a quiz game with Python', 'Binary search explained'],
+  aiml: ['Standard deviation explained', 'Pandas for beginners', 'Logistic regression explained', 'How neural networks learn', 'Attention in transformers'],
+  business: ['Business model explained', 'How to find startup ideas', 'How to price your work', 'Handling objections in sales', 'How to build a marketing funnel', 'How to hire your first employee'],
+};
+const PHOTO = ['Photoshop for beginners: your first hour', 'Photoshop layers explained', 'Selections and masks in Photoshop', 'Text effects in Photoshop', 'Colour correction in Photoshop', 'Advanced retouching in Photoshop'];
+const PHOTO_TEACHERS = ['Asha Designs', 'Pixel Path', 'Rohan Teaches Photo Editing Step by Step', 'Studio Notes', 'Learn With Meera', 'Edit Room'];
 const TITLES = ['Prompting idea', 'n8n for beginners', 'Claude Code tip', 'What is generative AI', 'NotebookLM trick', 'How to start video editing', 'Premiere Pro timeline', 'Sound design basics', 'A better hook', 'How I write a script', 'Storytelling rule'];
-export const main = (s: 'ai' | 'content', step: number) => subject(s).steps[step]!.main;
+export const main = (s: ReadyId, step: number) => subject(s).steps[step]!.main;
 
 export class FakeYouTube {
   requests: string[] = [];
@@ -29,6 +38,7 @@ export class FakeYouTube {
     const p = url.searchParams, path = url.pathname.split('/').at(-1);
     if (path === 'search') {
       this.searches.push(p.get('q')!);
+      if (/photoshop/i.test(p.get('q')!)) return { status: 200, body: { items: Array.from({ length: 14 }, (_, i) => ({ id: { videoId: `photo${i % 6}${String(i).padStart(5, '0')}` } })) } };
       return { status: 200, body: { items: ['searched001', 'searched002', 'searched003'].map((videoId) => ({ id: { videoId } })) } };
     }
     if (path === 'channels') return { status: 200, body: { items: p.get('id')!.split(',').map((id) => ({ id, contentDetails: { relatedPlaylists: { uploads: 'UU' + id.slice(2) } } })) } };
@@ -43,8 +53,13 @@ export class FakeYouTube {
     return { status: 200, body: { items: p.get('id')!.split(',').map((id) => this.details(id)) } };
   }
   private details(id: string) {
+    const photo = /^photo(\d)(\d+)$/.exec(id);
+    if (photo) { // lessons of 6 people who teach Photoshop
+      const t = Number(photo[1]), k = Number(photo[2]);
+      return { id, snippet: { title: `${PHOTO[(k + t) % PHOTO.length]} ${k}`, description: '', tags: [], channelId: `UCphoto${t}`, channelTitle: PHOTO_TEACHERS[t], publishedAt: '2026-06-01T00:00:00Z', liveBroadcastContent: 'none', ...(t % 2 ? {} : { defaultAudioLanguage: 'hi' }) }, contentDetails: { duration: 'PT12M' }, status: { privacyStatus: 'public', embeddable: true } };
+    }
     const c = CHANNELS.find((x) => x.id.slice(2, 8) === id.slice(0, 6)), n = Number(id.slice(6)) || 0;
-    return { id, snippet: { description: '0:00 Welcome\n10:00 The main idea\n40:00 Practice', title: c ? `${TITLES[n % TITLES.length]} ${n}` : id.startsWith('other0') ? `What is generative AI ${n}` : id.startsWith('searched') ? `Sound design: Found on YouTube ${id.at(-1)}` : `Lesson ${id}`, tags: [], channelId: c?.id ?? 'UCother', channelTitle: c?.name ?? 'Another channel', publishedAt: '2026-06-01T00:00:00Z', liveBroadcastContent: 'none' }, contentDetails: { duration: c && n % 10 === 9 ? 'PT40S' : 'PT1H0M0S' }, status: { privacyStatus: 'public', embeddable: true } };
+    return { id, snippet: { description: '0:00 Welcome\n10:00 The main idea\n40:00 Practice', title: c ? `${(UPLOADS[c.subjects[0]!] ?? TITLES)[n % (UPLOADS[c.subjects[0]!] ?? TITLES).length]} ${n}` : id.startsWith('other0') ? `What is generative AI ${n}` : id.startsWith('searched') ? `Sound design: Found on YouTube ${id.at(-1)}` : `Lesson ${id}`, tags: [], channelId: c?.id ?? 'UCother', channelTitle: c?.name ?? 'Another channel', publishedAt: '2026-06-01T00:00:00Z', liveBroadcastContent: 'none' }, contentDetails: { duration: c && n % 10 === 9 ? 'PT40S' : 'PT1H0M0S' }, status: { privacyStatus: 'public', embeddable: true } };
   }
 }
 

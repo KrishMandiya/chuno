@@ -33,12 +33,16 @@ test('a tick follows a ready-made subject, and it appears on Home', async () => 
   expect(screen.getByRole('heading', { name: 'Start with Python' })).toBeTruthy();
   expect(inFeed(subject('programming').steps[0]!.main[0]!)).toBe(true);
 });
-test('a new subject is read from YouTube at once', async () => {
+test('new subjects are read from YouTube together, when the list is closed', async () => {
   const { asked, store } = await start({ videos: catalogVideos(NOW).filter((v) => v.subject === 'ai' || v.subject === 'content'), youtube: [] });
   await store.deleteChannelState(CHANNELS.find((c) => c.name === 'Bro Code')!.id);
   const before = asked.length;
-  fireEvent.click(box(/^Programming/, await openList()));
-  await waitFor(() => expect(asked.slice(before).some((id) => id.includes(subject('programming').steps[0]!.main[0]!))).toBe(true));
+  const list = await openList(), read = (s: 'programming' | 'business') => asked.slice(before).some((ids) => ids.includes(subject(s).steps[0]!.main[0]!));
+  fireEvent.click(box(/^Programming/, list));
+  fireEvent.click(box(/^Business/, list));
+  expect(read('programming')).toBe(false);
+  await backHome();
+  await waitFor(() => expect(read('programming') && read('business')).toBe(true));
 });
 test('at most 5 subjects, and the last one stays', async () => {
   const { store } = await start({ settings: { ...settings, subjects: ['ai', 'content', 'programming', 'aiml', 'business'] }, prepare: async (s) => { await s.saveSubject(photoshop); } });
@@ -64,6 +68,13 @@ test('Settings shows what you follow and opens the same list', async () => {
 });
 
 /* Focus */
+test('with one or two subjects there is nothing to focus on', async () => {
+  await start();
+  const list = await openList();
+  expect(within(list).queryByRole('group', { name: 'Focus' })).toBeNull();
+  fireEvent.click(box(/^Business/, list));
+  expect(await within(list).findByRole('group', { name: 'Focus' })).toBeTruthy();
+});
 test('focus: up to 2, and the one chosen first makes room', async () => {
   const { store } = await start({ settings: { ...settings, subjects: ['ai', 'content', 'business'] } });
   const list = await openList(), group = within(list).getByRole('group', { name: 'Focus' });
@@ -170,6 +181,20 @@ test('five finished videos open the next step', async () => {
   fireEvent.click(button('Show Go further'));
   expect(await screen.findByRole('heading', { name: 'Go further' })).toBeTruthy();
 });
+test('a subject without any videos says what to do', async () => {
+  await start({ videos: catalogVideos(NOW).filter((v) => v.subject === 'ai'), settings: { ...settings, subjects: ['ai', 'business'] }, online: false });
+  fireEvent.click(button('Business', nav()));
+  expect(await screen.findByRole('heading', { name: 'No lessons here yet' })).toBeTruthy(); // after a look for new videos, which ends at once
+  expect(screen.queryByText(/That is everything/)).toBeNull();
+});
+test('a video that was opened from Search can be added to a step, a finished one is not', async () => {
+  const opened = lesson('Photoshop basics for beginners', { id: 'morebasics1', channelId: 'UCstranger', found: true });
+  const { store } = await mine({ videos: [opened], youtube: [{ id: 'morebasics1', title: 'Photoshop basics for beginners' }, { id: 'donebasics1', title: 'Photoshop basics explained' }], prepare: async (s) => { await s.savePath({ subject: 'ai', stepId: 'tools', done: ['donebasics1'], easy: false }); } });
+  fireEvent.click(button('Photoshop', nav()));
+  fireEvent.click(button('Find more videos for this step'));
+  expect(await screen.findByText('1 video is added to Basics.')).toBeTruthy();
+  expect((await store.subjects())[0]!.more).toEqual({ easy: ['morebasics1'] });
+});
 test('more videos for a step cost 1 search and come into the feed', async () => {
   const { searches, store } = await mine({ youtube: [{ id: 'morebasics1', title: 'Photoshop basics for beginners' }, { id: 'nothing0001', title: 'My holiday' }] });
   fireEvent.click(button('Photoshop', nav()));
@@ -214,4 +239,20 @@ test('the only subject cannot be deleted', async () => {
   const page = await screen.findByRole('region', { name: 'Edit subject' });
   expect((button('Delete this subject', page) as HTMLButtonElement).disabled).toBe(true);
   expect(within(page).getByText('Turn on another subject before you delete this one.')).toBeTruthy();
+});
+
+/* A lesson of a subject that is not followed, for example from the Python course for AI */
+test('lessons of a subject you do not follow can be continued and finished, without its steps', async () => {
+  const mains = subject('programming').steps[0]!.main, last = mains.at(-1)!;
+  const { store } = await start({ prepare: async (s) => { await s.savePath({ subject: 'programming', stepId: 'py-start', done: mains.slice(0, -1), easy: false }); await s.savePlace({ id: last, at: 100, when: NOW }); } });
+  fireEvent.click(screen.getByRole('button', { name: /Continue watching/ }));
+  const w = await screen.findByRole('region', { name: 'Watch' });
+  expect(within(w).queryByText('Main lesson')).toBeNull();
+  expect(within(w).queryByText('Next main lesson')).toBeNull();
+  expect(within(w).queryByRole('button', { name: 'Too hard' })).toBeNull();
+  fireEvent.click(button('Done', w));
+  expect(await screen.findByText('Done.')).toBeTruthy();
+  expect(screen.queryByRole('heading', { name: /is finished/ })).toBeNull();
+  // Its step has moved on, so Programming starts at the right place when it is followed later.
+  await waitFor(async () => expect((await store.paths()).find((p) => p.subject === 'programming')!.stepId).toBe('py-flow'));
 });

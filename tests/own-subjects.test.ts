@@ -167,6 +167,23 @@ test('the update reads the teachers of a followed own subject', async () => {
   expect(await store.videos()).toMatchObject([{ id: 'bread1', subject: 'my-2', lang: 'english' }]);
   expect((await store.videos())[0]!.found).toBeUndefined();
 });
+test('a subject that is turned off keeps its videos, also after a month', async () => {
+  let now = T0;
+  await store.saveSubject(cooking);
+  const settings = { key: 'k', privacyAt: 1, langs };
+  await store.saveSettings({ ...settings, subjects: ['my-2'] });
+  const client = { get: async (path: string, p: Record<string, string>) => {
+    if (path === 'channels') return { items: p.id!.split(',').map((id) => ({ id, contentDetails: { relatedPlaylists: { uploads: `UU${id.slice(2)}` } } })) };
+    if (path === 'playlistItems') return { items: p.playlistId === 'UUchef' ? [{ contentDetails: { videoId: 'bread1' } }] : [] };
+    return { items: p.id!.split(',').filter((id) => id === 'bread1').map((id) => ({ id, snippet: { title: 'Soft bread', channelId: 'UCchef', channelTitle: 'Chef', publishedAt: '2026-01-01T00:00:00Z' }, contentDetails: { duration: 'PT10M' }, status: { privacyStatus: 'public', embeddable: true } })) };
+  } };
+  const run = () => runUpdate({ store, client, now: () => now, online: () => true });
+  await run();
+  await store.saveSettings({ ...settings, subjects: ['content'] });
+  now += 26 * 24 * HOUR;
+  await run();
+  expect((await store.videos()).find((v) => v.id === 'bread1')).toMatchObject({ subject: 'my-2', fetchedAt: now });
+});
 test('own subjects are saved, and are part of the backup', async () => {
   await store.saveSubject(photoshop);
   await store.saveSubject(cooking);

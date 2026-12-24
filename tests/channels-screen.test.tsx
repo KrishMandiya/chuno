@@ -115,3 +115,10 @@ test('a teacher of two followed subjects is listed once, with the other subject 
   expect(within(page).getByText('CampusX').parentElement!.textContent).toBe('CampusXAlso AI/ML and Programming');
   expect(within(page).queryByText('StudioBinder')).toBeNull(); // only for Content
 });
+test('changing the subjects of a channel keeps the one that is not followed now', async () => {
+  const { store } = await begin({ prepare: async (s) => { await s.saveChoice({ id: ID, choice: 'trusted', subjects: ['ai', 'business'], lang: 'english', at: 1 }); } });
+  const w = await openSaved();
+  fireEvent.click(button('Trusted', w));
+  fireEvent.click(button('Content', panel(w)));
+  await waitFor(async () => expect((await store.choices())[0]!.subjects.toSorted()).toEqual(['ai', 'business', 'content']));
+});

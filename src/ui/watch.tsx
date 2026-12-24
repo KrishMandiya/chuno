@@ -102,13 +102,13 @@ export function Watch({ app, video, mountPlayer, loadChapters, backText, course,
 
   const path = pathOf(data, video.subject), isSaved = data.saved.some((s) => s.id === video.id);
   const inCourse = data.courses.some((c) => c.ids.includes(video.id));
-  const step = currentStep(path);
+  const isFollowed = data.settings!.subjects.includes(video.subject), step = isFollowed ? currentStep(path) : undefined; // a lesson of a course can be about another subject
   const isMain = step && mainsFor(step, data.settings!.langs, data.gone).includes(video.id);
   // "Too hard" makes the current step easier, so it only makes sense for its videos.
   const inStep = step && mayEnter(video, step) && placeVideo(video) === stepIndex(path);
   const lesson = course ? course.lessons.findIndex((v) => v.id === video.id) : -1;
   const nextLesson = course?.lessons.slice(lesson + 1).find((v) => !data.paths.some((p) => p.done.includes(v.id)));
-  const next = course ? nextLesson : remaining(path, data.removed, data.settings!.langs, data.gone).map((id) => data.videos.get(id)).find((v) => v && v.id !== video.id);
+  const next = course ? nextLesson : isFollowed && remaining(path, data.removed, data.settings!.langs, data.gone).map((id) => data.videos.get(id)).find((v) => v && v.id !== video.id);
   const leave = (then: () => void) => () => { leaving.current = true; then(); };
 
   return (

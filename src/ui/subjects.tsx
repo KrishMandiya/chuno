@@ -1,5 +1,5 @@
 import { subject } from '../catalog/subjects';
-import { focusOf, follow, MAX_FOCUS, MAX_FOLLOWED, setFocus } from '../subjects/followed';
+import { canFocus, focusOf, follow, MAX_FOCUS, MAX_FOLLOWED, setFocus } from '../subjects/followed';
 import type { OwnId, Settings, SubjectId } from '../types';
 import { SUBJECT_CHOICES } from './choices';
 import type { AppData } from './data';
@@ -10,7 +10,7 @@ const nameOf = (id: SubjectId) => subject(id).name;
 
 function aboutFocus(s: Settings): string {
   const focus = focusOf(s);
-  return focus.length && focus.length < s.subjects.length ? `About 6 of every 10 videos in All are about ${listed(focus.map(nameOf))}.` : 'All your subjects get the same number of videos.';
+  return focus.length ? `About 6 of every 10 videos in All are about ${listed(focus.map(nameOf))}.` : 'All your subjects get the same number of videos.';
 }
 
 interface Props { app: AppData; covered: boolean; fromSettings: boolean; onBack: () => void; onNew: () => void; onEdit: (id: OwnId) => void; onFollowed: () => void }
@@ -43,7 +43,7 @@ export function SubjectsScreen({ app, covered, fromSettings, onBack, onNew, onEd
             {app.data.mine.map((s) => row(s.id, s.name, `Your own subject, ${s.teachers.length} ${s.teachers.length === 1 ? 'teacher' : 'teachers'}`, () => onEdit(s.id)))}
           </ul>
           <button class="button wide" onClick={onNew}><Icon name="plus" />Add your own subject</button>
-          {subjects.length > 1 && (
+          {canFocus(subjects) && (
             <>
               <h2 id="focus">Focus</h2>
               <p class="quiet">{aboutFocus(settings)}{` Choose up to ${MAX_FOCUS}.`}</p>

@@ -101,12 +101,13 @@ function StepChoice({ steps, onChange }: { steps: Steps; onChange: (s: Steps) =>
 const chosen = (list: Teacher[]) => list.filter((t) => t.on).map(({ id, lang }) => ({ id, lang }));
 
 /** A new subject in three parts: its name, its teachers and its steps. */
-export function NewSubject({ part, onPart, onAdded, ...rest }: FormProps & { part: 1 | 2 | 3; onPart: (p: 2 | 3) => void; onAdded: (s: { id: OwnId; followed: boolean }, name: string) => void }) {
+export function NewSubject({ part: asked, onPart, onAdded, ...rest }: FormProps & { part: 1 | 2 | 3; onPart: (p: 2 | 3) => void; onAdded: (s: { id: OwnId; followed: boolean }, name: string) => void }) {
   const { app, onBack } = rest, { langs } = app.data.settings!;
   const [name, setName] = useState('');
   const [list, setList] = useState<Teacher[]>([]);
   const [steps, setSteps] = useState<Steps>({ own: false, text: '' });
   const search = useSearch(rest), called = name.trim().replace(/\s+/g, ' ');
+  const part = list.length ? asked : 1; // the phone's Forward can lead here without a name
 
   async function find(e: Event) {
     e.preventDefault();

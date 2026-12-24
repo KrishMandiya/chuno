@@ -132,6 +132,7 @@ export function App({ store, makeClient, mountPlayer, quick, now }: AppProps) {
   const again = useRef(false);
   const updateNow = useRef(async () => {});
   const missing = useRef(false); // true after restoring a backup, until its videos are here
+  const newSubjects = useRef(false); // read together, when the list of subjects is closed
   const key = app?.data.settings?.key;
   const update = useCallback(async () => {
     if (!key) return;
@@ -162,6 +163,7 @@ export function App({ store, makeClient, mountPlayer, quick, now }: AppProps) {
   }, [store, makeClient, now, key]);
   updateNow.current = update;
   useEffect(() => { void update(); }, [update]);
+  useEffect(() => { if (!over && newSubjects.current) { newSubjects.current = false; void update(); } }, [over, update]);
   useEffect(() => {
     const onOnline = () => { setOnline(true); void update(); };
     const onOffline = () => setOnline(false);
@@ -211,7 +213,7 @@ export function App({ store, makeClient, mountPlayer, quick, now }: AppProps) {
       return;
     }
     const after = progress(app.current(), v.subject);
-    say(after.done > before.done ? `Done. ${after.done} of ${after.all} ${unit(v.subject)}.` : 'Done.');
+    say(subjects.includes(v.subject) && after.done > before.done ? `Done. ${after.done} of ${after.all} ${unit(v.subject)}.` : 'Done.');
   };
 
   const findMore = async (id: OwnId) => {
@@ -316,7 +318,7 @@ export function App({ store, makeClient, mountPlayer, quick, now }: AppProps) {
       )}
       {over && 'settings' in over && <SettingsScreen covered={'channels' in over || 'subjects' in over} onSubjects={() => open({ settings: true, subjects: true })} onChannels={() => open({ settings: true, channels: true })} app={app} store={store} testKey={testKey} now={now} onBack={() => back()} onRestored={async () => { await app.readAgain(); missing.current = true; void update(); }} />}
       {over && 'channels' in over && <ChannelsScreen app={app} onBack={() => back()} />}
-      {listOver && <SubjectsScreen app={app} covered={listOver.form !== undefined} fromSettings={listOver.settings === true} onBack={() => back()} onNew={() => open({ ...listOver, form: 'new' })} onEdit={(form) => open({ ...listOver, form })} onFollowed={() => void update()} />}
+      {listOver && <SubjectsScreen app={app} covered={listOver.form !== undefined} fromSettings={listOver.settings === true} onBack={() => back()} onNew={() => open({ ...listOver, form: 'new' })} onEdit={(form) => open({ ...listOver, form })} onFollowed={() => { newSubjects.current = true; }} />}
       {listOver?.form === 'new' && <NewSubject {...formTools} part={listOver.part ?? 1} onPart={(part) => open({ ...listOver, part })} onBack={() => back()} onAdded={added} />}
       {editing && (
         <EditSubject

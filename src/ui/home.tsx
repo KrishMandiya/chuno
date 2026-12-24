@@ -1,5 +1,5 @@
 import type { ComponentChildren } from 'preact';
-import { useMemo, useRef, useState } from 'preact/hooks';
+import { useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { isReady, subject } from '../catalog/subjects';
 import { coursesInOrder } from '../courses/build';
 import { buildFeed } from '../feed/build';
@@ -112,13 +112,20 @@ export function Home({ app, tab, onTab, feed, onFeed, day, today, explore, onRem
     return kept.current.items;
   }, [key, data.videos]);
   const resume = [...data.places.values()].sort((a, b) => b.when - a.when).map((p) => ({ p, v: data.videos.get(p.id) }))
-    .find(({ v }) => v && shown.includes(v.subject) && !data.removed.has(v.id) && !pathOf(data, v.subject).done.includes(v.id));
+    .find(({ v }) => v && (shown.includes(v.subject) || !followed.includes(v.subject)) && !data.removed.has(v.id) && !pathOf(data, v.subject).done.includes(v.id));
   const nextNames = shown.flatMap((id) => subject(id).steps[stepIndex(pathOf(data, id)) + 1]?.name ?? []);
+
+  // The names can be wider than the screen. The chosen one is always shown whole.
+  const names = useRef<HTMLElement>(null);
+  useLayoutEffect(() => {
+    const row = names.current!, on = row.querySelector<HTMLElement>('[aria-pressed=true]');
+    if (on) row.scrollLeft = on.offsetLeft - row.offsetLeft - (row.clientWidth - on.offsetWidth) / 2;
+  }, [tab, followed.join()]);
 
   return (
     <main>
       <header class="top">
-        <nav aria-label="Subjects">
+        <nav aria-label="Subjects" ref={names}>
           {followed.length > 1 && <button aria-pressed={tab === 'all'} onClick={() => onTab('all')}>All</button>}
           {followed.map((id) => <button key={id} aria-pressed={tab === id} onClick={() => onTab(id)}>{subject(id).name}</button>)}
           <button class="add" aria-label="Your subjects" onClick={onSubjects}><Icon name="plus" /></button>
@@ -139,7 +146,8 @@ export function Home({ app, tab, onTab, feed, onFeed, day, today, explore, onRem
       </div>
       {message ?? (feed === 'courses' ? <Courses app={app} shown={shown} onCourse={onCourse} onOpen={onOpen} /> : feed === 'explore' ? (
         <Explore app={app} shown={shown} today={today} state={explore} onOpen={onOpen} onDone={onDone} onRemove={onRemoveTopic} onSearch={onSearch} />
-      ) : updating && !items.length ? <Message title="Getting your lessons" text="This takes a few seconds the first time." /> : (
+      ) : updating && !items.length ? <Message title="Getting your lessons" text="This takes a few seconds the first time." />
+        : !items.length && ![...data.videos.values()].some((v) => shown.includes(v.subject)) ? <Message title="No lessons here yet" text="Connect to the internet, and the app gets them for you." /> : (
         <>
           <FeedList key={`${tab}-${data.version}`} data={data} items={items} showSubject={shown.length > 1} onOpen={onOpen} onDone={onDone} />
           <footer>

@@ -53,7 +53,7 @@ function Panel({ app, video, ours, onTrusted }: { app: AppData; video: Video; ou
   const choose = (s: SubjectId) => {
     const next = subjects.filter((x) => (x === s ? !chosen.includes(x) : chosen.includes(x)));
     if (!next.length) return; // Stop trusting is a button of its own
-    app.trustChannel(video, next);
+    app.trustChannel(video, [...next, ...chosen.filter((x) => !subjects.includes(x))]);
     onTrusted();
   };
   const hide = <button onClick={() => app.hideChannel(video)}><Icon name="no" />Hide channel</button>;
