@@ -8,6 +8,8 @@ export interface UpdateNote { at: number; error: string | null }
 export interface Saved { id: string; when: number }
 /** One search, kept for its day. `videos` is null until the details have arrived. */
 export interface SavedSearch { key: string; date: string; ids: string[]; videos: Video[] | null }
+/** The lessons of a course, in YouTube's order. */
+export interface Playlist { id: string; ids: string[]; fetchedAt: number }
 /** What was found for a topic, and the Pacific day of the last search. */
 export interface TopicVideos { id: string; date: string; videos: Video[] }
 /** A video from a YouTube search that was opened, with the subject it was found for. */
@@ -31,13 +33,15 @@ interface Tables extends DBSchema {
   found: { key: string; value: Found };
   topics: { key: string; value: Topic };
   topicVideos: { key: string; value: TopicVideos };
+  playlists: { key: string; value: Playlist };
 }
 
 export type Store = Awaited<ReturnType<typeof openStore>>;
 
 export async function openStore(name = 'focus-feed') {
-  const db = await openDB<Tables>(name, 3, {
+  const db = await openDB<Tables>(name, 4, {
     upgrade(d, from) {
+      if (from < 4) d.createObjectStore('playlists', { keyPath: 'id' });
       if (from < 3) {
         d.createObjectStore('topics', { keyPath: 'id' });
         d.createObjectStore('topicVideos', { keyPath: 'id' });
@@ -80,6 +84,7 @@ export async function openStore(name = 'focus-feed') {
     async deleteOldVideos(now: number): Promise<number> {
       const old = (await db.getAll('videos')).filter((v) => now - v.fetchedAt >= KEEP_MS).map((v) => v.id);
       await this.deleteVideos(old);
+      for (const p of await db.getAll('playlists')) if (now - p.fetchedAt >= KEEP_MS) await db.delete('playlists', p.id);
       for (const t of await db.getAll('topicVideos')) {
         const videos = t.videos.filter((v) => now - v.fetchedAt < KEEP_MS);
         if (videos.length < t.videos.length) await db.put('topicVideos', { ...t, videos });
@@ -115,6 +120,8 @@ export async function openStore(name = 'focus-feed') {
       const old = (await tx.store.getAll()).filter((x) => x.date !== s.date);
       await Promise.all([...old.map((x) => tx.store.delete(x.key)), tx.store.put(s), tx.done]);
     },
+    playlists: () => db.getAll('playlists'),
+    savePlaylist: async (p: Playlist) => { await db.put('playlists', p); },
     topics: async () => (await db.getAll('topics')).sort((a, b) => a.addedAt - b.addedAt),
     saveTopic: async (t: Topic) => { await db.put('topics', t); },
     async deleteTopic(id: string) {

@@ -10,8 +10,10 @@ const no = (why: string): Verdict => ({ ok: false, why });
 export const SHORT_SECONDS = 180;
 
 /** Decides if a video may enter the feed at all. */
-export function judge(v: Video): Verdict {
-  if (v.seconds <= SHORT_SECONDS) return no('short');
+export const judge = (v: Video): Verdict => (v.seconds <= SHORT_SECONDS ? no('short') : judgeWords(v));
+
+/** The same check without the length, for Shorts. */
+export function judgeWords(v: Video): Verdict {
   if (v.picked) return { ok: true };
   if (JUNK.test(v.title)) return no('clickbait');
   if (ADVERT.test(v.title)) return no('advert');

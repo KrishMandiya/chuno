@@ -51,7 +51,7 @@ export interface Video {
   lang: Lang;
   /** Chosen by a person in the catalog. */
   picked: boolean;
-  /** Opened from a YouTube search. It can be watched and saved, but never enters the feed. */
+  /** From a teacher outside our channels: a search, a topic or a course. It can be watched and saved, but never enters My steps. */
   found?: boolean;
   fetchedAt: number;
   /** Topics and times from the description. Missing: not read yet. Empty: the creator wrote none. */

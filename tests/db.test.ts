@@ -140,3 +140,11 @@ test('topic videos are also deleted at 30 days', async () => {
   expect(await store.deleteOldVideos(now)).toBe(0); // only counts our own list, which decides about a fresh start
   expect((await store.topicVideos())[0]!.videos.map((v) => v.id)).toEqual(['fresh']);
 });
+test('playlists keep their order, and are deleted at 30 days', async () => {
+  const now = 100 * DAY;
+  await store.savePlaylist({ id: 'PL1', ids: ['c', 'a', 'b'], fetchedAt: now });
+  await store.savePlaylist({ id: 'PL2', ids: ['x'], fetchedAt: now - 30 * DAY });
+  expect((await store.playlists())[0]).toEqual({ id: 'PL1', ids: ['c', 'a', 'b'], fetchedAt: now });
+  await store.deleteOldVideos(now);
+  expect((await store.playlists()).map((p) => p.id)).toEqual(['PL1']);
+});

@@ -1,13 +1,15 @@
 import { CHANNELS } from '../catalog/channels';
+import { COURSES } from '../catalog/playlists';
 import { pickedIds } from '../catalog/subjects';
 import type { ChannelState, Store } from '../store/db';
-import type { Channel } from '../types';
+import type { Channel, Lang, SubjectId } from '../types';
 import { YouTubeError, type Client, type Problem } from '../youtube/client';
 import { toVideo, type Details } from '../youtube/details';
 
 const HOUR = 3_600_000;
 const CHECK_CHANNELS = 12 * HOUR;
 const REFRESH_DETAILS = 25 * 24 * HOUR;
+const REFRESH_COURSES = 7 * 24 * HOUR;
 const MAX_PAGES = 4; // 200 videos for each channel
 const AT_ONCE = 50;
 
@@ -35,7 +37,10 @@ export async function runUpdate({ store, client, now, online, onProgress }: Upda
   const states = new Map((await store.channelState()).map((c) => [c.id, c]));
   const stateOf = (c: Channel): ChannelState => states.get(c.id) ?? { id: c.id, pages: 0, next: null, updatedAt: 0 };
   const gone = await store.gone();
-  const fromSearch = new Map((await store.found()).map((f) => [f.id, f]));
+  // What is known about videos from teachers outside our channels.
+  const others = new Map<string, { subject: SubjectId; lang: Lang }>((await store.found()).map((f) => [f.id, f]));
+  const playlists = new Map((await store.playlists()).map((p) => [p.id, p]));
+  for (const c of COURSES) for (const id of playlists.get(c.id)?.ids ?? []) others.set(id, c);
   const chosen = new Set(pickedIds());
   const isOld = (id: string) => start - (have.get(id) ?? -Infinity) >= REFRESH_DETAILS;
 
@@ -48,7 +53,7 @@ export async function runUpdate({ store, client, now, online, onProgress }: Upda
     for (const part of chunks(ids)) {
       asked = true;
       const answer: { items?: Details[] } = await client.get('videos', { part: 'snippet,contentDetails,status', id: part.join(), maxResults: String(AT_ONCE) });
-      const usable = (answer.items ?? []).flatMap((d) => toVideo(d, start, fromSearch.get(d.id)) ?? []);
+      const usable = (answer.items ?? []).flatMap((d) => toVideo(d, start, others.get(d.id)) ?? []);
       const found = new Set(usable.map((v) => v.id));
       const lost = part.filter((id) => !found.has(id));
       await store.putVideos(usable);
@@ -88,6 +93,24 @@ export async function runUpdate({ store, client, now, online, onProgress }: Upda
     const missing = (id: string) => isOld(id) && (!gone.has(id) || due.length > 0);
     await getDetails(pickedIds().filter(missing));
     let done = total - due.length;
+    onProgress?.({ done, total }); // Home can be shown now
+    for (const c of COURSES.filter((x) => start - (playlists.get(x.id)?.fetchedAt ?? -Infinity) >= REFRESH_COURSES)) {
+      const ids: string[] = [];
+      try {
+        for (let page = 0, next: string | undefined = ''; next !== undefined && page < MAX_PAGES; page++) {
+          asked = true;
+          const answer: { items?: { contentDetails: { videoId: string } }[]; nextPageToken?: string } = await client.get('playlistItems', { part: 'contentDetails', playlistId: c.id, maxResults: String(AT_ONCE), ...(next ? { pageToken: next } : {}) });
+          ids.push(...(answer.items ?? []).map((i) => i.contentDetails.videoId));
+          next = answer.nextPageToken;
+        }
+      } catch (e) {
+        if (!(e instanceof YouTubeError) || e.problem !== 'other') throw e;
+        ids.splice(0, ids.length, ...(playlists.get(c.id)?.ids ?? [])); // the course is gone: keep what we have
+      }
+      for (const id of ids) others.set(id, c);
+      await getDetails(ids.filter((id) => !have.has(id)));
+      await store.savePlaylist({ id: c.id, ids: [...new Set(ids)], fetchedAt: start });
+    }
     onProgress?.({ done, total });
 
     const older = () => CHANNELS.filter((c) => { const s = stateOf(c); return s.next !== null && s.pages < MAX_PAGES; });
