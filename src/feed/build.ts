@@ -3,6 +3,7 @@ import type { FeedItem, Lang, PathState, Video } from '../types';
 import { judge } from './judge';
 import { mainsFor, remaining, stepIndex } from './path';
 import { level, placeVideo } from './place';
+import { steady } from './steady';
 
 export interface FeedInput {
   videos: Video[];
@@ -17,13 +18,6 @@ export interface FeedInput {
 const EVERY = 10;
 const NEXT_PLACE = 5; // the 6th of every 10
 const CHANNEL_GAP = 3;
-
-/** A steady number from 0 to 1 for a text. */
-function steady(text: string): number {
-  let h = 2166136261;
-  for (let i = 0; i < text.length; i++) h = Math.imul(h ^ text.charCodeAt(i), 16777619);
-  return ((h >>> 0) % 1000) / 1000;
-}
 
 /** The same input always gives the same order. */
 export function buildFeed({ videos, paths, removed, langs, gone, day }: FeedInput): FeedItem[] {

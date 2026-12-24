@@ -24,32 +24,49 @@ function entryOf(v: Video): Entry {
   return e;
 }
 
+/** How well one wanted word fits: 4 exact in the title, 3 in the title, 1 elsewhere, 0 missing. */
+function hit(e: Entry, wanted: string[], i: number): number {
+  const w = wanted[i]!, root = stem(w);
+  if (e.title.includes(w)) return 4;
+  if (e.title.some((x) => x.startsWith(root))) return 3;
+  // One word that the title writes as two: "keyframes", "Key frames".
+  if (root.length >= 6 && e.title.some((x, k) => `${x}${e.title[k + 1] ?? ''}`.startsWith(root))) return 3;
+  // Two words that the title writes as one: "premiere pro", "#premierepro".
+  const pairs = [`${wanted[i - 1] ?? ' '}${w}`, `${w}${wanted[i + 1] ?? ' '}`];
+  if (e.title.some((x) => pairs.some((p) => x.startsWith(p)))) return 3;
+  return e.rest.some((x) => x.startsWith(root)) ? 1 : 0;
+}
+
 /** 0 when a word is missing. Otherwise higher is better. */
 function score(e: Entry, wanted: string[]): number {
   const joined = wanted.join('');
   // The words next to each other, also when one side writes them as one word: "lang graph", "langgraph".
   const together = joined.length >= 4 && e.title.some((_, i) => e.title.slice(i).join('').startsWith(joined));
   let sum = together ? 5 : 0;
-  for (const [i, w] of wanted.entries()) {
-    const root = stem(w);
-    // Two words that the title writes as one: "premiere pro", "#premierepro".
-    const pairs = [`${wanted[i - 1] ?? ' '}${w}`, `${w}${wanted[i + 1] ?? ' '}`];
-    if (e.title.includes(w)) sum += 4;
-    else if (e.title.some((x) => x.startsWith(root))) sum += 3;
-    // One word that the title writes as two: "keyframes", "Key frames".
-    else if (root.length >= 6 && e.title.some((x, k) => `${x}${e.title[k + 1] ?? ''}`.startsWith(root))) sum += 3;
-    else if (e.title.some((x) => pairs.some((p) => x.startsWith(p)))) sum += 3;
-    else if (e.rest.some((x) => x.startsWith(root))) sum += 1;
-    else if (!together) return 0;
+  for (const i of wanted.keys()) {
+    const h = hit(e, wanted, i);
+    if (!h && !together) return 0;
+    sum += h;
   }
   return sum;
 }
 
-/** Finds videos that are already on the phone. Uses no internet. */
-export function searchOwn(videos: Iterable<Video>, text: string, { subjects, langs }: { subjects: SubjectId[]; langs: Lang[] }): Video[] {
+/** The words that matter in a text. */
+function wantedWords(text: string): string[] {
   const all = split(text);
   const useful = all.filter((w) => !SMALL.has(w));
-  const wanted = useful.length ? useful : all;
+  return useful.length ? useful : all;
+}
+
+/** The part of the words, from 0 to 1, that a video has in its title, tags, channel or topics. */
+export function matchShare(v: Video, text: string): number {
+  const wanted = wantedWords(text), e = entryOf(v);
+  return wanted.length ? wanted.filter((_, i) => hit(e, wanted, i) > 0).length / wanted.length : 0;
+}
+
+/** Finds videos that are already on the phone. Uses no internet. */
+export function searchOwn(videos: Iterable<Video>, text: string, { subjects, langs }: { subjects: SubjectId[]; langs: Lang[] }): Video[] {
+  const wanted = wantedWords(text);
   if (!wanted.length) return [];
   const found: { v: Video; s: number }[] = [];
   for (const v of videos) {

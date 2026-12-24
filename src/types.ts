@@ -72,11 +72,22 @@ export interface Place {
   when: number;
 }
 
-export type Why = 'main' | 'step' | 'next';
+/** Something a person wants to see in Explore, in their own words. */
+export interface Topic {
+  id: string;
+  text: string;
+  /** The exact words sent to YouTube. */
+  words: string;
+  subjects: SubjectId[];
+  addedAt: number;
+}
+
+export type Why = 'main' | 'step' | 'next' | 'topic' | 'channel';
 
 export interface FeedItem {
   video: Video;
   why: Why;
+  /** The step, or in Explore the topic. */
   stepName: string;
 }
 

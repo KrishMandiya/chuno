@@ -120,3 +120,23 @@ test('a phone with the first version of the database keeps everything', async ()
   expect(await now.usage('2026-12-24')).toEqual({ date: '2026-12-24', units: 149, blocked: false, searches: 0, searchesBlocked: false });
   await now.saveFound({ id: 'a', subject: 'ai', lang: 'english' });
 });
+test('topics and their videos', async () => {
+  const t = { id: 'ai video editing', text: 'AI video editing', words: 'AI video editing', subjects: ['ai' as const, 'content' as const], addedAt: 5 };
+  await store.saveTopic(t);
+  await store.saveTopicVideos({ id: t.id, date: '2026-12-24', videos: [video({ id: 'a' })] });
+  expect(await store.topics()).toEqual([t]);
+  expect((await store.topicVideos())[0]!.videos.map((v) => v.id)).toEqual(['a']);
+  await store.deleteTopic(t.id);
+  expect(await store.topics()).toEqual([]);
+  expect(await store.topicVideos()).toEqual([]);
+});
+test('topics are in the order they were added', async () => {
+  for (const [id, addedAt] of [['b', 2], ['a', 3], ['c', 1]] as const) await store.saveTopic({ id, text: id, words: id, subjects: ['ai'], addedAt });
+  expect((await store.topics()).map((t) => t.id)).toEqual(['c', 'b', 'a']);
+});
+test('topic videos are also deleted at 30 days', async () => {
+  const now = 100 * DAY;
+  await store.saveTopicVideos({ id: 't', date: 'x', videos: [video({ id: 'old', fetchedAt: now - 30 * DAY }), video({ id: 'fresh', fetchedAt: now - 29 * DAY })] });
+  expect(await store.deleteOldVideos(now)).toBe(0); // only counts our own list, which decides about a fresh start
+  expect((await store.topicVideos())[0]!.videos.map((v) => v.id)).toEqual(['fresh']);
+});

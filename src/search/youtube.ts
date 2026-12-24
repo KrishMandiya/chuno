@@ -21,12 +21,16 @@ export function wordsFor(text: string, subject: SubjectId): string {
 /** Hindi letters and no English word: probably pure Hindi, not Hinglish. */
 const pureHindi = (title: string) => /\p{Script=Devanagari}/u.test(title) && !/[A-Za-z]{2,}/.test(title);
 
-interface Options { store: Pick<Store, 'search' | 'saveSearch'>; client: Pick<Client, 'get'>; now: () => number }
+export interface SearchOptions { store: Pick<Store, 'search' | 'saveSearch'>; client: Pick<Client, 'get'>; now: () => number }
 
-/** Searches all of YouTube. Uses 1 of the day's searches, or none when the same search was made today. */
-export async function searchYouTube({ store, client, now }: Options, text: string, subject: SubjectId, langs: Lang[]): Promise<Video[]> {
-  const words = wordsFor(text, subject), date = pacificDate(now());
-  const key = [date, subject, [...langs].sort().join('+'), words.toLowerCase()].join('|');
+/** Searches all of YouTube for what a person typed. */
+export const searchYouTube = (o: SearchOptions, text: string, subject: SubjectId, langs: Lang[]): Promise<Video[]> => searchWords(o, wordsFor(text, subject), subject, langs);
+
+const DAY = 86_400_000;
+/** Uses 1 of the day's searches, or none when the same search was made today. `days` looks only at newer videos. */
+export async function searchWords({ store, client, now }: SearchOptions, words: string, subject: SubjectId, langs: Lang[], days?: number): Promise<Video[]> {
+  const date = pacificDate(now());
+  const key = [date, subject, [...langs].sort().join('+'), words.toLowerCase(), ...(days ? [days] : [])].join('|');
   const before = await store.search(key);
   if (before?.videos) return before.videos;
 
@@ -34,6 +38,7 @@ export async function searchYouTube({ store, client, now }: Options, text: strin
   if (!ids) {
     const answer: { items?: { id?: { videoId?: string } }[] } = await client.get('search', {
       part: 'snippet', type: 'video', q: words, maxResults: String(MAX), videoEmbeddable: 'true', regionCode: 'IN',
+      ...(days ? { publishedAfter: new Date(now() - days * DAY).toISOString() } : {}),
       ...(langs.length === 1 ? { relevanceLanguage: langs[0] === 'hinglish' ? 'hi' : 'en' } : {}),
     });
     ids = [...new Set((answer.items ?? []).flatMap((i) => i.id?.videoId ?? []))];
