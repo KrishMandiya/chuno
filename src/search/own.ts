@@ -3,9 +3,9 @@ import type { Lang, SubjectId, Video } from '../types';
 
 const SMALL = new Set('a an the and or of in on to for with how what is do i my kaise kare karen kya hai ka ki ke ko me mein se aur'.split(' '));
 /** Hinglish creators sometimes write these in Hindi script. */
-const HINDI: Record<string, string> = { 'एआई': 'ai', 'वीडियो': 'video', 'विडियो': 'video', 'एडिटिंग': 'editing', 'हुक': 'hook', 'स्क्रिप्ट': 'script', 'यूट्यूब': 'youtube', 'चैनल': 'channel', 'थंबनेल': 'thumbnail', 'स्टोरी': 'story', 'स्टोरीटेलिंग': 'storytelling', 'टूल्स': 'tools', 'प्रॉम्प्ट': 'prompt', 'एजेंट': 'agent', 'रील्स': 'reels' };
+const HINDI = new Map(Object.entries({ 'एआई': 'ai', 'वीडियो': 'video', 'विडियो': 'video', 'एडिटिंग': 'editing', 'हुक': 'hook', 'स्क्रिप्ट': 'script', 'यूट्यूब': 'youtube', 'चैनल': 'channel', 'थंबनेल': 'thumbnail', 'स्टोरी': 'story', 'स्टोरीटेलिंग': 'storytelling', 'टूल्स': 'tools', 'प्रॉम्प्ट': 'prompt', 'एजेंट': 'agent', 'रील्स': 'reels' }));
 
-const split = (text: string): string[] => (text.normalize('NFC').toLowerCase().match(/[\p{L}\p{N}\p{M}]+/gu) ?? []).map((w) => HINDI[w] ?? w);
+const split = (text: string): string[] => (text.normalize('NFC').toLowerCase().match(/[\p{L}\p{N}\p{M}]+/gu) ?? []).map((w) => HINDI.get(w) ?? w);
 
 interface Entry { title: string[]; rest: string[] }
 const entries = new WeakMap<Video, Entry>();

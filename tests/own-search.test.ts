@@ -41,3 +41,9 @@ test('no Shorts, adverts or money promises', () => {
 test('videos that are not in any step can still be found', () => expect(titles([v('Quantisation of language models')], 'quantisation')).toHaveLength(1));
 test('newer first when equal', () => expect(titles([v('Hooks old', { published: '2020-01-01' }), v('Hooks new', { published: '2026-01-01' })], 'hooks')).toEqual(['Hooks new', 'Hooks old']));
 test('empty text finds nothing', () => { expect(titles([v('AI')], '   ')).toEqual([]); expect(titles([v('AI')], '?!')).toEqual([]); });
+test('words that mean something in JavaScript are ordinary words', () => {
+  const list = [v('Python constructor explained'), v('Hooks', { tags: ['constructor', 'toString', '__proto__', 'valueOf'] })];
+  expect(titles(list, 'hooks')).toEqual(['Hooks']);
+  expect(titles(list, 'constructor')).toEqual(['Python constructor explained', 'Hooks']);
+  expect(titles(list, 'toString')).toEqual(['Hooks']);
+});
