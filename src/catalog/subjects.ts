@@ -15,8 +15,8 @@ export const SUBJECTS: Subject[] = [
         id: 'understand',
         name: 'Understand AI',
         main: ['LFs2z7UUDJU', 'mUw27wG7uFA', 'hhHkaZRwBBU', 'q90cWKfItQU'],
-        more: ['4uvq8Cz3A7Y', 'OWPRU_Pc4Ng', '0MvcuIrects'],
-        has: /what is (?:generative ai|gen ?ai|an? llm|ai\??(?= *(?:$|\|)))|how (?:llms?|chatgpt|ai) (?:models? )?works?|inside chatgpt|models kaise|essential ai skill|ai fundamentals|ai roadmap|model distillation|\bai complete crash course|master ai in|learn ai|ai can teach/i,
+        more: ['4uvq8Cz3A7Y', 'OWPRU_Pc4Ng', '0MvcuIrects', 'mn0agTT8lG8'],
+        has: /what is (?:generative ai|gen ?ai|an? llm|ai\??(?= *(?:$|\|)))|how (?:llms?|chatgpt|ai) (?:models? )?works?|inside chatgpt|models kaise|essential ai skill|ai fundamentals|model distillation|\bai complete crash course|master ai in|ai can teach/i,
         not: /security|prompt|agentic|langchain|engineer|coding|bubble/i,
       },
       {
@@ -148,7 +148,7 @@ const HINGLISH = [
 ];
 
 const ENGLISH = [
-  'mUw27wG7uFA', 'hhHkaZRwBBU', 'q90cWKfItQU', '4uvq8Cz3A7Y', 'OWPRU_Pc4Ng', '0MvcuIrects',
+  'mn0agTT8lG8', 'mUw27wG7uFA', 'hhHkaZRwBBU', 'q90cWKfItQU', '4uvq8Cz3A7Y', 'OWPRU_Pc4Ng', '0MvcuIrects',
   'p09yRj47kNM', 'Qx0fCqpkBus', 'htZRCE2GgIs', 'OAUF574I7Gk', 'ntDI2fCgcb0', 'k5jYwyhDMxA',
   'qU3fmidNbJE', 'DV0Ln7HRyJQ', '4LINhsEZEDI', 'BacJ6sEhqMo', 'kYkZI3oj2W4', '_ZqSFVi6UDY',
   'h4tHDFCPmQE', 'PjrXaC5UsIw', 'hTAWHgQI4xg', 'EkdIZXDnRK8', 'goU9VIXA8II', 'qYNs80FKIVc',

@@ -39,3 +39,8 @@ test('level: easy, normal, hard', () => {
   expect(level(video({ title: 'Advanced prompting', seconds: 600 }))).toBe(2);
   expect(level(video({ title: 'Prompting', seconds: 5401 }))).toBe(2);
 });
+test('one chosen roadmap is enough: other "how to learn AI" videos stay out', () => {
+  expect(ai('The complete AI roadmap for this year')).toBe(-1);
+  expect(ai('The right way to learn AI')).toBe(-1);
+  expect(placeVideo(video({ id: 'mn0agTT8lG8', title: 'An AI roadmap', picked: true }))).toBe(0);
+});
