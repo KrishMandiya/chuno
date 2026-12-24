@@ -43,12 +43,13 @@ Main colour is for: the current tab, main buttons, progress, and New find.
 - Titles in small video rows stop after 3 lines.
 
 ## Layout
-- **Home:** All, then subject names, and Settings; My steps or Explore; then the videos. In All, the
+- **Home:** All, then subject names, and Settings; My steps, Explore or Courses; then the videos. In All, the
   subjects share **one row of small step cards that swipes sideways**, so more subjects never push
   the videos down. With three or more, the next card is partly visible.
 - **Subjects:** follow up to 5, focus up to 2, add your own.
 - **Bottom menu:** Home, Shorts, Search, Saved. Settings opens from Home.
-- **Shorts:** full screen, next only on tap, longer lesson offered after 10.
+- **Shorts:** one at a time in its tall shape, with our text and buttons below the player; next only on tap;
+  longer lesson offered after 10.
 - **Watch:** player, title, channel with Trust, three actions, then the course.
 
 ## For the real build

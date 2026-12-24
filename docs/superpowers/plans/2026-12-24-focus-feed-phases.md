@@ -32,7 +32,7 @@ Based on the [plan](../specs/2026-12-24-focus-feed-design.md) and the
 | 4 | Basic app | AI and Content creation feed on your phone | Large | Done |
 | 5 | Search | Search our channels and all of YouTube | Medium | Done |
 | 5b | Explore | A mixed feed from your own topics and our channels | Medium | Done |
-| 6 | Learning tools | Continue learning, courses, Shorts | Medium | |
+| 6 | Courses and Shorts | Playlists in order, full courses, Shorts | Medium | Online, phone check left |
 | 7 | Your channels | Trust and Hide channels | Medium | |
 | 8 | More subjects | AI/ML, Programming, Business, and adding your own | Medium | |
 | 9 | Finish and real use | Backup, reminder, then 30 days of use | Medium | |
@@ -105,12 +105,14 @@ Added on 24 December 2026 at the user's request. Details: [Explore plan](2026-12
   with videos from our channels. It ends after 30 videos a day.
 - **Finished when:** a topic added on the phone brings good videos, on the same day and the next day.
 
-## Phase 6: Learning tools
-- **I do:** a full Continue learning list,
-  One-shot, Step by step, Shorts and topic tabs.
-- **You do:** approve the chosen AI and Content creation courses and playlists.
-- **Finished when:** you can leave a long course and continue it later at the same
-  place, and follow a playlist in order.
+## Phase 6: Courses and Shorts
+Details: [Phase 6 plan](2026-12-25-phase-6-courses-and-shorts.md).
+- **I do:** 11 chosen courses to follow lesson by lesson, whole courses in one video, a Shorts tab, and
+  a list of unfinished videos in Saved.
+- **You do:** follow a course for a few lessons and tell me which courses to add or remove.
+- **Finished when:** a course continues at the right lesson on the phone, and Shorts play well there.
+- **Result, 25 December 2026:** checked with real playlists and Shorts on the laptop. Reading all the
+  courses used 75 units. Still to do: the user's phone.
 
 ## Phase 7: Your channels
 Finding new videos is now part of Explore (phase 5b).
