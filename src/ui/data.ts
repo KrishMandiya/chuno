@@ -3,11 +3,12 @@ import { CHANNELS } from '../catalog/channels';
 import { isChosen, isReady, placeByHand, searchedFor, subject, SUBJECTS } from '../catalog/subjects';
 import { moveTo } from '../courses/own';
 import { isWithout, offFeed, withChannels } from '../feed/channels';
-import { currentStep, finish, goTo, jumpTo, keepPlace, mainsFor, NEED, newPath, nextStepId, stepIndex } from '../feed/path';
+import { allDone, currentStep, finish, goTo, jumpTo, keepPlace, mainsFor, NEED, newPath, nextStepId, stepIndex } from '../feed/path';
 import { judge } from '../feed/judge';
 import { mayEnter, placeVideo } from '../feed/place';
 import type { Places } from '../player/place';
 import type { Playlist, Saved, Store, TopicVideos } from '../store/db';
+import { freeId } from '../store/ids';
 import { follow } from '../subjects/followed';
 import { changeSteps, isOriginal, knowSubjects, originalName, type Shape, type StepChange } from '../subjects/edit';
 import type { ChannelChoice, Chapter, Lang, OwnCourse, OwnId, OwnSubject, PathState, Place, ReadyId, Settings, Step, SubjectEdit, SubjectId, Topic, Video } from '../types';
@@ -52,10 +53,12 @@ export type AppData = NonNullable<ReturnType<typeof useAppData>>;
 /** The step of a subject as it is saved, with what was finished there. */
 const savedPath = (d: Data, id: SubjectId): PathState => d.paths.find((p) => p.subject === id) ?? newPath(id);
 const finished = new WeakMap<PathState[], string[]>();
+/** Was this video finished, in any subject? */
+export const isDone = (d: Data, id: string): boolean => allDone(d.paths).has(id);
 /** The step of a subject. A video counts as finished in every subject, because teachers and lessons can belong to more than one. */
 export function pathOf(d: Data, id: SubjectId): PathState {
   let done = finished.get(d.paths);
-  if (!done) finished.set(d.paths, done = [...new Set(d.paths.flatMap((p) => p.done))]);
+  if (!done) finished.set(d.paths, done = [...allDone(d.paths)]);
   return { ...savedPath(d, id), done };
 }
 
@@ -71,14 +74,14 @@ export function progress(d: Data, id: SubjectId): { done: number; all: number } 
   if (!step) return { done: 0, all: 0 };
   if (!step.main.length) return { done: Math.min(path.count ?? 0, NEED), all: NEED };
   const mains = lessonsShown(d, step);
-  return { done: mains.filter((x) => path.done.includes(x)).length, all: mains.length };
+  return { done: mains.filter((x) => isDone(d, x)).length, all: mains.length };
 }
 
 /** The video that was watched last and is not finished. */
 export function unfinished(d: Data, shown: SubjectId[]): { v: Video; p: Place } | undefined {
   const { subjects } = d.settings!;
   return [...d.places.values()].sort((a, b) => b.when - a.when).flatMap((p) => { const v = d.videos.get(p.id); return v ? [{ v, p }] : []; })
-    .find(({ v }) => (shown.includes(v.subject) || !subjects.includes(v.subject)) && !d.removed.has(v.id) && !pathOf(d, v.subject).done.includes(v.id));
+    .find(({ v }) => (shown.includes(v.subject) || !subjects.includes(v.subject)) && !d.removed.has(v.id) && !isDone(d, v.id));
 }
 
 /** What `progress` counts. */
@@ -115,6 +118,8 @@ async function loadAll(store: Store, places: Places): Promise<Data> {
 /** Everything the screens show, and everything a person can do. Null while loading. */
 export function useAppData(store: Store, places: Places, now: () => number) {
   const [data, setData] = useState<Data | null>(null);
+  const [failed, setFailed] = useState<{ why: unknown } | null>(null);
+  if (failed) throw failed.why; // the screen with Save a backup takes over
   const latest = useRef<Data | null>(null);
   const before = useRef<Before | null>(null);
 
@@ -127,7 +132,7 @@ export function useAppData(store: Store, places: Places, now: () => number) {
 
   useEffect(() => {
     let stopped = false;
-    void loadAll(store, places).then((loaded) => { if (!stopped) { latest.current = loaded; setData(loaded); } });
+    void loadAll(store, places).then((loaded) => { if (!stopped) { latest.current = loaded; setData(loaded); } }, (why: unknown) => { if (!stopped) setFailed({ why }); });
     return () => { stopped = true; };
   }, [store, places]);
 
@@ -174,16 +179,16 @@ export function useAppData(store: Store, places: Places, now: () => number) {
       const videos = new Map(next.videos);
       if (left.length) {
         const chosen = new Set([...d().saved.map((s) => s.id), ...d().places.keys(), ...d().courses.flatMap((c) => c.ids), ...(open ? [open] : [])]);
-        const gone: string[] = [], stay: Video[] = [];
+        const stay: Video[] = [];
         for (const v of videos.values()) {
           if (!left.includes(v.channelId) || (v.picked && !isChosen(v.id))) continue;
           videos.delete(v.id);
           lately.delete(v.id);
-          if (chosen.has(v.id) || isChosen(v.id)) stay.push({ ...v, found: true }); else gone.push(v.id);
+          if (chosen.has(v.id) || isChosen(v.id)) stay.push({ ...v, found: true });
         }
         const kept = [...inSubjects(next, stay).values()];
         for (const v of kept) { videos.set(v.id, v); lately.set(v.id, v); void store.saveFound({ id: v.id, subject: v.subject, lang: v.lang }); }
-        void store.deleteVideos(gone);
+        void store.deleteChannelVideos(left, new Set([...videos.keys(), ...chosen])); // also what an update has just saved
         void store.putVideos(kept);
         for (const id of left) void store.deleteChannelState(id); // choosing it again reads everything again
       }
@@ -194,15 +199,15 @@ export function useAppData(store: Store, places: Places, now: () => number) {
       settle({ channels: [c, ...d().channels.filter((x) => x.id !== c.id)] }, open);
     };
     const saveMine = (s: OwnSubject) => {
-      void store.saveSubject(s);
       const mine = d().mine.some((x) => x.id === s.id) ? d().mine.map((x) => (x.id === s.id ? s : x)) : [...d().mine, s];
-      knowSubjects(mine, d().edits);
+      knowSubjects(mine, d().edits); // first, so that what cannot be used is never saved
+      void store.saveSubject(s);
       return mine;
     };
     const saveEdit = (e: SubjectEdit) => {
       const others = d().edits.filter((x) => x.id !== e.id), edits = isOriginal(e) ? others : [...others, e];
-      void (isOriginal(e) ? store.deleteEdit(e.id) : store.saveEdit(e));
       knowSubjects(d().mine, edits);
+      void (isOriginal(e) ? store.deleteEdit(e.id) : store.saveEdit(e));
       return edits;
     };
     const shapeOf = (id: SubjectId): Shape => (isReady(id) ? { edit: d().edits.find((e) => e.id === id) ?? { id } } : { own: d().mine.find((s) => s.id === id)! });
@@ -219,7 +224,7 @@ export function useAppData(store: Store, places: Places, now: () => number) {
     /** Would this video be new in a step the person made? Also one of a teacher, when its title did not show that it belongs here. */
     const isNewIn = (id: SubjectId, stepId: string, v: Video): boolean => {
       const { steps } = subject(id), step = steps.find((x) => x.id === stepId), here = d().videos.get(v.id);
-      if (!step?.own || searchedFor(v.id) || placeByHand(v.id) || d().removed.has(v.id) || isHidden(d(), v.channelId) || isWithout(d().edits, id, v.channelId) || pathOf(d(), id).done.includes(v.id)) return false;
+      if (!step?.own || searchedFor(v.id) || placeByHand(v.id) || d().removed.has(v.id) || isHidden(d(), v.channelId) || isWithout(d().edits, id, v.channelId) || isDone(d(), v.id)) return false;
       return !(here?.subject === id && mayEnter(here, step) && judge(here).ok && steps[placeVideo(here)] === step);
     };
 
@@ -321,8 +326,8 @@ export function useAppData(store: Store, places: Places, now: () => number) {
       },
       makeCourse(name: string, videos: Video[] = []): OwnCourse {
         keepVideos(videos);
-        const madeAt = Math.max(now(), ...d().courses.map((c) => c.madeAt + 1)); // two courses never share an ID
-        const c: OwnCourse = { id: `own-${madeAt}`, name: name.trim(), ids: videos.map((v) => v.id), madeAt };
+        const madeAt = Math.max(now(), ...d().courses.map((c) => c.madeAt + 1)); // the newest stays first
+        const c: OwnCourse = { id: freeId('own-', madeAt, d().courses.map((x) => x.id)), name: name.trim(), ids: videos.map((v) => v.id), madeAt };
         saveCourse(c);
         return c;
       },
@@ -349,7 +354,7 @@ export function useAppData(store: Store, places: Places, now: () => number) {
 
       /** Returns false when 5 subjects are followed already. Then it is saved, but not followed. */
       addSubject(o: Omit<OwnSubject, 'id' | 'madeAt'>): { id: OwnId; followed: boolean } {
-        const madeAt = Math.max(now(), ...d().mine.map((s) => s.madeAt + 1)), id: OwnId = `my-${madeAt}`;
+        const madeAt = Math.max(now(), ...d().mine.map((s) => s.madeAt + 1)), id: OwnId = freeId('my-', madeAt, d().mine.map((s) => s.id));
         const mine = saveMine({ ...o, id, madeAt }), settings = follow(d().settings!, id, true);
         void store.saveSettings(settings);
         settle({ mine, settings });
@@ -366,8 +371,8 @@ export function useAppData(store: Store, places: Places, now: () => number) {
       },
       /** Adds, moves, renames or removes a step, or changes its lessons. Undo brings back a removed step. */
       changeSteps(id: SubjectId, what: StepChange) {
-        const shape = shapeOf(id), last = Math.max(0, ...(shape.edit?.steps ?? []).filter((s) => s.id.startsWith('new-')).map((s) => Number(s.id.slice(4))));
-        const r = changeSteps(shape, what, `new-${Math.max(now(), last + 1)}`); // two steps never share an ID
+        const shape = shapeOf(id);
+        const r = changeSteps(shape, what, freeId('new-', now(), (shape.edit?.steps ?? []).map((s) => s.id)));
         before.current = null;
         if ('remove' in what) keep({ shape: { id, shape, path: savedPath(d(), id) } });
         saveShape(id, r.shape, r.renamed);

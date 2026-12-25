@@ -5,6 +5,14 @@ import type { Lang, PathState, Step, SubjectId } from '../types';
 export const NEED = 5;
 const none = new Set<string>();
 
+const finished = new WeakMap<PathState[], Set<string>>();
+/** Everything that was finished, in every subject. Made once for each change, because long lists are looked at for every video. */
+export function allDone(paths: PathState[]): Set<string> {
+  let done = finished.get(paths);
+  if (!done) finished.set(paths, done = new Set(paths.flatMap((p) => p.done)));
+  return done;
+}
+
 export const newPath = (id: SubjectId): PathState => ({ subject: id, stepId: subject(id).steps[0]!.id, done: [], easy: false });
 
 /** The place of the current step. Equal to the number of steps when the path is finished. */

@@ -3,6 +3,8 @@ import { expect, test, vi } from 'vitest';
 import { CHANNELS } from '../src/catalog/channels';
 import { COURSES } from '../src/catalog/playlists';
 import { subject } from '../src/catalog/subjects';
+import { App } from '../src/app';
+import { openStore } from '../src/store/db';
 import { Safe } from '../src/ui/safe';
 import { button, NOW, screen, settings, start, waitFor, within } from './app-helpers';
 import { catalogVideos } from './helpers';
@@ -96,4 +98,24 @@ test('hiding a suggested course does not move the page', async () => {
   fireEvent.click(await screen.findByRole('button', { name: 'Hide this course' }));
   await screen.findByText('Claude Code from zero is hidden.');
   expect(scroll).not.toHaveBeenCalled();
+});
+test('when what is saved cannot be read, a person can still save a backup', async () => {
+  const saveBackup = vi.fn(async () => {});
+  vi.spyOn(console, 'error').mockImplementation(() => {});
+  const store = await openStore('cannot-read');
+  await store.saveSettings(settings);
+  store.paths = async () => { throw new Error('damaged'); };
+  render(<Safe onBackup={saveBackup} onReload={() => {}}><App store={store} makeClient={() => ({ test: async () => {}, get: async () => ({ items: [] }) })} mountPlayer={() => ({ time: () => 0, destroy() {}, jump() {} })} quick={localStorage} now={() => NOW} system={{} as never} /></Safe>);
+  expect(await screen.findByRole('heading', { name: 'Something went wrong' })).toBeTruthy();
+  expect(button('Save a backup')).toBeTruthy();
+});
+test('an own step called Constructor does no harm, also after closing and opening', async () => {
+  const java = { id: 'my-1' as const, name: 'Java', teachers: [], steps: ['Loops', 'Constructor'], madeAt: 1, more: { loops: ['dQw4w9WgXcQ'] } };
+  await start({ settings: { ...settings, subjects: ['my-1'] }, prepare: (s) => s.saveSubject(java) });
+  expect((await screen.findAllByText(/Loops/)).length).toBeGreaterThan(0);
+});
+test('when the data is deleted in another window, this one starts again', async () => {
+  const { store, system } = await start();
+  await (await openStore(store.name)).deleteAll();
+  await waitFor(() => expect(system.restart).toHaveBeenCalledTimes(1));
 });

@@ -3,7 +3,7 @@ import { COURSES, type Course } from '../catalog/playlists';
 import { subject } from '../catalog/subjects';
 import { ownLessons } from '../courses/own';
 import { courseIn, courseProgress, fullCourses, lessonsOf, sortCourses } from '../courses/build';
-import { currentStep } from '../feed/path';
+import { allDone, currentStep } from '../feed/path';
 import type { OwnCourse, SubjectId, Video } from '../types';
 import { pathOf, type AppData, type Data } from './data';
 import { EditLessons } from './edit-lessons';
@@ -122,7 +122,7 @@ export function Courses({ app, shown, onCourse, onOpen }: { app: AppData; shown:
 
 interface ScreenProps { app: AppData; covered: boolean; onBack: () => void; onOpen: (v: Video) => void }
 
-const isDone = (data: Data, v: Video) => data.paths.some((p) => p.done.includes(v.id));
+const isDone = (data: Data, v: Video) => allDone(data.paths).has(v.id);
 function Progress({ done, lessons }: { done: number; lessons: Video[] }) {
   return <><Line done={done} all={lessons.length || 1} /><p class="quiet">{`${done} of ${lessons.length} lessons done`}</p></>;
 }

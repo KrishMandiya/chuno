@@ -54,3 +54,34 @@ test.each([['holiday photo', /not a Chuno backup/], ['{"app":"chuno","version":9
   choose(page, text);
   expect((await within(page).findByRole('alert')).textContent).toMatch(says);
 });
+test('the question names everything in the file, and what it replaces', async () => {
+  const trust = (id: string, choice: string) => ({ id, choice, subjects: ['ai'], lang: 'english', at: 1 });
+  await start({ prepare: async (s) => { await s.saveEdit({ id: 'ai', name: 'My AI' }); } });
+  const page = await open();
+  choose(page, JSON.stringify({ app: 'chuno', version: 1, channels: [trust('UCa', 'trusted'), trust('UCb', 'trusted'), trust('UCc', 'hidden')], removed: [V(1)], edits: [{ id: 'ai', name: 'Other AI' }], settings: { subjects: ['content'] } }));
+  const box = await within(page).findByRole('group', { name: 'Restore this backup' });
+  expect(box.textContent).toContain('1 changed subject, 2 trusted channels, 1 hidden channel, 1 removed video and settings.');
+  expect(box.textContent).toContain('Your settings and your changes to My AI are replaced by those in the file. Everything else here stays.');
+  expect(box.textContent).toContain('Only restore a file that you made yourself.');
+  expect(box.textContent).not.toContain('Nothing here is deleted');
+  expect([...page.querySelectorAll('.button.main')].map((b) => b.textContent)).toEqual(['Restore']); // one green button
+});
+test('a file that only adds says so', async () => {
+  await start();
+  const page = await open();
+  choose(page, backup());
+  expect((await within(page).findByRole('group', { name: 'Restore this backup' })).textContent).toContain('It is added to what is on this device. Nothing here is deleted.');
+});
+test('new courses and subjects never take the place of others, also after a strange file', async () => {
+  const { store } = await start({ prepare: async (s) => { await s.saveCourse({ id: `own-${NOW}`, name: 'From a file', ids: [], madeAt: 1 }); } });
+  fireEvent.click(button('Courses', screen.getByRole('group', { name: 'Feed' })));
+  for (const name of ['First', 'Second']) {
+    fireEvent.click(await screen.findByRole('button', { name: 'New course' }));
+    fireEvent.input(screen.getByLabelText('Name of the course'), { target: { value: name } });
+    fireEvent.click(button('Create course'));
+    await waitFor(async () => expect((await store.courses()).map((c) => c.name)).toContain(name));
+    fireEvent.click(await screen.findByRole('button', { name: /^Back/ }));
+    await waitFor(() => expect(screen.queryByRole('button', { name: 'New course' })).toBeTruthy());
+  }
+  expect((await store.courses()).map((c) => c.name).sort()).toEqual(['First', 'From a file', 'Second']);
+});

@@ -13,6 +13,8 @@ const REFRESH_DETAILS = 25 * 24 * HOUR;
 const REFRESH_COURSES = 7 * 24 * HOUR;
 const MAX_PAGES = 4; // 200 videos for each channel
 const AT_ONCE = 50;
+/** Videos not known yet that one update asks for: at most 100 units. The rest waits for the next one, so that no list can stop everything else. */
+const MOST_UNKNOWN = 5000;
 
 export interface UpdateOptions {
   store: Store;
@@ -45,17 +47,19 @@ export async function runUpdate({ store, client, now, online, missing: wantMissi
   const playlists = new Map((await store.playlists()).map((p) => [p.id, p]));
   const lists: (List & Partial<Course>)[] = [...COURSES, ...LISTS];
   for (const c of lists) for (const id of playlists.get(c.id)?.ids ?? []) others.set(id, c);
-  const [settings, own, edits] = await Promise.all([store.settings(), store.subjects(), store.edits()]);
+  const readTeachers = async () => { const [choices, own, edits] = await Promise.all([store.choices(), store.subjects(), store.edits()]); return { choices, own, edits, all: teachersOf([...SUBJECTS, ...own].map((s) => s.id), choices, own, edits) }; };
+  const settings = await store.settings(), { choices, own, edits, all } = await readTeachers();
   const followed = settings?.subjects ?? SUBJECTS.map((s) => s.id);
   // Also those the person chose or searched for a step. The screens can be ahead of what is saved, so nothing is told to them here.
   const picks = pickedIds(followed, allChanged(own, edits));
-  const chosen = new Set(picks);
+  /** The person wants these, so it is remembered when YouTube has them no more. */
+  const wanted = new Set(picks);
   const isOld = (id: string) => start - (have.get(id) ?? -Infinity) >= REFRESH_DETAILS;
 
-  const choices = await store.choices();
   const channels = [...teachersOf(followed, choices, own, edits).values()].filter((t) => !t.lists);
-  // Subjects that are turned off keep their videos, so their teachers must be known too.
-  const teachers = teachersOf([...SUBJECTS, ...own].map((s) => s.id), choices, own, edits);
+  // Subjects that are turned off keep their videos, so their teachers must be known too. Read again while this runs, because the person can stop trusting one.
+  let teachers = all;
+  const isTeacher = async (c: Teacher) => (teachers = (await readTeachers()).all).has(c.id);
   const due = channels.filter((c) => start - stateOf(c).updatedAt >= CHECK_CHANNELS);
   const total = channels.length + 1;
   let asked = false;
@@ -63,17 +67,26 @@ export async function runUpdate({ store, client, now, online, missing: wantMissi
   /** Nothing asked means nothing new, so the screens need not read everything again. */
   const tell = (done: number) => { if (asked) onProgress?.({ done, total }); };
 
+  let left = MOST_UNKNOWN;
+  /** Those that are new come before those YouTube did not know last time. */
+  function some(ids: string[]): string[] {
+    const news = new Set(ids.filter((id) => !have.has(id)).sort((a, b) => Number(gone.has(a)) - Number(gone.has(b))).slice(0, left));
+    left -= news.size;
+    return ids.filter((id) => have.has(id) || news.has(id));
+  }
+
   async function getDetails(ids: string[]) {
     for (const part of chunks(ids)) {
       asked = true;
       const answer: { items?: Details[] } = await client.get('videos', { part: 'snippet,contentDetails,status', id: part.join(), maxResults: String(AT_ONCE) });
+      teachers = (await readTeachers()).all;
       const usable = (answer.items ?? []).flatMap((d) => toVideo(d, start, others.get(d.id), teachers) ?? []);
       const found = new Set(usable.map((v) => v.id));
       const lost = part.filter((id) => !found.has(id));
       await store.putVideos(usable);
       await store.deleteVideos(lost);
       for (const v of usable) { have.set(v.id, start); if (gone.delete(v.id)) await store.setGone(v.id, false); }
-      for (const id of lost) { have.delete(id); if (chosen.has(id) && !gone.has(id)) { gone.add(id); await store.setGone(id, true); } }
+      for (const id of lost) { have.delete(id); if (wanted.has(id) && !gone.has(id)) { gone.add(id); await store.setGone(id, true); } }
     }
   }
 
@@ -88,11 +101,12 @@ export async function runUpdate({ store, client, now, online, missing: wantMissi
       ? { ...before, updatedAt: start }
       : { id: c.id, pages: before.pages + 1, next: page.nextPageToken ?? null, updatedAt: newest ? start : before.updatedAt };
     states.set(c.id, state);
-    await store.saveChannelState(state);
+    if (await isTeacher(c)) await store.saveChannelState(state);
   }
 
   /** One channel's own problem is skipped; a general problem stops the update. */
   async function tryChannel(c: Teacher, work: () => Promise<void>) {
+    if (!(await isTeacher(c))) { states.set(c.id, { ...stateOf(c), next: null }); return; }
     try {
       await work();
     } catch (e) {
@@ -105,7 +119,7 @@ export async function runUpdate({ store, client, now, online, missing: wantMissi
 
   try {
     const missing = (id: string) => isOld(id) && (!gone.has(id) || due.length > 0);
-    await getDetails(picks.filter(missing));
+    await getDetails(some(picks.filter(missing)));
     let done = total - due.length;
     tell(done); // Home can be shown now
     for (const c of lists.filter((x) => [x, ...(x.also ?? [])].some((at) => followed.includes(at.subject)) && start - (playlists.get(x.id)?.fetchedAt ?? -Infinity) >= REFRESH_COURSES)) {
@@ -148,8 +162,9 @@ export async function runUpdate({ store, client, now, online, missing: wantMissi
 
     for (const f of await store.found()) if (!others.has(f.id)) others.set(f.id, f); // also those opened while this update was running
     const mine = [...[...(await store.places()), ...(await store.saved())].map((x) => x.id), ...(await store.courses()).flatMap((c) => c.ids)];
-    const wanted = new Set([...have.keys(), ...mine.filter((id) => have.has(id) || due.length > 0 || wantMissing)]);
-    await getDetails([...wanted].filter(isOld));
+    for (const id of mine) wanted.add(id);
+    const all = new Set([...have.keys(), ...mine.filter((id) => have.has(id) || due.length > 0 || wantMissing)]);
+    await getDetails(some([...all].filter(isOld)));
   } catch (e) {
     if (!(e instanceof YouTubeError)) throw e;
     failure = e.problem;

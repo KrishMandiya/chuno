@@ -174,7 +174,7 @@ test('an update reads the lessons the person chose, and none of a removed step',
 });
 test('a backup keeps the changes, and damaged ones do no harm', async () => {
   const a = await openStore('edit-backup-a'), b = await openStore('edit-backup-b');
-  const e: SubjectEdit = { ...edited({ add: 'Cursor' }, { move: 'new-1', to: 0 }, { lessons: 'tools', main: ['mylesson001'] }), name: 'My AI', without: ['UCabc'] };
+  const e: SubjectEdit = { ...edited({ add: 'Cursor' }, { move: 'new-1', to: 0 }, { lessons: 'tools', main: ['mylesson001'] }), name: 'My AI', without: [CHANNELS.find((c) => c.subjects.includes('ai'))!.id] };
   await a.saveEdit(e);
   await a.saveSubject(photo);
   await a.savePath(at('new-1', { past: ['understand'] }));

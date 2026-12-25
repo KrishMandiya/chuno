@@ -1,6 +1,6 @@
 import { subject } from '../catalog/subjects';
 import { judge } from '../feed/judge';
-import { stepIndex } from '../feed/path';
+import { allDone, stepIndex } from '../feed/path';
 import { isUnwanted, placeVideo } from '../feed/place';
 import { partOf } from '../feed/series';
 import { steady } from '../feed/steady';
@@ -77,6 +77,6 @@ export function buildExplore({ videos, topics, paths, removed, langs, today, inC
     if (!(first ? takeTopic() || takeChannel() : takeChannel() || takeTopic())) break;
   }
   // The day is chosen first. A finished or removed video leaves an empty place, so the feed really ends.
-  const done = new Set(paths.flatMap((p) => p.done));
+  const done = allDone(paths);
   return day.filter((x) => !done.has(x.video.id) && !removed.has(x.video.id));
 }

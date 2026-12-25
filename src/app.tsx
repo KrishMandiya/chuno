@@ -93,6 +93,7 @@ export function App({ store, makeClient, mountPlayer, quick, now, system }: AppP
   appNow.current = app;
 
   useEffect(watchMouse, []);
+  useEffect(() => store.onDeleted(system.restart), [store, system]); // everything was deleted in another window
   const finding = useRef(new Map<string, Promise<number | Problem>>()); // searches for steps that are running
 
   /* Moving between screens */

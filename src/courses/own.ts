@@ -7,7 +7,7 @@ const MAX_PAGES = 4;
 export const MAX_LESSONS = AT_ONCE * MAX_PAGES;
 
 /** Own courses and playlists never share an ID. */
-export const isOwnId = (id: string) => id.startsWith('own-');
+export const isOwnId = (id: string) => /^own-\d{1,16}$/.test(id);
 
 /** The lessons in the person's order, and the IDs whose details are not on this phone. */
 export function ownLessons(course: OwnCourse, videos: Map<string, Video>): { lessons: Video[]; missing: string[] } {

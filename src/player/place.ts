@@ -6,7 +6,7 @@ const FORGOTTEN = 0;
 const MIN_SECONDS = 10;
 
 export interface PlacesOptions {
-  store: Pick<Store, 'places' | 'savePlace' | 'forgetPlace'>;
+  store: Pick<Store, 'places' | 'savePlace' | 'forgetPlace' | 'wasDeleted'>;
   /** localStorage: it saves at once, even while the phone is closing the app. */
   quick: Storage;
   now: () => number;
@@ -15,7 +15,9 @@ export type Places = ReturnType<typeof createPlaces>;
 
 /** Remembers where each video stopped. */
 export function createPlaces({ store, quick, now }: PlacesOptions) {
-  function saveQuick(p: Place) {
+  function save(p: Place, inStore: () => Promise<void>) {
+    if (store.wasDeleted()) return; // the person deleted everything, maybe in another window
+    void inStore();
     try { quick.setItem(QUICK_KEY, JSON.stringify(p)); } catch { /* the database copy is enough */ }
   }
   function readQuick(): Place | null {
@@ -25,8 +27,7 @@ export function createPlaces({ store, quick, now }: PlacesOptions) {
     } catch { return null; }
   }
   function forget(id: string): null {
-    saveQuick({ id, at: FORGOTTEN, when: now() });
-    void store.forgetPlace(id);
+    save({ id, at: FORGOTTEN, when: now() }, () => store.forgetPlace(id));
     return null;
   }
   return {
@@ -43,14 +44,13 @@ export function createPlaces({ store, quick, now }: PlacesOptions) {
     remember(id: string, at: number, seconds: number): Place | null {
       if (at < MIN_SECONDS || at > seconds - MIN_SECONDS) return forget(id);
       const place = { id, at: Math.floor(at), when: now() };
-      saveQuick(place);
-      void store.savePlace(place);
+      save(place, () => store.savePlace(place));
       return place;
     },
     forget,
     /** Nothing may be left when a person deletes everything. */
     clear() { try { quick.removeItem(QUICK_KEY); } catch { /* it was never allowed to save */ } },
     /** Brings back a place that was forgotten a moment ago. */
-    restore(place: Place) { saveQuick(place); void store.savePlace(place); },
+    restore(place: Place) { save(place, () => store.savePlace(place)); },
   };
 }

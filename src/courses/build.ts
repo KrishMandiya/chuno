@@ -1,7 +1,7 @@
 import { COURSES, LISTS, type Course, type List } from '../catalog/playlists';
 import { subject } from '../catalog/subjects';
 import { judge } from '../feed/judge';
-import { stepIndex } from '../feed/path';
+import { allDone, stepIndex } from '../feed/path';
 import { isUnwanted, placeVideo } from '../feed/place';
 import type { Playlist } from '../store/db';
 import type { Lang, PathState, SubjectId, Video } from '../types';
@@ -23,7 +23,7 @@ export const coursesInOrder = (lists: Map<string, Playlist>, videos: Map<string,
 
 /** How many lessons are done, and the first one that is not. */
 export function courseProgress(lessons: Video[], paths: PathState[]): { done: number; next: Video | undefined } {
-  const done = new Set(paths.flatMap((p) => p.done));
+  const done = allDone(paths);
   const left = lessons.filter((v) => !done.has(v.id));
   return { done: lessons.length - left.length, next: left[0] };
 }

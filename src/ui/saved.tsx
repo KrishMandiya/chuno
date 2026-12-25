@@ -1,4 +1,4 @@
-import { pathOf, type AppData } from './data';
+import { isDone, type AppData } from './data';
 import { minutes } from './format';
 import { Row, Source } from './parts';
 
@@ -7,7 +7,7 @@ export function SavedList({ app, onOpen }: { app: AppData; onOpen: (id: string) 
   const { saved, videos, places } = app.data;
   const known = saved.flatMap((s) => videos.get(s.id) ?? []);
   const unfinished = [...places.values()].sort((a, b) => b.when - a.when).flatMap((p) => videos.get(p.id) ?? [])
-    .filter((v) => !app.data.removed.has(v.id) && !pathOf(app.data, v.subject).done.includes(v.id));
+    .filter((v) => !app.data.removed.has(v.id) && !isDone(app.data, v.id));
   return (
     <>
     <section class="page" aria-label="Saved videos">

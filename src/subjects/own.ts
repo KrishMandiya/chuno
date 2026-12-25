@@ -10,7 +10,12 @@ export const MAX_TEACHERS = 8;
 const SHOWN_TEACHERS = 10;
 const ASKED_TEACHERS = 16;
 
-const stepOf = (id: string, name: string, o: OwnSubject, has: Match): Step => ({ id, name, main: o.mains?.[id] ?? [], more: o.more?.[id] ?? [], own: true, ...(o.mains?.[id] ? { chosen: true } : {}), has });
+/** A step can have any name. "constructor" is also something that every object in JavaScript has, so only what was put in counts. */
+const idsOf = (lists: Record<string, string[]> | undefined, id: string): string[] | undefined => (lists && Object.hasOwn(lists, id) ? lists[id] : undefined);
+function stepOf(id: string, name: string, o: OwnSubject, has: Match): Step {
+  const main = idsOf(o.mains, id);
+  return { id, name, main: main ?? [], more: idsOf(o.more, id) ?? [], own: true, ...(main ? { chosen: true } : {}), has };
+}
 
 const EASY = /beginner|\bbasics?\b|fundamentals|introduction|getting started|explained|for everyone|from (?:zero|scratch)|step.by.step|\bkaise\b|what (?:is|are)\b|\beasy\b|\bsimple\b|\bfirst\b/i;
 const HARD = /\badvanced?\b|master ?class|\bmastery?\b|\bexperts?\b|deep dive|\bpro (?:level|tips?)\b|\bprofessional\b/i;

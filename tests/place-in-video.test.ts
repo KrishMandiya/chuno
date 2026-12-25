@@ -6,7 +6,7 @@ import type { Place } from '../src/types';
 let time = 100;
 const memory = (first: Place[] = []) => {
   const m = new Map(first.map((p) => [p.id, p]));
-  return { places: async () => [...m.values()], savePlace: vi.fn(async (p: Place) => { m.set(p.id, p); }), forgetPlace: vi.fn(async (id: string) => { m.delete(id); }) };
+  return { places: async () => [...m.values()], savePlace: vi.fn(async (p: Place) => { m.set(p.id, p); }), wasDeleted: () => false, forgetPlace: vi.fn(async (id: string) => { m.delete(id); }) };
 };
 const never = () => new Promise<void>(() => {});
 beforeEach(() => { localStorage.clear(); time = 100; });

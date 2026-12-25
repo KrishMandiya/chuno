@@ -49,6 +49,7 @@ const newChoice = (c: ChannelChoice | OldChoice): ChannelChoice => { if ('subjec
 export type Store = Awaited<ReturnType<typeof openStore>>;
 
 export async function openStore(name = 'focus-feed') {
+  let deleted = false, tell = () => {};
   const db = await openDB<Tables>(name, 8, {
     upgrade(d, from) {
       if (from < 8) d.createObjectStore('edits', { keyPath: 'id' });
@@ -71,7 +72,10 @@ export async function openStore(name = 'focus-feed') {
       d.createObjectStore('usage', { keyPath: 'date' });
       for (const t of ['videos', 'places', 'saved', 'removed', 'gone', 'channels'] as const) d.createObjectStore(t, { keyPath: 'id' });
     },
-    blocking(_current, _blocked, event) { (event.target as IDBDatabase).close(); }, // let a newer version of the app open it
+    blocking(_current, wanted, event) {
+      (event.target as IDBDatabase).close(); // let a newer version of the app open it
+      if (wanted === null) { deleted = true; tell(); }
+    },
   });
   /** What a person made or chose. It is finished at once, so a change is not lost when the app is closed right after it. */
   type Made = 'settings' | 'paths' | 'places' | 'saved' | 'removed' | 'courses' | 'topics' | 'found' | 'choices' | 'subjects' | 'edits';
@@ -99,7 +103,11 @@ export async function openStore(name = 'focus-feed') {
   return {
     name,
     /** Everything on this device. Afterwards this store cannot be used any more. */
-    async deleteAll() { db.close(); await deleteDB(name); },
+    async deleteAll() { deleted = true; db.close(); await deleteDB(name); },
+    /** Was everything deleted, here or in another window? Then nothing may be written any more. */
+    wasDeleted: () => deleted,
+    /** Called when another window deletes everything. */
+    onDeleted(then: () => void) { tell = then; },
     settings: async (): Promise<Settings | null> => (await db.get('settings', 'all')) ?? null,
     saveSettings: (s: Settings) => putNow('settings', s, 'all'),
 
@@ -113,6 +121,12 @@ export async function openStore(name = 'focus-feed') {
     async deleteVideos(list: string[]) {
       const tx = db.transaction('videos', 'readwrite');
       await Promise.all([...list.map((id) => tx.store.delete(id)), tx.done]);
+    },
+    /** Every video of these channels, also those that the screens have not read yet. `keep` are the ones that stay. */
+    async deleteChannelVideos(channels: string[], keep: Set<string>) {
+      const tx = db.transaction('videos', 'readwrite');
+      const off = (await tx.store.getAll()).filter((v) => channels.includes(v.channelId) && !keep.has(v.id));
+      await Promise.all([...off.map((v) => tx.store.delete(v.id)), tx.done]);
     },
     async deleteOldVideos(now: number): Promise<number> {
       const old = (await db.getAll('videos')).filter((v) => now - v.fetchedAt >= KEEP_MS).map((v) => v.id);

@@ -71,7 +71,7 @@ test('a backup moves a course and its progress to another device', async ({ page
   const picker = laptop.waitForEvent('filechooser');
   await laptop.getByRole('button', { name: 'Restore a backup' }).tap();
   await (await picker).setFiles(path);
-  await expect(laptop.getByText(/1 course and 1 finished video/)).toBeVisible();
+  await expect(laptop.getByText(/1 course, 1 finished video and settings/)).toBeVisible();
   await expect(laptop.getByRole('button', { name: 'Restore', exact: true })).toBeInViewport({ ratio: 1 }); // seen without scrolling
   await laptop.screenshot({ path: 'test-results/look/backup-ask.png' });
   await laptop.getByRole('button', { name: 'Restore', exact: true }).tap();

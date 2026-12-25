@@ -8,7 +8,7 @@ import type { ReadyId, SubjectId, Topic, Video } from '../types';
 import { YouTubeError, type Problem } from '../youtube/client';
 import { DAILY_SEARCHES, nextReset } from '../youtube/usage';
 import { AddTopic, type Offer } from './add-topic';
-import { isHidden, pathOf, type AppData } from './data';
+import { isDone, isHidden, type AppData } from './data';
 import { minutes } from './format';
 import { PROBLEMS, siteAddress } from './message';
 import { Icon, Row, Source } from './parts';
@@ -73,7 +73,7 @@ export function SearchPage({ app, online, now, getUsage, searchAll, onOpen, onAd
   }
 
   const row = (v: Video) => {
-    const done = pathOf(data, v.subject).done.includes(v.id);
+    const done = isDone(data, v.id);
     return <Row key={v.id} video={v} place={data.places.get(v.id)} tag={done ? 'Done' : undefined} detail={`${v.channelTitle}, ${minutes(v.seconds)}`} onOpen={() => onOpen(v, offer)} />;
   };
   const time = new Date(nextReset(now())).toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit' });

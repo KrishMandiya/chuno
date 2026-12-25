@@ -7,7 +7,7 @@ import { currentStep, NEED, nextStep, remaining, stepIndex } from '../feed/path'
 import { focusOf } from '../subjects/followed';
 import type { FeedItem, SubjectId, Topic, Video } from '../types';
 import type { Problem } from '../youtube/client';
-import { pathOf, progress, unfinished, unit, type AppData, type Data } from './data';
+import { isDone, pathOf, progress, unfinished, unit, type AppData, type Data } from './data';
 import { listed, minutes } from './format';
 import { courseForStep, Courses } from './courses';
 import { Explore, type ExploreState } from './explore';
@@ -127,7 +127,7 @@ export function Home({ app, tab, onTab, feed, onFeed, day, today, explore, onRem
   const [looked, setLooked] = useState<Record<string, 'busy' | 'done' | Problem>>({});
   const ownStep = (id: SubjectId) => { const step = currentStep(pathOf(data, id)); return step?.own && !step.main.length ? step : undefined; };
   const lookOf = (id: SubjectId) => { const step = ownStep(id)!; return [id, step.id, step.name, today].join('|'); };
-  const left = (id: SubjectId) => items.filter((i) => i.video.subject === id && i.why !== 'next' && !data.removed.has(i.video.id) && !pathOf(data, id).done.includes(i.video.id)).length;
+  const left = (id: SubjectId) => items.filter((i) => i.video.subject === id && i.why !== 'next' && !data.removed.has(i.video.id) && !isDone(data, i.video.id)).length;
   const missing = (id: SubjectId) => { const path = pathOf(data, id); return (nextStep(path) ? NEED - (path.count ?? 0) : NEED) - left(id); };
   const hungry = canSearch && feed === 'steps' ? shown.find((id) => ownStep(id) && !looked[lookOf(id)] && missing(id) > 0) : undefined;
   const look = hungry && lookOf(hungry);

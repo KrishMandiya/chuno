@@ -42,9 +42,8 @@ test('the list has only your subjects; a ready-made one is added with a tap', as
   expect(inFeed(subject('programming').steps[0]!.main[0]!)).toBe(true);
 });
 test('new subjects are read from YouTube together, when the list is closed', async () => {
-  const { asked, store } = await start({ videos: catalogVideos(NOW).filter((v) => v.subject === 'ai' || v.subject === 'content'), youtube: [] });
-  await store.deleteChannelState(CHANNELS.find((c) => c.name === 'Bro Code')!.id);
-  await new Promise((done) => setTimeout(done, 100)); // the first update has ended
+  const { asked, store } = await start({ videos: catalogVideos(NOW).filter((v) => v.subject === 'ai' || v.subject === 'content'), youtube: [], prepare: async (s) => { for (const c of [CHANNELS.find((x) => x.name === 'Bro Code')!, CHANNELS.find((x) => x.subjects.includes('ai') && !x.lists)!]) await s.deleteChannelState(c.id); } });
+  await waitFor(async () => expect((await store.note()).at).toBe(NOW)); // the first update has ended
   const before = asked.length, read = (s: 'programming' | 'business') => asked.slice(before).some((ids) => ids.includes(subject(s).steps[0]!.main[0]!));
   const list = await openList();
   for (const name of ['Programming', 'Business']) {

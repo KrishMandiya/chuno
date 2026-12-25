@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { subject } from '../catalog/subjects';
 import type { FeedItem, Video } from '../types';
-import { pathOf, type Data } from './data';
+import { isDone, type Data } from './data';
 import { Icon, Picture, Row } from './parts';
 
 const PAGE = 12;
@@ -21,7 +21,7 @@ export function FeedList({ data, items, showSubject, onOpen, onDone }: { data: D
     return () => o.disconnect();
   }, [more, shown]);
 
-  const isLeft = ({ video }: FeedItem) => !data.removed.has(video.id) && !pathOf(data, video.subject).done.includes(video.id);
+  const isLeft = ({ video }: FeedItem) => !data.removed.has(video.id) && !isDone(data, video.id);
   return (
     <>
       <div class="feed">
