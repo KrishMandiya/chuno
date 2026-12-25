@@ -16,7 +16,7 @@ const stop = (why) => { console.error(`Not published: ${why}`); process.exit(1);
 if (git(['status', '--porcelain'])) stop('some changes are not committed.');
 if (!onlyCheck && git(['branch', '--show-current']) !== 'main') stop('switch to the main branch first.');
 
-// One build. Everything below checks exactly these files, and only reads them, so it can run at the same time.
+// One build. Everything below checks exactly these files, and only reads them.
 const run = (what) => new Promise((done) => {
   const start = Date.now(), p = spawn(`npm run ${what}`, { shell: true, env: { ...process.env, PUBLISHING: '1' } });
   let said = '';
@@ -25,7 +25,8 @@ const run = (what) => new Promise((done) => {
 });
 const check = (results) => { for (const { what, code } of results) if (code !== 0) stop(`${what} failed.`); };
 check([await run('build')]);
-check(await Promise.all([run('test'), run('e2e'), run('test:files')]));
+check(await Promise.all([run('test'), run('test:files')]));
+check([await run('e2e')]); // on its own: next to the other tests the computer is so busy that good screens seem too slow
 
 if (LOOKS_LIKE_A_KEY.test(git(['log', '-p', '--all']))) stop('the Git history contains something that looks like a key.');
 for (const f of readdirSync('dist', { recursive: true, withFileTypes: true })) {
