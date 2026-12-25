@@ -28,7 +28,7 @@ export function SettingsScreen({ app, store, testKey, now, covered, onSubjects, 
         <div class="body">
           <h1>Settings</h1>
           <h2>Subjects</h2>
-          <p class="quiet">{`You follow ${listed(settings.subjects.map((id) => subject(id).name))}.`}</p>
+          <p class="quiet">{settings.subjects.length ? `You follow ${listed(settings.subjects.map((id) => subject(id).name))}.` : 'You follow no subject yet.'}</p>
           <button class="button wide" onClick={onSubjects}>Change subjects</button>
           <h2>Language</h2>
           <Choices keepOne options={LANGS} chosen={settings.langs} onChange={(langs) => void app.saveSettings({ ...settings, langs })} />

@@ -9,7 +9,7 @@ import { judge } from '../src/feed/judge';
 import { currentStep, finish, goTo, NEED, newPath, stepIndex } from '../src/feed/path';
 import { placeVideo } from '../src/feed/place';
 import { openStore, type Store } from '../src/store/db';
-import { cleanSteps, findTeachers, movedStep, readMore, toSubject } from '../src/subjects/own';
+import { cleanSteps, findTeachers, readMore, toSubject } from '../src/subjects/own';
 import { runUpdate } from '../src/sync/update';
 import type { OwnSubject, PathState, Video } from '../src/types';
 import { YouTubeError } from '../src/youtube/client';
@@ -42,16 +42,6 @@ test('step names are tidied: no empty lines, no doubles, at most 8', () => {
   expect(cleanSteps('Layers \n\n  Masks\nlayers\nText   effects')).toEqual(['Layers', 'Masks', 'Text effects']);
   expect(cleanSteps(Array.from({ length: 12 }, (_, i) => `Step ${i}`).join('\n'))).toHaveLength(8);
 });
-test('after the steps change, the person stays at the same step', () => {
-  const at = (stepId: string): PathState => ({ ...newPath('my-2'), stepId, done: ['a'], count: 2 });
-  const dal = subject('my-2').steps[1]!.id;
-  expect(movedStep(at(dal), cooking, { ...cooking, steps: ['Tools', 'Knife skills', 'Rice and dal'] })).toMatchObject({ stepId: dal, count: 2 });
-  // The step has another name now: the same place in the list.
-  const renamed = { ...cooking, steps: ['Knife skills', 'Rice', 'Bread'] };
-  expect(movedStep(at(dal), cooking, renamed)).toMatchObject({ stepId: toSubject(renamed).steps[1]!.id, done: ['a'] });
-  expect(movedStep(at(subject('my-2').steps[2]!.id), cooking, { ...cooking, steps: ['Rice'] })).toMatchObject({ stepId: toSubject({ ...cooking, steps: ['Rice'] }).steps[0]!.id });
-});
-
 /* Which videos count */
 test('teachers talk about other things too: only titles with words of the subject or a step count', () => {
   expect(['Blend modes in Photoshop', 'How I made my first Rs. 10,000', 'DaVinci Resolve for beginners', 'All Photoshop tools'].map((t) => judge(of(t)).ok)).toEqual([true, false, false, true]);

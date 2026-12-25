@@ -31,7 +31,7 @@ export function dropPlace(rows: { top: number; height: number }[], from: number,
 export function courseWords(name: string, typed: string): string {
   const words = typed.trim().replace(/\s+/g, ' ');
   const has = new Set(words.toLowerCase().split(' '));
-  return name.toLowerCase().split(/\s+/).every((w) => has.has(w)) ? words : `${name} ${words}`;
+  return !name || name.toLowerCase().split(/\s+/).every((w) => has.has(w)) ? words : `${name} ${words}`;
 }
 
 const wordsOf = (text: string) => new Set(text.toLowerCase().match(/[\p{L}\p{N}\p{M}]+/gu) ?? []);

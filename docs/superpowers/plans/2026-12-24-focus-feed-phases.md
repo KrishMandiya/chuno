@@ -37,6 +37,7 @@ Based on the [plan](../specs/2026-12-24-focus-feed-design.md) and the
 | 6c | Backup | Save your courses and progress to a file, and restore them | Small | Done |
 | 7 | Your channels | Trust and Hide channels | Medium | Done |
 | 8 | More subjects | AI/ML, Programming, Business, Communication, and adding your own | Medium | Online, to try on your phone |
+| 8b | Change every subject | Your own names, steps, lessons and teachers in every subject | Medium | Online, to try on your phone |
 | 9 | Finish and real use | Reminder, then 30 days of use | Medium | |
 
 You can start using the app daily after phase 4.
@@ -149,6 +150,10 @@ Finding new videos is now part of Explore (phase 5b).
 - **Result, 25 December 2026:** the user approved the 22 new teachers. Publishing now also tries the
   real update: it uses the version that is online, brings in the new files, and checks that everything
   the person made is still there.
+
+## Phase 8b: Change every subject
+Asked for on 25 December 2026. Details: [Change every subject](2026-12-25-change-subjects.md).
+- **Finished when:** the user has changed the steps of a ready-made subject on the phone.
 
 ## Phase 9: Finish and real use
 - **I do:** scroll reminder, delete my data, Status page, the

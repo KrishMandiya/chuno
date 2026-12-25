@@ -1,7 +1,7 @@
 import { CHANNELS } from '../catalog/channels';
-import { isKnown, isReady, LESSONS, subject } from '../catalog/subjects';
+import { isChosen, isKnown, isReady, placeByHand, subject } from '../catalog/subjects';
 import { isTopic } from '../search/words';
-import type { ChannelChoice, Lang, OwnSubject, SubjectId, Video } from '../types';
+import type { ChannelChoice, Lang, OwnSubject, SubjectEdit, SubjectId, Video } from '../types';
 import { placeVideo } from './place';
 
 /** Each of them is read twice a day. */
@@ -16,15 +16,18 @@ export interface Teacher {
   lists: boolean;
 }
 
+/** Did the person take this teacher out of this subject? */
+export const isWithout = (edits: SubjectEdit[], s: SubjectId, channel: string): boolean => edits.some((e) => e.id === s && e.without?.includes(channel));
+
 /** Everybody who brings videos into the feeds of these subjects. Hidden channels do not. */
-export function teachersOf(followed: SubjectId[], choices: ChannelChoice[], own: OwnSubject[]): Map<string, Teacher> {
+export function teachersOf(followed: SubjectId[], choices: ChannelChoice[], own: OwnSubject[], edits: SubjectEdit[] = []): Map<string, Teacher> {
   const all = new Map<string, Teacher>();
   const isFollowed = (s: SubjectId) => followed.includes(s);
   const add = (id: string, lang: Lang, subjects: SubjectId[], lists = false) => {
     const before = all.get(id);
     all.set(id, { id, lang: before?.lang ?? lang, subjects: [...new Set([...(before?.subjects ?? []), ...subjects])], lists: lists || (before?.lists === true && !subjects.some(isFollowed)) });
   };
-  for (const c of CHANNELS) add(c.id, c.lang, c.subjects, c.lists);
+  for (const c of CHANNELS) add(c.id, c.lang, c.subjects.filter((s) => !isWithout(edits, s, c.id)), c.lists);
   for (const s of own) for (const t of s.teachers) add(t.id, t.lang, [s.id]);
   for (const c of choices) if (c.choice === 'trusted') add(c.id, c.lang, c.subjects);
   const hidden = new Set(choices.filter((c) => c.choice === 'hidden').map((c) => c.id));
@@ -46,25 +49,25 @@ function homeOf(v: Video, subjects: SubjectId[], followed: SubjectId[]): Subject
 }
 
 /** Puts every video in its subject. This is decided again each time, because subjects, teachers and steps can change. */
-export function withChannels(videos: Video[], choices: ChannelChoice[], followed: SubjectId[], own: OwnSubject[] = []): Video[] {
-  const teachers = teachersOf(followed, choices, own);
+export function withChannels(videos: Video[], choices: ChannelChoice[], followed: SubjectId[], own: OwnSubject[] = [], edits: SubjectEdit[] = []): Video[] {
+  const teachers = teachersOf(followed, choices, own, edits);
   return videos.map((v) => {
-    const byHand = LESSONS.get(v.id), teacher = teachers.get(v.channelId);
-    const is = byHand ? { subject: byHand.subject, lang: byHand.lang, picked: true }
+    const byHand = placeByHand(v.id), teacher = teachers.get(v.channelId);
+    const is = byHand ? { subject: byHand.subject, lang: byHand.lang ?? teacher?.lang ?? v.lang, picked: true }
       : teacher ? { subject: homeOf(v, teacher.subjects, followed), lang: teacher.lang, picked: false }
-      : { subject: isKnown(v.subject) ? v.subject : followed[0]!, lang: v.lang, picked: false };
-    const found = !byHand && !teacher && v.found;
+      : { subject: isKnown(v.subject) ? v.subject : followed[0] ?? 'ai', lang: v.lang, picked: false };
+    const found = !(byHand && !isChosen(v.id)) && !teacher && v.found; // still a stranger when the person takes the lesson out again
     if (v.subject === is.subject && v.lang === is.lang && v.picked === is.picked && Boolean(v.found) === Boolean(found)) return v;
     const { found: _, ...rest } = v;
     return { ...rest, ...is, ...(found ? { found } : {}) };
   });
 }
 
-/** Videos that no feed may show: refused one by one, or from a hidden channel. */
-export function offFeed(refused: Set<string>, choices: ChannelChoice[], lists: Iterable<Video>[]): Set<string> {
-  const hidden = new Set(choices.filter((c) => c.choice === 'hidden').map((c) => c.id));
-  if (!hidden.size) return refused;
+/** Videos that no feed may show: refused one by one, from a hidden channel, or from a teacher who was taken out of their subject. */
+export function offFeed(refused: Set<string>, choices: ChannelChoice[], lists: Iterable<Video>[], edits: SubjectEdit[] = []): Set<string> {
+  const hidden = new Set(choices.filter((c) => c.choice === 'hidden').map((c) => c.id)), some = edits.filter((e) => e.without?.length);
+  if (!hidden.size && !some.length) return refused;
   const off = new Set(refused);
-  for (const list of lists) for (const v of list) if (hidden.has(v.channelId)) off.add(v.id);
+  for (const list of lists) for (const v of list) if (hidden.has(v.channelId) || (isWithout(some, v.subject, v.channelId) && !isChosen(v.id))) off.add(v.id);
   return off;
 }

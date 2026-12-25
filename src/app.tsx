@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { COURSES } from './catalog/playlists';
+import { isKnown, isReady, subject } from './catalog/subjects';
+import { teachersOf } from './feed/channels';
 import { isDue, updateTopics } from './explore/topics';
 import { currentStep } from './feed/path';
 import { createPlaces } from './player/place';
@@ -9,9 +11,10 @@ import { searchYouTube } from './search/youtube';
 import { runUpdate } from './sync/update';
 import { readMore } from './subjects/own';
 import type { OwnId, SubjectId, Topic, Video } from './types';
-import { AddLessons } from './ui/add-lessons';
+import { AddLessons, type Target } from './ui/add-lessons';
 import { AddTopic, type Offer } from './ui/add-topic';
-import { useAppData, pathOf, progress, unit, type Opened } from './ui/data';
+import { lessonsShown, useAppData, pathOf, progress, unit, type Opened } from './ui/data';
+import { EditStep, EditSubject } from './ui/edit-subject';
 import { ChannelsScreen } from './ui/channels';
 import { CourseScreen, courseState, OwnCourseScreen, ownState } from './ui/courses';
 import type { ExploreState } from './ui/explore';
@@ -24,7 +27,7 @@ import { Shorts } from './ui/shorts';
 import { SettingsScreen } from './ui/settings';
 import { Setup } from './ui/setup';
 import { OpenedSheet, StepsSheet } from './ui/sheets';
-import { EditSubject, NewSubject } from './ui/subject-form';
+import { EditTeachers, NewSubject } from './ui/subject-form';
 import { SubjectsScreen } from './ui/subjects';
 import { Watch } from './ui/watch';
 import { readChapters } from './youtube/chapters';
@@ -40,17 +43,22 @@ export interface AppProps {
 }
 /** What is open on top of Home. Kept in the browser history, so the phone's Back works. */
 type Over = { watch: string; course?: string } | { course: string; add?: true } | { settings: true; channels?: true } | OverSubjects | null;
-/** The list of subjects, opened from Home or from Settings. A new subject is made in 3 parts. */
-interface OverSubjects { subjects: true; settings?: true; form?: 'new' | OwnId; part?: 2 | 3 }
-/** How deep in the subjects: the list, the form, its second and its third part. */
-const depthOf = (o: OverSubjects) => (o.form ? (o.part ?? 1) : 0);
+/**
+ * The list of subjects, opened from Home or from Settings. A new subject is made in 3 parts. When one is edited, `inside` is
+ * open on top: one of its steps, the lessons to add to that step, or its teachers. `direct`: there is no list below.
+ */
+interface OverSubjects { subjects: true; settings?: true; direct?: true; form?: 'new' | SubjectId; part?: 2 | 3; step?: string; inside?: 'lessons' | 'teachers' }
+/** How many screens lie on top of the list. */
+const depthOf = (o: OverSubjects) => (!o.form ? 0 : o.form === 'new' ? (o.part ?? 1) : 1 + (o.step ? 1 : 0) + (o.inside ? 1 : 0));
 type Page = 'home' | 'shorts' | 'search' | 'saved';
 const BACK: Record<Page, string> = { home: 'Back to feed', shorts: 'Back to Shorts', search: 'Back to search', saved: 'Back to Saved' };
+/** The subject or the step was removed. */
+const isGone = (o: OverSubjects) => o.form !== undefined && o.form !== 'new' && (!isKnown(o.form) || (o.step !== undefined && !subject(o.form).steps.some((x) => x.id === o.step)));
 type Dialog = { steps: SubjectId } | { opened: Opened } | null;
 
 const readOver = (state: unknown): Over => {
-  const s = state as { watch?: unknown; course?: unknown; add?: unknown; settings?: unknown; channels?: unknown; subjects?: unknown; form?: unknown; part?: unknown } | null;
-  if (s?.subjects === true) return { subjects: true, ...(s.settings === true ? { settings: true } : {}), ...(typeof s.form === 'string' ? { form: s.form as 'new' | OwnId } : {}), ...(s.part === 2 || s.part === 3 ? { part: s.part } : {}) };
+  const s = state as { watch?: unknown; course?: unknown; add?: unknown; settings?: unknown; channels?: unknown; subjects?: unknown; direct?: unknown; form?: unknown; part?: unknown; step?: unknown; inside?: unknown } | null;
+  if (s?.subjects === true) return { subjects: true, ...(s.settings === true ? { settings: true } : {}), ...(typeof s.form === 'string' ? { form: s.form as 'new' | SubjectId } : {}), ...(s.part === 2 || s.part === 3 ? { part: s.part } : {}), ...(s.direct === true ? { direct: true } : {}), ...(typeof s.step === 'string' ? { step: s.step } : {}), ...(s.inside === 'lessons' || s.inside === 'teachers' ? { inside: s.inside } : {}) };
   const course = typeof s?.course === 'string' ? { course: s.course } : {};
   if (typeof s?.watch === 'string') return { watch: s.watch, ...course };
   return 'course' in course ? { course: course.course!, ...(s?.add === true ? { add: true as const } : {}) } : s?.settings === true ? { settings: true, ...(s.channels === true ? { channels: true as const } : {}) } : null;
@@ -86,7 +94,7 @@ export function App({ store, makeClient, mountPlayer, quick, now }: AppProps) {
       const next = readOver(e.state);
       // Forward could lead to a course that was deleted.
       const lost = next && 'course' in next && ![...COURSES, ...(appNow.current?.data.courses ?? [])].some((c) => c.id === next.course);
-      const noSubject = next && 'subjects' in next && next.form && next.form !== 'new' && !appNow.current?.data.mine.some((x) => x.id === next.form);
+      const noSubject = next && 'subjects' in next && isGone(next);
       setOver(lost || noSubject ? null : next);
       const then = afterBack.current;
       afterBack.current = null;
@@ -116,8 +124,8 @@ export function App({ store, makeClient, mountPlayer, quick, now }: AppProps) {
   }, [over]);
 
   // Other channels, subjects or languages make the feed again. It then starts at its top, also behind an open video.
-  const channelChoices = app?.data.channels, s = app?.data.settings, mine = app?.data.mine;
-  useLayoutEffect(() => { window.scrollTo(0, 0); }, [channelChoices, mine, JSON.stringify([s?.subjects, s?.langs, s?.focus])]);
+  const channelChoices = app?.data.channels, s = app?.data.settings, mine = app?.data.mine, edits = app?.data.edits;
+  useLayoutEffect(() => { window.scrollTo(0, 0); }, [channelChoices, mine, edits, JSON.stringify([s?.subjects, s?.langs, s?.focus])]);
 
   /* Toast */
   useEffect(() => {
@@ -128,9 +136,9 @@ export function App({ store, makeClient, mountPlayer, quick, now }: AppProps) {
   const say = (text: string, undo = true) => setToast({ text, undo });
 
   // What is open can disappear: YouTube deleted the video, or it was deleted in another window.
-  const { videos: known, courses: ownCourses, mine: ownOnes } = app?.data ?? {};
+  const { videos: known, courses: ownCourses } = app?.data ?? {};
   const isLost = known !== undefined && over !== null && ('watch' in over ? !known.has(over.watch) : 'course' in over ? ![...COURSES, ...ownCourses!].some((c) => c.id === over.course)
-    : 'subjects' in over && over.form !== undefined && over.form !== 'new' && !ownOnes!.some((x) => x.id === over.form));
+    : 'subjects' in over && isGone(over));
   useEffect(() => { if (isLost) back(() => say(over && 'watch' in over ? 'This video is no longer available.' : 'This was deleted.', false)); }, [isLost]);
 
   /* Getting new videos */
@@ -138,7 +146,7 @@ export function App({ store, makeClient, mountPlayer, quick, now }: AppProps) {
   const again = useRef(false);
   const updateNow = useRef(async () => {});
   const missing = useRef(false); // true after restoring a backup, until its videos are here
-  const newSubjects = useRef(false); // read together, when the list of subjects is closed
+  const newSubjects = useRef(false); // subjects were changed: what is new is read together, when they are closed
   const key = app?.data.settings?.key;
   const update = useCallback(async () => {
     if (!key) return;
@@ -213,7 +221,7 @@ export function App({ store, makeClient, mountPlayer, quick, now }: AppProps) {
   const { data } = app;
   const testKey = (k: string) => makeClient(k).test();
   if (!data.settings) {
-    return <Setup testKey={testKey} now={now} onFinish={(s) => void app.saveSettings(s)} />;
+    return <Setup testKey={testKey} now={now} onFinish={(s, makeOwn) => { void app.saveSettings(s); if (makeOwn) open({ subjects: true, direct: true, form: 'new' }); }} />;
   }
 
   const { subjects } = data.settings;
@@ -233,10 +241,10 @@ export function App({ store, makeClient, mountPlayer, quick, now }: AppProps) {
       return;
     }
     const after = progress(app.current(), v.subject);
-    say(subjects.includes(v.subject) && after.done > before.done ? `Done. ${after.done} of ${after.all} ${unit(v.subject)}.` : 'Done.');
+    say(subjects.includes(v.subject) && after.done > before.done ? `Done. ${after.done} of ${after.all} ${unit(app.current(), v.subject)}.` : 'Done.');
   };
 
-  const findMore = async (id: OwnId) => {
+  const findMore = async (id: SubjectId) => {
     const step = currentStep(pathOf(app.current(), id));
     if (!step) return;
     try {
@@ -285,14 +293,27 @@ export function App({ store, makeClient, mountPlayer, quick, now }: AppProps) {
   const shortsOn = data.settings.shorts !== false;
   const covered = over !== null;
   const listOver = over && 'subjects' in over ? over : null;
-  const editing = listOver && data.mine.find((s) => s.id === listOver.form);
+  const editing = listOver?.form && listOver.form !== 'new' && !isGone(listOver) ? listOver.form : null;
+  const step = editing && listOver!.step ? subject(editing).steps.find((x) => x.id === listOver!.step) : undefined;
+  const changing = () => { newSubjects.current = true; };
   const formTools = { app, store, now, online, makeClient: () => makeClient(data.settings!.key) };
   /** A new subject is shown on Home. With 5 subjects already, the list opens to turn one off. */
   const added = ({ id, followed }: { id: OwnId; followed: boolean }, name: string) => {
     if (!listOver) return;
-    if (followed) back(() => { setPage('home'); setFeed('steps'); setTab(id); void update(); }, depthOf(listOver) + 1 + (listOver.settings ? 1 : 0));
-    else back(() => say(`${name} is saved. Turn off another subject to follow it.`, false), depthOf(listOver));
+    if (followed) back(() => { setPage('home'); setFeed('steps'); setTab(id); void update(); }, depthOf(listOver) + (listOver.direct ? 0 : 1) + (listOver.settings ? 1 : 0));
+    else back(() => say(`${name} is saved. Remove another subject, then add it.`, false), depthOf(listOver));
   };
+  /** The lessons of a course or of a step. */
+  const target = (): Target | null => {
+    if (ownCourse && adding) return { name: ownCourse.name, ids: ownCourse.ids, words: ownCourse.name, about: subjects[0] ?? 'ai', back: 'Back to the course', allIn: 'All of them are in your course.', onAdd: (v) => app.addLessons(ownCourse.id, v), onRemove: (id) => app.removeLesson(ownCourse.id, id) };
+    if (!editing || !step || listOver!.inside !== 'lessons') return null;
+    const ids = lessonsShown(data, step);
+    return {
+      name: step.name, ids, words: isReady(editing) ? '' : subject(editing).name, about: editing, back: 'Back to the step', allIn: 'All of them are in this step.',
+      onAdd: (v) => { changing(); app.setLessons(editing, step.id, [...new Set([...ids, ...v.map((x) => x.id)])], v); }, onRemove: (id) => app.setLessons(editing, step.id, ids.filter((x) => x !== id)),
+    };
+  };
+  const adds = target();
 
   return (
     <>
@@ -328,7 +349,7 @@ export function App({ store, makeClient, mountPlayer, quick, now }: AppProps) {
           onRemove={(id) => { app.removeLesson(ownCourse.id, id); say('Removed from this course.'); }} onDelete={() => back(() => { app.deleteCourse(ownCourse.id); say(`${ownCourse.name} is deleted.`, false); })}
         />
       )}
-      {ownCourse && adding && <AddLessons app={app} course={ownCourse} online={online} now={now} store={store} makeClient={() => makeClient(data.settings!.key)} onBack={() => back()} />}
+      {adds && <AddLessons app={app} target={adds} online={online} now={now} store={store} makeClient={() => makeClient(data.settings!.key)} onBack={() => back()} />}
       {watching && (
         <Watch
           key={watching.id} app={app} video={watching} mountPlayer={mountPlayer} loadChapters={loadChapters} backText={from ? 'Back to the course' : BACK[page]} course={from} offer={offer?.id === watching.id && <AddTopic app={app} offer={offer} now={now} onAdd={addTopic} />} onBack={() => back()} onOpen={openLesson}
@@ -339,16 +360,24 @@ export function App({ store, makeClient, mountPlayer, quick, now }: AppProps) {
       )}
       {over && 'settings' in over && <SettingsScreen covered={'channels' in over || 'subjects' in over} onSubjects={() => open({ settings: true, subjects: true })} onChannels={() => open({ settings: true, channels: true })} app={app} store={store} testKey={testKey} now={now} onBack={() => back()} onRestored={async () => { await app.readAgain(); missing.current = true; void update(); }} />}
       {over && 'channels' in over && <ChannelsScreen app={app} onBack={() => back()} />}
-      {listOver && <SubjectsScreen app={app} covered={listOver.form !== undefined} fromSettings={listOver.settings === true} onBack={() => back()} onNew={() => open({ ...listOver, form: 'new' })} onEdit={(form) => open({ ...listOver, form })} onFollowed={() => { newSubjects.current = true; }} />}
-      {listOver?.form === 'new' && <NewSubject {...formTools} part={listOver.part ?? 1} onPart={(part) => open({ ...listOver, part })} onBack={() => back()} onAdded={added} />}
+      {listOver && !listOver.direct && <SubjectsScreen app={app} covered={listOver.form !== undefined} fromSettings={listOver.settings === true} onBack={() => back()} onNew={() => open({ ...listOver, form: 'new' })} onEdit={(form) => { changing(); open({ ...listOver, form }); }} />}
+      {listOver?.form === 'new' && <NewSubject {...formTools} part={listOver.part ?? 1} onPart={(part) => open({ ...listOver, part })} onBack={() => back()} onAdded={added} onFollow={(id, name) => { changing(); app.followSubject(id); back(() => say(`${name} is added.`, false)); }} />}
       {editing && (
         <EditSubject
-          key={editing.id} {...formTools} own={editing} onBack={() => back()} onSaved={() => back(() => { say('Your changes are saved.', false); void update(); })}
-          onDelete={() => back(() => { void app.deleteSubject(editing.id); say(`${editing.name} is deleted.`, false); })}
+          key={editing} app={app} id={editing} covered={step !== undefined || listOver!.inside !== undefined} back={listOver!.direct ? 'Back to feed' : 'Back to subjects'} onBack={() => back()} say={say}
+          teachers={teachersOf([editing], data.channels, data.mine, data.edits).size} onStep={(x) => open({ ...listOver!, step: x })} onTeachers={() => open({ ...listOver!, inside: 'teachers' })}
+          onRemoved={(forGood) => { const { name } = subject(editing); back(() => { if (forGood) void app.deleteSubject(editing as OwnId); else app.removeSubject(editing); say(forGood ? `${name} is deleted.` : `${name} is removed. You can add it again.`, false); }); }}
+        />
+      )}
+      {editing && listOver!.inside === 'teachers' && <EditTeachers key={editing} {...formTools} id={editing} onBack={() => back()} onSaved={() => back(() => say('Your teachers are saved.', false))} />}
+      {editing && step && (
+        <EditStep
+          key={editing} app={app} id={editing} step={step} covered={listOver!.inside !== undefined} onBack={() => back()} onAdd={() => open({ ...listOver!, inside: 'lessons' })} onRenamed={(to) => open({ ...listOver!, step: to })}
+          onRemoved={() => back(() => { app.changeSteps(editing, { remove: step.id }); say(`${step.name} is removed.`); })}
         />
       )}
 
-      {dialog && 'steps' in dialog && <StepsSheet app={app} id={dialog.steps} onClose={() => setDialog(null)} onToast={(text) => { say(text); window.scrollTo(0, 0); }} />}
+      {dialog && 'steps' in dialog && <StepsSheet app={app} id={dialog.steps} onClose={() => setDialog(null)} onEdit={() => { const id = dialog.steps; setDialog(null); changing(); open({ subjects: true, direct: true, form: id }); }} onToast={(text) => { say(text); window.scrollTo(0, 0); }} />}
       {dialog && 'opened' in dialog && (
         <OpenedSheet
           app={app} opened={dialog.opened} onClose={() => setDialog(null)}

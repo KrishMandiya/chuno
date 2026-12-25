@@ -4,7 +4,7 @@ import { courseWords, fitsFirst, MAX_LESSONS, readPlaylist, readVideos, type Rea
 import { searchOwn } from '../search/own';
 import { searchWords } from '../search/youtube';
 import type { Store, Usage } from '../store/db';
-import type { OwnCourse, Video } from '../types';
+import type { SubjectId, Video } from '../types';
 import { YouTubeError, type Client, type Problem } from '../youtube/client';
 import { pacificDate } from '../youtube/usage';
 import { isHidden, type AppData } from './data';
@@ -31,9 +31,22 @@ function Pick({ video, on, onToggle }: { video: Video; on: boolean; onToggle: ()
   );
 }
 
+/** What gets the lessons: an own course, or a step. */
+export interface Target {
+  name: string;
+  ids: string[];
+  /** Added to a search, so that "loops" in a course called Python means Python loops. */
+  words: string;
+  about: SubjectId;
+  back: string;
+  allIn: string;
+  onAdd: (videos: Video[]) => void;
+  onRemove: (id: string) => void;
+}
+
 /** One field for everything: words search, and a link shows its video or playlist. */
-export function AddLessons({ app, course, online, now, store, makeClient, onBack }: { app: AppData; course: OwnCourse; online: boolean; now: () => number; store: Store; makeClient: () => Client; onBack: () => void }) {
-  const { data } = app, { subjects, langs } = data.settings!, about = subjects[0]!;
+export function AddLessons({ app, target, online, now, store, makeClient, onBack }: { app: AppData; target: Target; online: boolean; now: () => number; store: Store; makeClient: () => Client; onBack: () => void }) {
+  const { data } = app, { subjects, langs } = data.settings!, { about } = target;
   const [text, setText] = useState('');
   const [shown, setShown] = useState(PAGE);
   const [busy, setBusy] = useState(false);
@@ -45,11 +58,11 @@ export function AddLessons({ app, course, online, now, store, makeClient, onBack
   const field = useRef<HTMLInputElement>(null);
   const asked = useRef(0); // only the newest question may show its answer
 
-  const typed = text.trim(), link = readLink(typed), words = courseWords(course.name, typed);
+  const typed = text.trim(), link = readLink(typed), words = courseWords(target.words, typed);
   const linkKey = link && link !== 'unknown' ? `${link.video ?? ''}|${link.list ?? ''}` : '';
-  const own = useMemo(() => (typed && !link ? fitsFirst(searchOwn(data.videos.values(), typed, { subjects, langs }).filter((v) => !isHidden(data, v.channelId)), course.name) : []), [data.videos, typed, course.name, subjects, langs, data.channels]);
+  const own = useMemo(() => (typed && !link ? fitsFirst(searchOwn(data.videos.values(), typed, { subjects, langs }).filter((v) => !isHidden(data, v.channelId)), target.words) : []), [data.videos, typed, target.words, subjects, langs, data.channels]);
   const left = usage ? searchesLeft(usage) : null;
-  const has = (v: Video) => course.ids.includes(v.id);
+  const has = (v: Video) => target.ids.includes(v.id);
 
   const count = () => store.usage(pacificDate(now())).then(setUsage);
   useEffect(() => { void count(); }, []);
@@ -81,7 +94,7 @@ export function AddLessons({ app, course, online, now, store, makeClient, onBack
   }, [linkKey, online, again]);
   const searchAll = () => ask(() => searchWords({ store, client: makeClient(), now }, words, about, langs), setFound);
 
-  const list = (videos: Video[]) => <div class="feed">{videos.map((v) => <Pick key={v.id} video={v} on={has(v)} onToggle={() => (has(v) ? app.removeLesson(course.id, v.id) : app.addLessons(course.id, [v]))} />)}</div>;
+  const list = (videos: Video[]) => <div class="feed">{videos.map((v) => <Pick key={v.id} video={v} on={has(v)} onToggle={() => (has(v) ? target.onRemove(v.id) : target.onAdd([v]))} />)}</div>;
   const said = problem && (problem === 'other' && link ? { title: 'This link does not open', text: 'The playlist is private or was deleted.' } : PROBLEMS[problem]);
   const trouble = said && (
     <div class="trouble" role="alert">
@@ -97,9 +110,9 @@ export function AddLessons({ app, course, online, now, store, makeClient, onBack
   return (
     <section class="screen" aria-label="Add lessons">
       <div class="inner add-lessons">
-        <div class="bar"><button class="back" onClick={onBack}><Icon name="back" />Back to the course</button></div>
+        <div class="bar"><button class="back" onClick={onBack}><Icon name="back" />{target.back}</button></div>
         <h1>Add lessons</h1>
-        <p class="quiet" role="status">{`${course.name}: ${lessonCount(course.ids.length)}`}</p>
+        <p class="quiet" role="status">{`${target.name}: ${lessonCount(target.ids.length)}`}</p>
         <form class="find" role="search" onSubmit={(e) => { e.preventDefault(); field.current?.blur(); }}>
           <input ref={field} type="search" aria-label="Search, or paste a YouTube link" placeholder="Search or paste a link" autocomplete="off" enterkeyhint="search" value={text} onInput={(e) => change(e.currentTarget.value)} />
           <button class="button main" aria-label="Show results"><Icon name="search" /></button>
@@ -120,8 +133,8 @@ export function AddLessons({ app, course, online, now, store, makeClient, onBack
                 <p class="quiet">{lessonCount(playlist.videos.length)}</p>
                 {(playlist.skipped > 0 || playlist.more) && <p class="quiet">{`${playlist.skipped ? `${playlist.skipped} left out, because they are private or cannot play here. ` : ''}${playlist.more ? `Only the first ${MAX_LESSONS} are shown.` : ''}`}</p>}
                 {playlist.videos.length > 0 && (toAdd.length
-                  ? <button class="button main" onClick={() => app.addLessons(course.id, playlist.videos)}>{toAdd.length === playlist.videos.length ? `Add all ${toAdd.length} lessons` : `Add the other ${lessonCount(toAdd.length)}`}</button>
-                  : <p class="all-in"><Icon name="tick" /><b>All of them are in your course.</b></p>)}
+                  ? <button class="button main" onClick={() => target.onAdd(playlist.videos)}>{toAdd.length === playlist.videos.length ? `Add all ${toAdd.length} lessons` : `Add the other ${lessonCount(toAdd.length)}`}</button>
+                  : <p class="all-in"><Icon name="tick" /><b>{target.allIn}</b></p>)}
                 {list(playlist.videos)}
               </>
             )}

@@ -20,7 +20,7 @@ test('All shows both subjects and their steps', async () => {
 });
 test('with one subject there is no All', async () => {
   await start({ settings: { ...settings, subjects: ['ai'] } });
-  expect(within(screen.getByRole('navigation', { name: 'Subjects' })).getAllByRole('button').map((b) => b.textContent || b.getAttribute('aria-label'))).toEqual(['AI', 'Your subjects']);
+  expect(within(screen.getByRole('navigation', { name: 'Subjects' })).getAllByRole('button').map((b) => b.textContent || b.getAttribute('aria-label'))).toEqual(['AI']);
   expect(screen.getByRole('heading', { name: 'Understand AI' })).toBeTruthy();
 });
 test('Done removes only that card, adds progress and can be undone', async () => {

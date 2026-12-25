@@ -18,6 +18,12 @@ export interface Step {
   /** Places other videos in this step, by their titles. */
   has: Match;
   not?: Match;
+  /** Made by the person: its name says which titles fit. */
+  own?: boolean;
+  /** The person chose the main lessons, so they count in every language. */
+  chosen?: boolean;
+  /** Its place in the ready-made subject. When a title fits more steps, the first of these gets it, in whatever order a person learns. */
+  rank?: number;
 }
 /** A pattern, or anything else that can say if a title fits. */
 export interface Match { test(title: string): boolean }
@@ -30,6 +36,8 @@ export interface Subject {
   oldest?: string;
   /** Only videos that fit a step may appear, also in Explore and Shorts. */
   lessonsOnly?: boolean;
+  /** Ready-made steps that the person took out. Their videos stay out as well. */
+  off?: Step[];
   /** For a subject a person made: is a title of one of its teachers about it? */
   near?: Match;
 }
@@ -86,8 +94,10 @@ export interface PathState {
   stepId: string;
   done: string[];
   easy: boolean;
-  /** Finished videos of the current step, in a subject that has no main lessons. */
+  /** Finished videos of the current step, when it has no main lessons. */
   count?: number;
+  /** Steps that were passed before the person changed the order. They are not opened again. */
+  past?: string[];
 }
 
 /** Where a video stopped. */
@@ -124,7 +134,28 @@ export interface OwnSubject {
   steps: string[];
   /** Videos that were searched for a step, by the ID of the step. */
   more?: Record<string, string[]>;
+  /** Main lessons the person chose, by the ID of the step. */
+  mains?: Record<string, string[]>;
   madeAt: number;
+}
+
+/** One step of a ready-made subject after a person changed the steps. What is missing is still the original. */
+export interface StepEdit {
+  /** `new-…` for a step the person added. */
+  id: string;
+  name?: string;
+  main?: string[];
+  /** Videos that were searched for a step the person added. */
+  more?: string[];
+}
+/** What a person changed in a ready-made subject. The original stays in the catalog, so it can always come back. */
+export interface SubjectEdit {
+  id: ReadyId;
+  name?: string;
+  /** All steps, in the person's order. */
+  steps?: StepEdit[];
+  /** Teachers whose videos the person does not want in this subject. */
+  without?: string[];
 }
 
 export type Why = 'main' | 'step' | 'next' | 'topic' | 'channel';

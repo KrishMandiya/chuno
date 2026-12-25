@@ -15,7 +15,7 @@ export const focusOf = ({ subjects, focus = FIRST_FOCUS }: Pick<Settings, 'subje
 /** Turns a subject on or off. Its place in focus goes with it. */
 export function follow(s: Settings, id: SubjectId, on: boolean): Settings {
   const others = s.subjects.filter((x) => x !== id), subjects = on ? [...others, id].sort((a, b) => rank(a) - rank(b)) : others;
-  if (subjects.length > MAX_FOLLOWED || !subjects.length) return s;
+  if (subjects.length > MAX_FOLLOWED) return s;
   return { ...s, subjects, ...(s.focus ? { focus: s.focus.filter((x) => subjects.includes(x)) } : {}) };
 }
 /** With two in focus already, the one that was chosen first makes room. */

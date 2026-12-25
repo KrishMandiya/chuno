@@ -289,6 +289,23 @@ form { display: grid; gap: 14px; justify-items: start; }
 .subject-form > .button.main { margin-top: 22px; }
 .own-steps { display: grid; gap: 8px; margin-top: 16px; }
 
+.subject-list .open, .lessons.edit .open { flex: 1; min-width: 0; width: auto; height: auto; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.subject-list .open { min-height: 66px; padding: 11px 16px; color: var(--ink); font-size: 16px; font-weight: 400; }
+.lessons.edit .open { min-height: 58px; padding: 7px 14px 7px 4px; }
+.lessons.edit .open b { padding: 0; }
+.lessons.edit li:not(:has(.grip)) :is(.open, b) { padding-left: 14px; }
+.open > span { min-width: 0; }
+.open .quiet { display: block; font-size: 14px; line-height: 1.35; }
+.open svg { width: 20px; height: 20px; color: var(--faint); }
+.adding li { padding: 11px 10px 11px 16px; gap: 12px; min-height: 66px; }
+.adding li > span { flex: 1; min-width: 0; }
+.adding li > button { min-height: 44px; padding: 0 14px 0 10px; border-radius: 14px; background: var(--bg); color: var(--ink); display: flex; align-items: center; gap: 4px; }
+.adding svg { width: 18px; height: 18px; }
+.subject-form .lessons { margin-top: 14px; }
+.subject-form > .button:not(.main), .subject-form > .link { margin-top: 12px; }
+.subject-form > .trouble { margin: 12px 0 0; }
+.save { position: sticky; bottom: 0; margin: 14px -20px 0; padding: 12px 20px calc(14px + env(safe-area-inset-bottom)); background: var(--bg); box-shadow: 0 -1px 0 var(--line); }
+
 /* Sheets and toast */
 .sheet { border: 0; padding: 24px 20px calc(26px + env(safe-area-inset-bottom)); background: var(--bg); color: var(--ink); width: min(480px, 100vw); max-width: none; max-height: 88vh; margin: auto auto 0; border-radius: 28px 28px 0 0; }
 .sheet::backdrop { background: #0008; }

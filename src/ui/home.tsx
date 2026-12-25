@@ -1,11 +1,11 @@
 import type { ComponentChildren } from 'preact';
 import { useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
-import { isReady, subject } from '../catalog/subjects';
+import { subject } from '../catalog/subjects';
 import { coursesInOrder } from '../courses/build';
 import { buildFeed } from '../feed/build';
-import { currentStep, remaining, stepIndex } from '../feed/path';
+import { currentStep, nextStep, remaining, stepIndex } from '../feed/path';
 import { focusOf } from '../subjects/followed';
-import type { FeedItem, OwnId, SubjectId, Topic, Video } from '../types';
+import type { FeedItem, SubjectId, Topic, Video } from '../types';
 import { pathOf, progress, unit, type AppData, type Data } from './data';
 import { listed, minutes } from './format';
 import { courseForStep, Courses } from './courses';
@@ -28,7 +28,7 @@ function SubjectCard({ data, id, onOpen }: { data: Data; id: SubjectId; onOpen: 
   const { done, all } = progress(data, id);
   const name = step?.name ?? 'All steps finished', at = `${stepIndex(path) + 1} of ${s.steps.length}`;
   return (
-    <button class="step-card" aria-label={step ? `${s.name}, step ${at}: ${name}. ${done} of ${all} ${unit(id)} done` : `${s.name}: ${name}`} onClick={onOpen}>
+    <button class="step-card" aria-label={step ? `${s.name}, step ${at}: ${name}. ${done} of ${all} ${unit(data, id)} done` : `${s.name}: ${name}`} onClick={onOpen}>
       <span class="head"><span data-subject>{s.name}</span>{step && <span>{at}</span>}</span>
       <b>{name}</b>
       {step && <Bars done={done} all={all} />}
@@ -36,7 +36,7 @@ function SubjectCard({ data, id, onOpen }: { data: Data; id: SubjectId; onOpen: 
   );
 }
 
-function StepPanel({ app, id, onSteps, onCourse, onToast, findMore }: { app: AppData; id: SubjectId; onSteps: () => void; onCourse: (id: string) => void; onToast: (text: string) => void; findMore: (id: OwnId) => Promise<void> }) {
+function StepPanel({ app, id, onSteps, onCourse, onToast, findMore }: { app: AppData; id: SubjectId; onSteps: () => void; onCourse: (id: string) => void; onToast: (text: string) => void; findMore: (id: SubjectId) => Promise<void> }) {
   const s = subject(id), path = pathOf(app.data, id), k = stepIndex(path), step = s.steps[k];
   const [busy, setBusy] = useState(false);
   if (!step) {
@@ -48,7 +48,7 @@ function StepPanel({ app, id, onSteps, onCourse, onToast, findMore }: { app: App
       </section>
     );
   }
-  const { done, all } = progress(app.data, id), next = s.steps[k + 1], own = !isReady(id), stays = own && !next; // the last step of an own subject stays open
+  const { done, all } = progress(app.data, id), next = nextStep(path), byVideos = !step.main.length, stays = byVideos && !next; // a last step without main lessons stays open
   const finished = done >= all && !stays;
   const course = courseForStep(app.data, id, step.id);
   const { data } = app, left = remaining(path, data.removed, data.settings!.langs, data.gone).reduce((sum, x) => sum + (data.videos.get(x)?.seconds ?? 0) - (data.places.get(x)?.at ?? 0), 0);
@@ -57,7 +57,7 @@ function StepPanel({ app, id, onSteps, onCourse, onToast, findMore }: { app: App
     <section class="panel large">
       <span class="quiet">Step {k + 1} of {s.steps.length}</span>
       <h2>{step.name}</h2>
-      <p class="quiet">{`${stays ? 'This is the last step. It stays open, and new videos come here.' : `${done} of ${all} ${unit(id)} ${own ? 'finished' : 'done'}${left > 0 ? `, ${minutes(left)} to go` : ''}.`}${next && !finished ? ` Finish them to open ${next.name}.` : ''}${step.note ? ` ${step.note}` : ''}`}</p>
+      <p class="quiet">{`${stays ? 'This is the last step. It stays open, and new videos come here.' : `${done} of ${all} ${unit(app.data, id)} ${byVideos ? 'finished' : 'done'}${left > 0 ? `, ${minutes(left)} to go` : ''}.`}${next && !finished ? ` Finish them to open ${next.name}.` : ''}${step.note ? ` ${step.note}` : ''}`}</p>
       {!stays && <Bars done={done} all={all} />}
       <div class="buttons">
         {finished && <button class="button main wide" onClick={skip}>{next ? `Open ${next.name}` : 'Finish this path'}</button>}
@@ -65,7 +65,7 @@ function StepPanel({ app, id, onSteps, onCourse, onToast, findMore }: { app: App
         <button class={finished || stays ? 'button wide' : 'button'} onClick={onSteps}>See all steps</button>
         {!finished && !stays && <button class="button" onClick={skip}>I know this step</button>}
         {course && <button class="button wide" onClick={() => onCourse(course.course.id)}>{`Follow a course: ${course.course.name}`}</button>}
-        {!isReady(id) && <button class="button wide" disabled={busy} onClick={() => { setBusy(true); void findMore(id).finally(() => setBusy(false)); }}>{busy ? 'Searching' : 'Find more videos for this step'}</button>}
+        {step.own && <button class="button wide" disabled={busy} onClick={() => { setBusy(true); void findMore(id).finally(() => setBusy(false)); }}>{busy ? 'Searching' : 'Find more videos for this step'}</button>}
       </div>
     </section>
   );
@@ -93,8 +93,8 @@ interface HomeProps {
   onSettings: () => void;
   onSubjects: () => void;
   onToast: (text: string) => void;
-  /** Searches YouTube once for the current step of an own subject. */
-  findMore: (id: OwnId) => Promise<void>;
+  /** Searches YouTube once for the current step, when the person made it. */
+  findMore: (id: SubjectId) => Promise<void>;
   /** New videos are on their way. */
   updating: boolean;
 }
@@ -115,7 +115,7 @@ export function Home({ app, tab, onTab, feed, onFeed, day, today, explore, onRem
   }, [key, data.videos]);
   const resume = [...data.places.values()].sort((a, b) => b.when - a.when).map((p) => ({ p, v: data.videos.get(p.id) }))
     .find(({ v }) => v && (shown.includes(v.subject) || !followed.includes(v.subject)) && !data.removed.has(v.id) && !pathOf(data, v.subject).done.includes(v.id));
-  const nextNames = shown.flatMap((id) => subject(id).steps[stepIndex(pathOf(data, id)) + 1]?.name ?? []);
+  const nextNames = shown.flatMap((id) => nextStep(pathOf(data, id))?.name ?? []);
 
   // The names can be wider than the screen. The chosen one is always shown whole.
   const names = useRef<HTMLElement>(null), cards = useRef<HTMLElement>(null);
@@ -135,6 +135,7 @@ export function Home({ app, tab, onTab, feed, onFeed, day, today, explore, onRem
         <button class="round" aria-label="Settings" onClick={onSettings}><Icon name="settings" /></button>
       </header>
       {line}
+      {!followed.length ? <Message title="Choose what to learn" text="Pick a ready-made subject, or make your own."><button class="button main" onClick={onSubjects}>Choose subjects</button></Message> : <>
       <div class="feeds" role="group" aria-label="Feed">
         <button aria-pressed={feed === 'steps'} onClick={() => onFeed('steps')}>My steps</button>
         <button aria-pressed={feed === 'explore'} onClick={() => onFeed('explore')}>Explore</button>
@@ -154,12 +155,13 @@ export function Home({ app, tab, onTab, feed, onFeed, day, today, explore, onRem
           <FeedList key={`${tab}-${data.version}`} data={data} items={items} showSubject={shown.length > 1} onOpen={onOpen} onDone={onDone} />
           <footer>
             <p class="quiet">
-              {`That is everything for ${shown.length > 1 ? 'these steps' : 'this step'}.${nextNames.length ? ` Finish ${shown.length === 1 && !isReady(shown[0]!) ? 'five videos' : 'the main lessons'} to open ${listed(nextNames)}.` : ''}`}
+              {`That is everything for ${shown.length > 1 ? 'these steps' : 'this step'}.${nextNames.length ? ` Finish ${shown.length === 1 && currentStep(pathOf(data, shown[0]!))?.main.length === 0 ? 'five videos' : 'the main lessons'} to open ${listed(nextNames)}.` : ''}`}
             </p>
             <p class="quiet">Videos and pictures from YouTube</p>
           </footer>
         </>
       ))}
+      </>}
     </main>
   );
 }

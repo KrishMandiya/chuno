@@ -1,7 +1,7 @@
 import { subject } from '../catalog/subjects';
 import type { FeedItem, Lang, PathState, SubjectId, Video } from '../types';
 import { judge } from './judge';
-import { mainsFor, remaining, stepIndex } from './path';
+import { mainsFor, nextStep, remaining, stepIndex } from './path';
 import { level, mayEnter, placeVideo } from './place';
 import { inOrder } from './series';
 import { steady } from './steady';
@@ -59,7 +59,7 @@ export function buildFeed({ videos, paths, removed, langs, gone, day, focus = []
       .sort((a, b) => a.order - b.order || (a.v.id < b.v.id ? -1 : 1))
       .map(({ v }) => v);
 
-    const after = steps[k + 1];
+    const after = nextStep(p);
     return { inFocus, now: [...mains, ...inOrder(extras, courses).map((video): FeedItem => ({ video, why: 'step', stepName: step.name }))], next: after ? asItems(mainsFor(after, langs, gone), 'next', after.name) : [] };
   });
 

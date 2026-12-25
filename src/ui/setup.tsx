@@ -5,13 +5,17 @@ import { Choices, LANGS, SUBJECT_CHOICES } from './choices';
 import { KeyField } from './key-field';
 import { PrivacyText } from './privacy';
 
-/** First-time setup: privacy, key, subjects, language. */
-export function Setup({ testKey, now, onFinish }: { testKey: (key: string) => Promise<void>; now: () => number; onFinish: (s: Settings) => void }) {
+/** Stands for a subject the person makes right after setup. */
+const OWN = 'own';
+const OWN_CHOICE = { id: OWN, name: 'Something else', text: 'Make your own subject about anything, right after setup' } as const;
+
+/** First-time setup: privacy, key, subjects, language. Nothing is chosen for the person. */
+export function Setup({ testKey, now, onFinish }: { testKey: (key: string) => Promise<void>; now: () => number; onFinish: (s: Settings, makeOwn: boolean) => void }) {
   const [part, setPart] = useState(1);
   const [agreed, setAgreed] = useState(false);
   const [privacyAt, setPrivacyAt] = useState(0);
   const [key, setKey] = useState('');
-  const [subjects, setSubjects] = useState<ReadyId[]>(['ai', 'content']);
+  const [subjects, setSubjects] = useState<(ReadyId | typeof OWN)[]>([]);
   const [langs, setLangs] = useState<Lang[]>(LANGS.map((l) => l.id));
   const next = (e: Event, then: () => void) => { e.preventDefault(); then(); };
 
@@ -35,13 +39,13 @@ export function Setup({ testKey, now, onFinish }: { testKey: (key: string) => Pr
       {part === 3 && (
         <form onSubmit={(e) => next(e, () => setPart(4))}>
           <h1>Choose your subjects</h1>
-          <p class="quiet">Choose up to {MAX_FOLLOWED}. You can change this later, and add a subject of your own.</p>
-          <Choices options={SUBJECT_CHOICES} chosen={subjects} onChange={setSubjects} max={MAX_FOLLOWED} />
+          <p class="quiet">Choose up to {MAX_FOLLOWED}. Later you can change everything in them, or remove them.</p>
+          <Choices options={[...SUBJECT_CHOICES, OWN_CHOICE]} chosen={subjects} onChange={setSubjects} max={MAX_FOLLOWED} />
           <button class="button main wide" disabled={!subjects.length}>Continue</button>
         </form>
       )}
       {part === 4 && (
-        <form onSubmit={(e) => next(e, () => onFinish({ key, privacyAt, subjects, langs }))}>
+        <form onSubmit={(e) => next(e, () => onFinish({ key, privacyAt, subjects: subjects.filter((s) => s !== OWN), focus: [], langs }, subjects.includes(OWN)))}>
           <h1>Choose your language</h1>
           <Choices options={LANGS} chosen={langs} onChange={setLangs} />
           <button class="button main wide" disabled={!langs.length}>Start</button>

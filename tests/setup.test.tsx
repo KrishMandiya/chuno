@@ -25,11 +25,29 @@ test('the whole setup, and the first feed', async () => {
   const { store, keys } = await fresh();
   await toSubjects('  AIza-test\n');
   expect(keys).toEqual(['AIza-test']);
+  // Nothing is chosen for the person.
+  expect(screen.getAllByRole('checkbox').filter((x) => (x as HTMLInputElement).checked)).toEqual([]);
+  expect((button('Continue') as HTMLButtonElement).disabled).toBe(true);
+  fireEvent.click(screen.getByRole('checkbox', { name: /^AI Using/ }));
+  fireEvent.click(screen.getByRole('checkbox', { name: /^Content/ }));
   fireEvent.click(button('Continue'));
   expect(await screen.findByRole('heading', { name: 'Choose your language' })).toBeTruthy();
   fireEvent.click(button('Start'));
   await screen.findByRole('main');
-  expect(await store.settings()).toMatchObject({ key: 'AIza-test', subjects: ['ai', 'content'], langs: ['hinglish', 'english'] });
+  expect(await store.settings()).toMatchObject({ key: 'AIza-test', subjects: ['ai', 'content'], focus: [], langs: ['hinglish', 'english'] });
+});
+test('a person can start with only a subject of their own', async () => {
+  const { store } = await fresh();
+  await toSubjects();
+  fireEvent.click(screen.getByRole('checkbox', { name: /^Something else/ }));
+  fireEvent.click(button('Continue'));
+  fireEvent.click(await screen.findByRole('button', { name: 'Start' }));
+  expect(await screen.findByLabelText('What do you want to get better at?')).toBeTruthy();
+  expect((await store.settings())!.subjects).toEqual([]);
+  fireEvent.click(button('Back')); // not now: Home says what to do
+  expect(await screen.findByRole('heading', { name: 'Choose what to learn' })).toBeTruthy();
+  fireEvent.click(button('Choose subjects'));
+  expect(await screen.findByRole('region', { name: 'Your subjects' })).toBeTruthy();
 });
 test('the key is hidden while typing, and can be shown', async () => {
   await fresh();
@@ -63,8 +81,6 @@ test('an empty key is not sent', async () => {
 test('at least one subject and one language', async () => {
   await fresh();
   await toSubjects();
-  fireEvent.click(screen.getByRole('checkbox', { name: /^AI Using/ }));
-  fireEvent.click(screen.getByRole('checkbox', { name: /^Content/ }));
   expect((button('Continue') as HTMLButtonElement).disabled).toBe(true);
   fireEvent.click(screen.getByRole('checkbox', { name: /^AI Using/ }));
   fireEvent.click(button('Continue'));
@@ -77,7 +93,7 @@ test('no more than five subjects can be chosen', async () => {
   await toSubjects();
   const box = (name: RegExp) => screen.getByRole('checkbox', { name }) as HTMLInputElement;
   expect(screen.getByText(/Choose up to 5/)).toBeTruthy();
-  for (const name of [/^Programming/, /^Business/, /^Communication/]) fireEvent.click(box(name));
+  for (const name of [/^AI Using/, /^Content/, /^Programming/, /^Business/, /^Communication/]) fireEvent.click(box(name));
   expect(box(/^AI\/ML/).disabled).toBe(true);
   expect(box(/^Business/).disabled).toBe(false); // a chosen one can still be turned off
   fireEvent.click(box(/^Business/));

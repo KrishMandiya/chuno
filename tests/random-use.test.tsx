@@ -3,16 +3,18 @@ import { act, cleanup, render, waitFor } from '@testing-library/preact';
 import { afterEach, expect, test } from 'vitest';
 import { CHANNELS } from '../src/catalog/channels';
 import { COURSES } from '../src/catalog/playlists';
-import { LESSONS, setOwnSubjects, subject, SUBJECTS } from '../src/catalog/subjects';
+import { isChosen, LESSONS, setOwnSubjects, subject, SUBJECTS } from '../src/catalog/subjects';
 import { coursesInOrder } from '../src/courses/build';
 import { buildExplore } from '../src/explore/build';
 import { makeTopic } from '../src/explore/topics';
 import { buildFeed } from '../src/feed/build';
+import { teachersOf } from '../src/feed/channels';
 import { mainsFor, stepIndex } from '../src/feed/path';
 import { createPlaces } from '../src/player/place';
 import { buildShorts } from '../src/shorts/build';
 import { openStore } from '../src/store/db';
 import { focusOf, follow, MAX_FOCUS, MAX_FOLLOWED, setFocus } from '../src/subjects/followed';
+import { removedSteps } from '../src/subjects/edit';
 import type { SubjectId, Video } from '../src/types';
 import { pathOf, progress, useAppData, type AppData, type Data } from '../src/ui/data';
 import { NOW, settings } from './app-helpers';
@@ -23,7 +25,7 @@ import { catalogVideos, video } from './helpers';
  * A failure prints its number, and the same number always does the same things.
  */
 const PEOPLE = 24, ACTIONS = 45;
-const CAN_UNDO = new Set(['done', 'done explore', 'not useful', 'too hard', 'show all', 'skip', 'jump', 'remove topic', 'remove lesson']);
+const CAN_UNDO = new Set(['done', 'done explore', 'not useful', 'too hard', 'show all', 'skip', 'jump', 'remove topic', 'remove lesson', 'remove step']);
 afterEach(() => { cleanup(); setOwnSubjects([]); });
 
 /** The same numbers for the same seed. */
@@ -49,7 +51,6 @@ const doneOf = (d: Data) => new Set(d.paths.flatMap((p) => p.done));
 /** What must be true at any moment. */
 function check(d: Data) {
   const { subjects, langs } = d.settings!, done = doneOf(d), hidden = new Set(d.channels.filter((c) => c.choice === 'hidden').map((c) => c.id));
-  expect(subjects.length).toBeGreaterThan(0);
   expect(subjects.length).toBeLessThanOrEqual(MAX_FOLLOWED);
   expect(new Set(subjects).size).toBe(subjects.length);
   expect(focusOf(d.settings!).length).toBeLessThanOrEqual(MAX_FOCUS);
@@ -58,7 +59,7 @@ function check(d: Data) {
     expect(new Set(list.map((v) => v.id)).size, `${name}: no video twice`).toBe(list.length);
     for (const v of list) {
       if (done.has(v.id) || d.refused.has(v.id) || hidden.has(v.channelId) || !subjects.includes(v.subject)) throw new Error(`${name} shows ${v.id} "${v.title}" (${v.subject}): done ${done.has(v.id)}, refused ${d.refused.has(v.id)}, hidden ${hidden.has(v.channelId)}, followed ${subjects.includes(v.subject)}`);
-      if (!langs.includes(v.lang) && !LESSONS.has(v.id)) throw new Error(`${name} shows ${v.id} in another language`);
+      if (!langs.includes(v.lang) && !LESSONS.has(v.id) && !isChosen(v.id)) throw new Error(`${name} shows ${v.id} in another language`);
     }
   }
   for (const s of subjects) {
@@ -78,7 +79,7 @@ const sorted = <T extends object>(list: T[], key: (x: T) => string) => [...list]
 /** Everything a person made, in a fixed order, to compare the screen with what is saved. */
 const own = (d: Data) => ({
   settings: d.settings, paths: sorted(d.paths, (p) => p.subject).filter((p) => p.done.length || p.easy || p.count || p.stepId !== subject(p.subject).steps[0]!.id).map(({ count = 0, ...p }) => ({ ...p, count })), refused: [...d.refused].sort(), saved: sorted(d.saved, (s) => s.id),
-  courses: sorted(d.courses, (c) => c.id), topics: sorted(d.topics, (t) => t.id), mine: d.mine, channels: sorted(d.channels, (c) => c.id), places: sorted([...d.places.values()], (p) => p.id),
+  courses: sorted(d.courses, (c) => c.id), topics: sorted(d.topics, (t) => t.id), mine: d.mine, edits: sorted(d.edits, (e) => e.id), channels: sorted(d.channels, (c) => c.id), places: sorted([...d.places.values()], (p) => p.id),
 });
 
 async function person(seed: number) {
@@ -95,6 +96,7 @@ async function person(seed: number) {
   render(<Probe />);
   await waitFor(() => expect(app).toBeTruthy());
   const d = () => app!.current(), did: string[] = [];
+  const some = () => (d().settings!.subjects.length ? r.of(d().settings!.subjects) : 'ai'), anyStep = (s: SubjectId) => r.of(subject(s).steps).id;
 
   const actions: [string, () => unknown][] = [
     ['done', () => { const f = feedOf(d(), d().settings!.subjects); if (f.length) return app!.done(f[r.upTo(Math.min(f.length, 6))]!.video.id); }],
@@ -103,13 +105,13 @@ async function person(seed: number) {
     ['seen', () => { const f = shortsOf(d()); if (f.length) app!.seen(f[0]!.id); }],
     ['not useful', () => { const f = feedOf(d(), d().settings!.subjects); if (f.length) app!.notUseful(r.of(f).video.id, r.chance(0.3) ? d().courses[0]?.id : undefined); }],
     ['too hard', () => { const f = feedOf(d(), d().settings!.subjects); if (f.length) app!.tooHard(f[0]!.video.id); }],
-    ['show all', () => app!.showAll(r.of(d().settings!.subjects))],
-    ['skip', () => app!.skip(r.of(d().settings!.subjects))],
-    ['jump', () => { const s = r.of(d().settings!.subjects); app!.jump(s, r.of(subject(s).steps).id); }],
+    ['show all', () => app!.showAll(some())],
+    ['skip', () => app!.skip(some())],
+    ['jump', () => { const s = some(); app!.jump(s, anyStep(s)); }],
     ['undo', () => app!.undo()],
     ['place', () => app!.remember(r.of([...d().videos.keys()]), r.upTo(1000))],
     ['save', () => app!.toggleSaved(r.of([...d().videos.keys()]))],
-    ['topic', () => app!.addTopic(makeTopic(r.of(['hooks', 'agents', 'python']), r.of(['hooks', 'agents', 'python']), [r.of(d().settings!.subjects)], now()))],
+    ['topic', () => app!.addTopic(makeTopic(r.of(['hooks', 'agents', 'python']), r.of(['hooks', 'agents', 'python']), [some()], now()))],
     ['remove topic', () => { const t = d().topics[0]; if (t) app!.removeTopic(t.id); }],
     ['course', () => app!.makeCourse(r.of(['Mine', 'Python']), [r.of(strangers), r.of(uploads)])],
     ['add lesson', () => { const c = d().courses[0]; if (c) app!.addLessons(c.id, [r.of(strangers), r.of(POOL)]); }],
@@ -117,14 +119,24 @@ async function person(seed: number) {
     ['move lesson', () => { const c = d().courses[0]; if (c?.ids.length) app!.moveLesson(c.id, r.of(c.ids), r.upTo(c.ids.length)); }],
     ['delete course', () => { const c = d().courses[0]; if (c && r.chance(0.4)) app!.deleteCourse(c.id); }],
     ['keep', () => app!.keep(r.of(strangers))],
-    ['trust', () => app!.trustChannel({ channelId: r.of([...strangers, ...uploads]).channelId, lang: 'english' }, [r.of(d().settings!.subjects)])],
+    ['trust', () => app!.trustChannel({ channelId: r.of([...strangers, ...uploads]).channelId, lang: 'english' }, [some()])],
     ['hide', () => { const v = r.of([...d().videos.values()]); app!.hideChannel(v); }],
     ['forget channel', () => { const c = d().channels[0]; if (c) app!.forgetChannel(c.id); }],
     ['follow', () => app!.saveSettings(follow(d().settings!, r.of([...SUBJECTS.map((s) => s.id), ...d().mine.map((s) => s.id)]), r.chance(0.65)))],
-    ['focus', () => app!.saveSettings(setFocus(d().settings!, r.of(d().settings!.subjects), r.chance(0.7)))],
+    ['focus', () => app!.saveSettings(setFocus(d().settings!, some(), r.chance(0.7)))],
     ['language', () => app!.saveSettings({ ...d().settings!, langs: r.of([['english'], ['hinglish'], ['hinglish', 'english']] as const).slice() as Video['lang'][] })],
     ['own subject', () => { if (d().mine.length < 4) app!.addSubject({ name: r.of(['Photoshop', 'Cooking']), teachers: [{ id: r.of([...strangers, ...uploads]).channelId, lang: 'english' }], steps: r.chance(0.5) ? [] : ['Layers', 'Knife skills'] }); }],
-    ['change subject', () => { const s = d().mine[0]; if (s) app!.changeSubject({ ...s, name: r.of(['Photoshop', 'Kitchen']), steps: r.of([[], ['Layers'], ['Knife', 'Layers', 'Skills']]) }); }],
+    ['rename subject', () => app!.renameSubject(some(), r.of(['Photoshop', 'Kitchen', '']))],
+    ['move step', () => { const s = some(); app!.changeSteps(s, { move: anyStep(s), to: r.upTo(subject(s).steps.length) }); }],
+    ['add step', () => app!.changeSteps(some(), { add: r.of(['Cursor', 'Layers', 'Python', 'Editing']) })],
+    ['rename step', () => { const s = some(); app!.changeSteps(s, { rename: anyStep(s), name: r.of(['Mine', 'Agents', 'Knife']) }); }],
+    ['remove step', () => { const s = some(); app!.changeSteps(s, { remove: anyStep(s) }); }],
+    ['step back', () => { const e = d().edits[0], out = removedSteps(e); if (out.length) app!.changeSteps(e!.id, { back: out[0]!.id }); }],
+    ['lessons', () => { const s = some(); app!.setLessons(s, anyStep(s), r.chance(0.2) ? undefined : [r.of(strangers), r.of(uploads), r.of(POOL)].slice(r.upTo(3)).map((v) => v.id), [...strangers, ...uploads].slice(0, 9)); }],
+    ['teachers', () => { const s = some(), t = [...teachersOf([s], d().channels, d().mine, d().edits).values()]; if (t.length > 1) app!.setTeachers(s, [...t.slice(1), { id: r.of(strangers).channelId, lang: 'english' as const }].map(({ id, lang }) => ({ id, lang })), [t[0]!.id]); }],
+    ['original', () => { const e = d().edits[0]; if (e && r.chance(0.5)) app!.resetSubject(e.id); }],
+    ['remove subject', () => { if (r.chance(0.4)) app!.removeSubject(some()); }],
+    ['add subject', () => { app!.followSubject(r.of([...SUBJECTS.map((s) => s.id), ...d().mine.map((s) => s.id)])); }],
     ['more for a step', () => { const s = d().mine[0]; if (s) app!.addToStep(s.id, subject(s.id).steps[0]!.id, [r.of(strangers)]); }],
     ['delete subject', () => { const s = d().mine[0]; if (s && r.chance(0.4)) return app!.deleteSubject(s.id); }],
     ['restart', async () => { await app!.readAgain(); }],

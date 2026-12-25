@@ -1,16 +1,16 @@
-import { subject } from '../catalog/subjects';
+import { isReady, subject } from '../catalog/subjects';
 import { ADVERT, OWN_JUNK, SKIP } from '../catalog/words';
 import { SHORT_SECONDS } from '../feed/judge';
 import { searchWords, type SearchOptions } from '../search/youtube';
 import { isAbout, isNear, mentions } from '../search/words';
-import type { Lang, OwnId, OwnSubject, PathState, Step, Subject, Video } from '../types';
+import type { Lang, OwnSubject, Step, Subject, SubjectId, Video } from '../types';
 
 export const MAX_STEPS = 8;
 export const MAX_TEACHERS = 8;
 const SHOWN_TEACHERS = 10;
 const ASKED_TEACHERS = 16;
 
-const stepOf = (id: string, name: string, o: OwnSubject, test: (title: string) => boolean): Step => ({ id, name, main: [], more: o.more?.[id] ?? [], has: { test } });
+const stepOf = (id: string, name: string, o: OwnSubject, test: (title: string) => boolean): Step => ({ id, name, main: o.mains?.[id] ?? [], more: o.more?.[id] ?? [], own: true, ...(o.mains?.[id] ? { chosen: true } : {}), has: { test } });
 
 const EASY = /beginner|\bbasics?\b|fundamentals|introduction|getting started|explained|for everyone|from (?:zero|scratch)|step.by.step|\bkaise\b|what (?:is|are)\b|\beasy\b|\bsimple\b|\bfirst\b/i;
 const HARD = /\badvanced?\b|master ?class|\bmastery?\b|\bexperts?\b|deep dive|\bpro (?:level|tips?)\b|\bprofessional\b/i;
@@ -30,14 +30,6 @@ export function cleanSteps(text: string): string[] {
   const names = new Map<string, string>();
   for (const line of text.split('\n')) { const name = line.trim().replace(/\s+/g, ' ').slice(0, 60), key = name.toLowerCase(); if (name && !names.has(key)) names.set(key, name); }
   return [...names.values()].slice(0, MAX_STEPS);
-}
-
-/** Keeps the person at their step after the steps were changed. */
-export function movedStep(p: PathState, before: OwnSubject, after: OwnSubject): PathState {
-  const steps = toSubject(after).steps;
-  if (p.stepId === 'end' || steps.some((s) => s.id === p.stepId)) return p;
-  const at = toSubject(before).steps.findIndex((s) => s.id === p.stepId);
-  return { ...p, stepId: steps[Math.min(Math.max(0, at), steps.length - 1)]!.id };
 }
 
 /** Clear clickbait, adverts, and languages the person did not ask for. */
@@ -87,9 +79,9 @@ export async function findTeachers(o: SearchOptions, name: string, langs: Lang[]
 }
 
 /** Searches YouTube once for a step that needs more videos. */
-export async function readMore(o: SearchOptions, id: OwnId, step: Step, langs: Lang[]): Promise<Video[]> {
+export async function readMore(o: SearchOptions, id: SubjectId, step: Step, langs: Lang[]): Promise<Video[]> {
   const { name } = subject(id), level = LEVELS.find((l) => l.id === step.id && l.name === step.name);
-  const words = level ? level.words.replace('*', name) : mentions(step.name, name) ? step.name : `${step.name} ${name}`;
+  const words = level ? level.words.replace('*', name) : isReady(id) ? `${step.name} tutorial` : mentions(step.name, name) ? step.name : `${step.name} ${name}`;
   const videos = await searchWords(o, words[0]!.toUpperCase() + words.slice(1), id, langs);
   return videos.filter((v) => !isPoor(v, `${name} ${step.name}`) && step.has.test(v.title) && (!level || isAbout(v, name)));
 }

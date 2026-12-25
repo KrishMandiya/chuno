@@ -220,9 +220,17 @@ export const VIDEO_LANG: Record<string, Lang> = Object.fromEntries([
 /** The other subjects were made by the person. */
 export const isReady = (id: SubjectId): id is ReadyId => !id.startsWith('my-');
 
+/** Where a lesson was put by a person, and its language when it is one of ours. */
+export interface ChosenPlace { subject: SubjectId; step: string; lang?: Lang }
+
 let own = new Map<SubjectId, Subject>();
-/** Called when own subjects are read or changed, so everything below knows them. */
-export const setOwnSubjects = (list: Subject[]): void => { own = new Map(list.map((s) => [s.id, s])); };
+let chosen = new Map<string, ChosenPlace>();
+/** Called when own or changed subjects are read or changed, so everything below knows them. */
+export function setOwnSubjects(list: Subject[]): void {
+  own = new Map(list.map((s) => [s.id, s]));
+  chosen = new Map();
+  for (const s of list) for (const x of s.steps) if (x.chosen) for (const id of x.main) if (!chosen.has(id)) chosen.set(id, { subject: s.id, step: x.id });
+}
 
 const find = (id: SubjectId): Subject | undefined => own.get(id) ?? SUBJECTS.find((s) => s.id === id);
 export const isKnown = (id: SubjectId): boolean => find(id) !== undefined;
@@ -235,11 +243,14 @@ export function subject(id: SubjectId): Subject {
 /** Every lesson of a step that was chosen by a person. */
 export const lessonsOfStep = (x: Step): string[] => [...new Set([...x.main, ...Object.values(x.only ?? {}).flat(), ...x.more])];
 
-/** Every lesson chosen by a person for these subjects, main lessons first. */
-export function pickedIds(subjects: SubjectId[] = SUBJECTS.map((s) => s.id)): string[] {
-  const steps = SUBJECTS.filter((s) => subjects.includes(s.id)).flatMap((s) => s.steps);
+/** Every lesson chosen for these subjects, main lessons first. `changed` are subjects as the person made or changed them. */
+export function pickedIds(subjects: SubjectId[] = SUBJECTS.map((s) => s.id), changed: Subject[] = []): string[] {
+  const steps = subjects.flatMap((id) => (changed.find((s) => s.id === id) ?? find(id))?.steps ?? []);
   return [...new Set([...steps.flatMap((x) => x.main), ...steps.flatMap(lessonsOfStep)])];
 }
 
 /** Where each chosen lesson belongs. */
-export const LESSONS = new Map(SUBJECTS.flatMap((s) => s.steps.flatMap((x, step) => lessonsOfStep(x).map((id) => [id, { subject: s.id, step, lang: VIDEO_LANG[id]! }] as const))));
+export const LESSONS = new Map(SUBJECTS.flatMap((s) => s.steps.flatMap((x) => lessonsOfStep(x).map((id) => [id, { subject: s.id, step: x.id, lang: VIDEO_LANG[id]! }] as const))));
+/** Where a lesson was put by hand: by the person, or else by us. */
+export const placeByHand = (id: string): ChosenPlace | undefined => chosen.get(id) ?? LESSONS.get(id);
+export const isChosen = (id: string): boolean => chosen.has(id);

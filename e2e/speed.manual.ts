@@ -1,11 +1,11 @@
 // Not part of the test run: npx playwright test --config e2e/manual.config.ts speed
-import { expect, setUp, test } from './youtube';
+import { addSubject, expect, setUp, test } from './youtube';
 
 test('speed with five subjects on a slow phone', async ({ page }) => {
   test.setTimeout(120_000);
   await setUp(page);
   await page.getByRole('button', { name: 'Your subjects' }).tap();
-  for (const s of [/^Programming/, /^AI\/ML/, /^Business/]) await page.getByRole('checkbox', { name: s }).check();
+  for (const name of ['Programming', 'AI/ML', 'Business']) await addSubject(page, name);
   await page.getByRole('button', { name: 'Back to feed' }).tap();
   const count = () => page.evaluate(() => new Promise<number>((done) => { const r = indexedDB.open('focus-feed'); r.onsuccess = () => { const q = r.result.transaction('videos').objectStore('videos').count(); q.onsuccess = () => { r.result.close(); done(q.result); }; }; }));
   let before = -1;

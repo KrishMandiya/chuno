@@ -16,7 +16,7 @@ export const judge = (v: Video): Verdict => (v.seconds <= SHORT_SECONDS ? no('sh
 
 /** The same check without the length, for Shorts. */
 export function judgeWords(v: Video): Verdict {
-  if (v.picked) return { ok: true };
+  if (v.picked) return isLesson(v) ? { ok: true } : no('not a lesson');
   const { near, steps } = subject(v.subject);
   if (near) return has(v, OWN_JUNK) ? no('clickbait') : near.test(v.title) || steps.some((x) => x.more.includes(v.id)) ? { ok: true } : no('off-topic');
   if (JUNK.test(v.title)) return no('clickbait');
@@ -25,6 +25,7 @@ export function judgeWords(v: Video): Verdict {
   if (NOT_TOPIC[v.subject as ReadyId]?.test(v.title)) return no('different meaning');
   if (!isLesson(v)) return no('not a lesson');
   const topic = TOPIC[v.subject as ReadyId];
+  if (steps.some((x) => x.own && (x.more.includes(v.id) || x.has.test(v.title)))) return { ok: true }; // the person asked for exactly these words
   if (whole.get(v.channelId) !== v.subject && !topic.test(v.title) && !topic.test(v.tags.join(' , '))) return no('off-topic');
   return { ok: true };
 }

@@ -8,10 +8,10 @@ import { catalogVideos, video } from './helpers';
 
 const photoshop: OwnSubject = { id: 'my-1', name: 'Photoshop', teachers: [{ id: 'UCgfx', lang: 'english' }, { id: 'UCart', lang: 'english' }], steps: [], madeAt: 1 };
 const lesson = (title: string, o: object = {}) => video({ title, channelId: 'UCgfx', channelTitle: 'GFX Teacher', subject: 'my-1', fetchedAt: NOW, ...o });
-const nav = () => screen.getByRole('navigation', { name: 'Subjects' });
-const names = () => within(nav()).getAllByRole('button').map((b) => b.textContent!.trim()).filter(Boolean);
+const nav = () => screen.getByRole('navigation', { name: 'Subjects', hidden: true }); // also behind another screen
+const names = () => within(nav()).getAllByRole('button', { hidden: true }).map((b) => b.textContent!.trim()).filter(Boolean);
 const box = (name: RegExp, inside: HTMLElement) => within(inside).getByRole('checkbox', { name }) as HTMLInputElement;
-const openList = async () => { fireEvent.click(button('Your subjects', nav())); return screen.findByRole('region', { name: 'Your subjects' }); };
+const openList = async () => { fireEvent.click(button('Your subjects')); return screen.findByRole('region', { name: 'Your subjects' }); };
 const backHome = async () => { fireEvent.click(button('Back to feed')); await waitFor(() => expect(screen.queryByRole('region', { name: 'Your subjects' })).toBeNull()); };
 const type = (label: string, value: string) => fireEvent.input(screen.getByLabelText(label), { target: { value } });
 const inFeed = (id: string) => document.querySelector(`main [data-card="${id}"]`) !== null;
@@ -19,16 +19,24 @@ const saved = async (store: { settings: () => Promise<Settings | null> }) => (aw
 beforeEach(() => setOwnSubjects([]));
 
 /* Choosing subjects */
-test('a tick follows a ready-made subject, and it appears on Home', async () => {
+const toAdd = async () => { fireEvent.click(button('Add a subject', await openList())); return screen.findByRole('region', { name: 'Add a subject' }); };
+const inList = (list: HTMLElement) => within(list).queryAllByRole('button', { name: /^Edit / }).map((b) => b.getAttribute('aria-label')!.slice(5));
+const edit = async (name: string, list?: HTMLElement) => { fireEvent.click(button(`Edit ${name}`, list ?? await openList())); return screen.findByRole('region', { name: 'Edit subject' }); };
+const remove = async (page: HTMLElement) => { fireEvent.click(button('Remove this subject', page)); fireEvent.click(button('Remove', await screen.findByRole('dialog'))); await waitFor(() => expect(screen.queryByRole('region', { name: 'Edit subject' })).toBeNull()); };
+
+test('the list has only your subjects; a ready-made one is added with a tap', async () => {
   const { store } = await start();
   expect(names()).toEqual(['All', 'AI', 'Content']);
-  const list = await openList();
-  expect(box(/^AI Using/, list).checked).toBe(true);
-  expect(box(/^Programming/, list).checked).toBe(false);
-  fireEvent.click(box(/^Programming/, list));
+  let list = await openList();
+  expect(inList(list)).toEqual(['AI', 'Content']);
+  fireEvent.click(button('Add a subject', list));
+  const page = await screen.findByRole('region', { name: 'Add a subject' });
+  expect(within(page).queryByRole('button', { name: 'Add AI' })).toBeNull(); // it is there already
+  fireEvent.click(button('Add Programming', page));
   await waitFor(async () => expect((await saved(store)).subjects).toEqual(['ai', 'content', 'programming']));
+  list = await screen.findByRole('region', { name: 'Your subjects' });
+  await waitFor(() => expect(inList(list)).toEqual(['AI', 'Content', 'Programming']));
   await backHome();
-  expect(names()).toEqual(['All', 'AI', 'Content', 'Programming']);
   fireEvent.click(button('Programming', nav()));
   expect(screen.getByRole('heading', { name: 'Start with Python' })).toBeTruthy();
   expect(inFeed(subject('programming').steps[0]!.main[0]!)).toBe(true);
@@ -36,25 +44,149 @@ test('a tick follows a ready-made subject, and it appears on Home', async () => 
 test('new subjects are read from YouTube together, when the list is closed', async () => {
   const { asked, store } = await start({ videos: catalogVideos(NOW).filter((v) => v.subject === 'ai' || v.subject === 'content'), youtube: [] });
   await store.deleteChannelState(CHANNELS.find((c) => c.name === 'Bro Code')!.id);
-  const before = asked.length;
-  const list = await openList(), read = (s: 'programming' | 'business') => asked.slice(before).some((ids) => ids.includes(subject(s).steps[0]!.main[0]!));
-  fireEvent.click(box(/^Programming/, list));
-  fireEvent.click(box(/^Business/, list));
+  await new Promise((done) => setTimeout(done, 100)); // the first update has ended
+  const before = asked.length, read = (s: 'programming' | 'business') => asked.slice(before).some((ids) => ids.includes(subject(s).steps[0]!.main[0]!));
+  const list = await openList();
+  for (const name of ['Programming', 'Business']) {
+    fireEvent.click(button('Add a subject', list));
+    fireEvent.click(await screen.findByRole('button', { name: `Add ${name}` }));
+    await waitFor(() => expect(screen.queryByRole('region', { name: 'Add a subject' })).toBeNull());
+  }
   expect(read('programming')).toBe(false);
   await backHome();
   await waitFor(() => expect(read('programming') && read('business')).toBe(true));
 });
-test('at most 5 subjects, and the last one stays', async () => {
-  const { store } = await start({ settings: { ...settings, subjects: ['ai', 'content', 'programming', 'aiml', 'business'] }, prepare: async (s) => { await s.saveSubject(photoshop); } });
-  let list = await openList();
-  expect(box(/^Photoshop/, list).disabled).toBe(true);
-  expect(within(list).getByText(/You follow 5 subjects, which is the most/)).toBeTruthy();
-  fireEvent.click(box(/^Business/, list));
-  await waitFor(() => expect(box(/^Photoshop/, list).disabled).toBe(false));
-  for (const name of [/^Content/, /^Programming/, /^AI\/ML/]) { fireEvent.click(box(name, list)); await waitFor(() => expect(box(name, list).checked).toBe(false)); }
-  expect(box(/^AI Using/, list).disabled).toBe(true);
-  expect((await saved(store)).subjects).toEqual(['ai']);
+test('at most 5 subjects; removing one makes room, and its progress comes back with it', async () => {
+  const { store } = await start({ settings: { ...settings, subjects: ['ai', 'content', 'programming', 'aiml', 'business'] }, prepare: async (s) => { await s.saveSubject(photoshop); await s.savePath({ subject: 'business', stepId: subject('business').steps[2]!.id, done: ['x'], easy: false }); } });
+  let page = await toAdd();
+  expect((button('Add Photoshop', page) as HTMLButtonElement).disabled).toBe(true);
+  expect(within(page).getByText(/You follow 5 subjects, which is the most/)).toBeTruthy();
+  fireEvent.click(button('Back', page));
+  await waitFor(() => expect(screen.queryByRole('region', { name: 'Add a subject' })).toBeNull());
+  const list = screen.getByRole('region', { name: 'Your subjects' });
+  await remove(await edit('Business', list));
+  expect(await screen.findByText('Business is removed. You can add it again.')).toBeTruthy();
+  expect((await saved(store)).subjects).toEqual(['ai', 'content', 'programming', 'aiml']);
+  fireEvent.click(button('Add a subject', list));
+  page = await screen.findByRole('region', { name: 'Add a subject' });
+  expect((button('Add Photoshop', page) as HTMLButtonElement).disabled).toBe(false);
+  fireEvent.click(button('Add Business', page));
+  await waitFor(() => expect(inList(list)).toContain('Business'));
+  await backHome();
+  expect(screen.getByRole('button', { name: /^Business, step 3 of 6/ })).toBeTruthy();
 });
+test('also the last subject can be removed; Home then says what to do', async () => {
+  const { store } = await start({ settings: { ...settings, subjects: ['ai'] } });
+  await remove(await edit('AI'));
+  await waitFor(async () => expect((await saved(store)).subjects).toEqual([]));
+  await backHome();
+  expect(screen.getByRole('heading', { name: 'Choose what to learn' })).toBeTruthy();
+});
+
+/* Changing a ready-made subject */
+const rows = (page: HTMLElement) => [...page.querySelectorAll('.lessons.edit b')].map((b) => b.textContent);
+const openStep = async (name: string, page: HTMLElement) => { fireEvent.click([...page.querySelectorAll<HTMLElement>('.lessons.edit .open')].find((b) => b.querySelector('b')!.textContent === name)!); return screen.findByRole('region', { name: 'Edit step' }); };
+test('the name and the order of the steps', async () => {
+  const { store } = await start();
+  const page = await edit('AI');
+  expect(within(page).queryByRole('button', { name: 'Go back to the original' })).toBeNull();
+  type('Name of the subject', 'My AI');
+  fireEvent.blur(screen.getByLabelText('Name of the subject'));
+  await waitFor(() => expect(names()).toContain('My AI'));
+  const [one, two] = rows(page);
+  fireEvent.keyDown(button(`Move: ${two}`, page), { key: 'ArrowUp' });
+  await waitFor(() => expect(rows(page).slice(0, 2)).toEqual([two, one]));
+  await waitFor(async () => expect(await store.edits()).toMatchObject([{ id: 'ai', name: 'My AI', steps: [{ id: 'prompting' }, { id: 'understand' }, {}, {}, {}, {}, {}] }]));
+  // The step that was put first is learned now.
+  expect(within(page).getByText(/^You are here\./).closest('button')!.querySelector('b')!.textContent).toBe(two);
+  fireEvent.click(button('Go back to the original', page));
+  fireEvent.click(button('Go back', await screen.findByRole('dialog')));
+  await waitFor(async () => expect(await store.edits()).toEqual([]));
+  await waitFor(() => expect(rows(page).slice(0, 2)).toEqual([one, two]));
+  expect(names()).toContain('AI');
+});
+test('a step is added, renamed, removed, and brought back', async () => {
+  const { store } = await start({ videos: [...catalogVideos(NOW), video({ id: 'cursorvid01', title: 'Cursor in 20 minutes', channelId: CHANNELS[0]!.id, fetchedAt: NOW })] });
+  const page = await edit('AI'), count = rows(page).length;
+  fireEvent.click(button('Add a step', page));
+  type('Name of the step', 'Cursor');
+  fireEvent.click(button('Add step', await screen.findByRole('dialog')));
+  await waitFor(() => expect(rows(page).at(-1)).toBe('Cursor'));
+  let step = await openStep('Prompting', page);
+  type('Name of the step', 'cursor');
+  fireEvent.blur(screen.getByLabelText('Name of the step'));
+  expect(await screen.findByText(/Another one has this name already/)).toBeTruthy();
+  type('Name of the step', 'Good prompts');
+  fireEvent.click(button('Back to AI', step)); // leaving is enough
+  await waitFor(() => expect(rows(page)).toContain('Good prompts'));
+  await waitFor(() => expect(screen.queryByRole('region', { name: 'Edit step' })).toBeNull());
+  step = await openStep('Good prompts', page);
+  fireEvent.click(button('Remove this step', step));
+  await waitFor(() => expect(rows(page)).toHaveLength(count));
+  fireEvent.click(await screen.findByRole('button', { name: 'Undo' }));
+  await waitFor(() => expect(rows(page)).toContain('Good prompts'));
+  fireEvent.click(button('Remove this step', await openStep('Good prompts', page)));
+  fireEvent.click(await screen.findByRole('button', { name: 'Add back: Prompting' }));
+  await waitFor(() => expect(rows(page)[1]).toBe('Prompting'));
+  await waitFor(async () => expect((await store.edits())[0]!.steps).toHaveLength(count + 1));
+});
+test('main lessons: one is taken out, one is added from YouTube, and the feed follows', async () => {
+  const { store } = await start({ youtube: [{ id: 'mychoice001', title: 'A lesson I like' }] });
+  const [first, second] = subject('ai').steps[0]!.main as [string, string];
+  const page = await edit('AI'), step = await openStep('Understand AI', page);
+  const title = (id: string) => catalogVideos(NOW).find((v) => v.id === id)!.title;
+  fireEvent.click(button(`Remove: ${title(first)}`, step));
+  await waitFor(() => expect(rows(step)[0]).toBe(title(second)));
+  fireEvent.click(button('Add lessons', step));
+  const add = await screen.findByRole('region', { name: 'Add lessons' });
+  fireEvent.input(within(add).getByRole('searchbox'), { target: { value: 'lesson i like' } });
+  fireEvent.click(await within(add).findByRole('button', { name: 'Search YouTube' }));
+  fireEvent.click(await within(add).findByRole('button', { name: /A lesson I like/ }));
+  expect(await within(add).findByText('Understand AI: 4 lessons')).toBeTruthy();
+  fireEvent.click(button('Back to the step', add));
+  await waitFor(() => expect(rows(step).at(-1)).toBe('A lesson I like'));
+  await waitFor(async () => expect((await store.edits())[0]!.steps![0]!.main).toEqual([...subject('ai').steps[0]!.main]));
+  fireEvent.click(button('Back to AI', step));
+  await waitFor(() => expect(screen.queryByRole('region', { name: 'Edit step' })).toBeNull());
+  fireEvent.click(button('Back to subjects', page));
+  await waitFor(() => expect(screen.queryByRole('region', { name: 'Edit subject' })).toBeNull());
+  await backHome();
+  expect(inFeed('mychoice001')).toBe(true);
+  expect((await store.found()).map((f) => f.id)).toContain('mychoice001');
+});
+test('a step without main lessons asks for five videos, and the original lessons can come back', async () => {
+  await start();
+  const step = await openStep('Prompting', await edit('AI')), had = rows(step);
+  for (const t of had) { fireEvent.click(button(`Remove: ${t}`, step)); await waitFor(() => expect(rows(step)).not.toContain(t)); }
+  expect(within(step).getByText('None chosen. Any 5 finished videos open the next step.')).toBeTruthy();
+  fireEvent.click(button('Use the original lessons again', step));
+  await waitFor(() => expect(rows(step)).toEqual(had));
+});
+test('teachers of a ready-made subject: one leaves, a new one comes', async () => {
+  const { store } = await start({ youtube: [{ id: 'aiteacher01', title: 'AI tutorial for beginners' }], videos: catalogVideos(NOW) });
+  const page = await edit('AI'), ours = CHANNELS.find((c) => c.subjects[0] === 'ai')!;
+  fireEvent.click(button('Change teachers', page));
+  const list = await screen.findByRole('region', { name: 'Edit teachers' });
+  fireEvent.click(box(new RegExp(`^${ours.name}`), list));
+  fireEvent.click(button('Find more teachers', list));
+  fireEvent.click(await within(list).findByRole('checkbox', { name: /^New channel/ }));
+  fireEvent.click(button('Save teachers', list));
+  await waitFor(async () => expect(await store.edits()).toEqual([{ id: 'ai', without: [ours.id] }]));
+  expect(await store.choices()).toMatchObject([{ id: 'UCnew', choice: 'trusted', subjects: ['ai'] }]);
+  expect(await screen.findByText('Your teachers are saved.')).toBeTruthy();
+});
+test('the steps can be edited from See all steps, and Back returns to the feed', async () => {
+  await start();
+  fireEvent.click(button('AI', nav()));
+  fireEvent.click(button('See all steps'));
+  fireEvent.click(button('Edit steps', await screen.findByRole('dialog')));
+  const page = await screen.findByRole('region', { name: 'Edit subject' });
+  expect(screen.queryByRole('region', { name: 'Your subjects' })).toBeNull();
+  fireEvent.click(button('Back to feed', page));
+  await waitFor(() => expect(screen.queryByRole('region', { name: 'Edit subject' })).toBeNull());
+  expect(button('AI', nav()).getAttribute('aria-pressed')).toBe('true');
+});
+
 test('Settings shows what you follow and opens the same list', async () => {
   await start();
   fireEvent.click(button('Settings'));
@@ -72,7 +204,8 @@ test('with one or two subjects there is nothing to focus on', async () => {
   await start();
   const list = await openList();
   expect(within(list).queryByRole('group', { name: 'Focus' })).toBeNull();
-  fireEvent.click(box(/^Business/, list));
+  fireEvent.click(button('Add a subject', list));
+  fireEvent.click(await screen.findByRole('button', { name: 'Add Business' }));
   expect(await within(list).findByRole('group', { name: 'Focus' })).toBeTruthy();
 });
 test('focus: up to 2, and the one chosen first makes room', async () => {
@@ -107,8 +240,7 @@ test('a video that was finished in one subject is finished in the others', async
 /** Teachers talk about other things too: the third video must not come into the feed. */
 const youtube = [{ id: 'mystory0001', title: 'How I made my first video' }, { id: 'maskvideo01', title: 'Photoshop masks for beginners' }, { id: 'layervideo1', title: 'Photoshop layers explained' }];
 async function toTeachers(name = 'Photoshop') {
-  fireEvent.click(button(/Add your own subject/, await openList()));
-  await screen.findByRole('heading', { name: 'Add your own subject' });
+  await toAdd();
   type('What do you want to get better at?', name);
   fireEvent.click(button('Find teachers'));
 }
@@ -130,6 +262,7 @@ test('adding an own subject: name, teachers, steps, and its feed', async () => {
   await waitFor(async () => expect(await store.subjects()).toMatchObject([{ name: 'Photoshop', teachers: [{ id: 'UCnew', lang: 'hinglish' }], steps: [] }]));
   // Home shows the new subject with its first lessons.
   await waitFor(() => expect(names()).toEqual(['All', 'AI', 'Content', 'Photoshop']));
+  await waitFor(() => expect(document.querySelector('.screen')).toBeNull());
   expect(button('Photoshop', nav()).getAttribute('aria-pressed')).toBe('true');
   expect(screen.getByRole('heading', { name: 'Basics' })).toBeTruthy();
   await waitFor(() => expect(inFeed('maskvideo01')).toBe(true));
@@ -153,7 +286,7 @@ test('no teachers, a used-up limit, and a name that is there already', async () 
   expect(await screen.findByText(/No teachers found for “Pottery”/)).toBeTruthy();
   type('What do you want to get better at?', 'business');
   fireEvent.click(button('Find teachers'));
-  expect(await screen.findByText(/Business is in your list already/)).toBeTruthy();
+  expect(await screen.findByText(/Business is there already\. Tap Add next to its name/)).toBeTruthy();
 });
 test('when the searches of the day are used up, it says so', async () => {
   await start({ youtube: 'limit' });
@@ -167,8 +300,8 @@ test('with 5 subjects already, the new one is saved but not followed', async () 
   fireEvent.click(button('Continue'));
   fireEvent.click(await screen.findByRole('button', { name: 'Add Photoshop' }));
   const list = await screen.findByRole('region', { name: 'Your subjects' });
-  await waitFor(() => expect(box(/^Photoshop/, list).checked).toBe(false));
-  expect(screen.getByText(/Photoshop is saved\. Turn off another subject to follow it/)).toBeTruthy();
+  await waitFor(() => expect(screen.getByText(/Photoshop is saved\. Remove another subject, then add it/)).toBeTruthy());
+  expect(inList(list)).not.toContain('Photoshop');
   expect((await saved(store)).subjects).toHaveLength(5);
 });
 
@@ -207,29 +340,39 @@ test('more videos for a step cost 1 search and come into the feed', async () => 
   expect(inFeed('morebasics1')).toBe(true);
   expect((await store.subjects())[0]!.more).toEqual({ easy: ['morebasics1'] });
 });
-test('editing: name, teachers and steps', async () => {
+test('editing an own subject: name, teachers and steps', async () => {
   const { store } = await mine({ videos: [lesson('Photoshop for beginners'), lesson('Photoshop basics', { channelId: 'UCart', channelTitle: 'Art Teacher', id: 'artteacher1' })] });
-  fireEvent.click(button('Edit Photoshop', await openList()));
-  const page = await screen.findByRole('region', { name: 'Edit subject' });
-  expect(within(page).getAllByText('1 video about Photoshop')).toHaveLength(2); // what each teacher brings
+  const page = await edit('Photoshop');
   type('Name of the subject', 'Photo editing');
-  fireEvent.click(box(/^Art Teacher/, page));
-  fireEvent.click(within(page).getByRole('radio', { name: /^My own steps/ }));
-  type('Your steps, one on each line', 'Photoshop\nLight');
-  fireEvent.click(button('Save changes', page));
-  await waitFor(async () => expect(await store.subjects()).toMatchObject([{ id: 'my-1', name: 'Photo editing', teachers: [{ id: 'UCgfx' }], steps: ['Photoshop', 'Light'] }]));
-  await waitFor(() => expect(screen.queryByRole('region', { name: 'Edit subject' })).toBeNull());
+  fireEvent.blur(screen.getByLabelText('Name of the subject'));
+  for (const name of ['Photoshop', 'Light']) {
+    fireEvent.click(button(name === 'Light' ? 'Add a step' : 'Make my own steps', page));
+    type('Name of the step', name);
+    fireEvent.click(button('Add step', await screen.findByRole('dialog')));
+    await waitFor(() => expect(rows(page)).toContain(name));
+  }
+  // The place on the screen follows a new name.
+  const step = await openStep('Light', page);
+  type('Name of the step', 'Light and colour');
+  fireEvent.blur(screen.getByLabelText('Name of the step'));
+  expect(await screen.findByRole('heading', { name: 'Edit Light and colour' })).toBeTruthy();
+  fireEvent.click(button(/^Back to Photo editing/, step));
+  await waitFor(() => expect(screen.queryByRole('region', { name: 'Edit step' })).toBeNull());
+  fireEvent.click(button('Change teachers', page));
+  const list = await screen.findByRole('region', { name: 'Edit teachers' });
+  expect(within(list).getAllByText('1 video')).toHaveLength(2); // what each teacher brings
+  fireEvent.click(box(/^Art Teacher/, list));
+  fireEvent.click(button('Save teachers', list));
+  await waitFor(async () => expect(await store.subjects()).toMatchObject([{ id: 'my-1', name: 'Photo editing', teachers: [{ id: 'UCgfx' }], steps: ['Photoshop', 'Light and colour'] }]));
   await waitFor(async () => expect((await store.videos()).some((v) => v.id === 'artteacher1')).toBe(false)); // the videos of a teacher who left go too
-  await backHome();
   expect(names()).toEqual(['All', 'AI', 'Photo editing']);
 });
 test('deleting asks first; finished and saved videos stay', async () => {
   const kept = lesson('Photoshop masks', { id: 'savedmasks1' }), gone = lesson('Photoshop basics', { id: 'plainbasic1' });
   const { store } = await mine({ videos: [kept, gone], prepare: async (s) => { await s.save(kept.id, 1); await s.savePath({ subject: 'my-1', stepId: 'easy', done: ['finished001'], easy: false, count: 1 }); await s.saveTopic({ id: 'x', text: 'x', words: 'x', subjects: ['my-1'], addedAt: 1 }); } });
-  fireEvent.click(button('Edit Photoshop', await openList()));
-  fireEvent.click(button('Delete this subject', await screen.findByRole('region', { name: 'Edit subject' })));
+  fireEvent.click(button('Remove this subject', await edit('Photoshop')));
   expect(await store.subjects()).toHaveLength(1);
-  fireEvent.click(button('Delete', await screen.findByRole('dialog')));
+  fireEvent.click(button('Delete it for good', await screen.findByRole('dialog')));
   await waitFor(async () => expect(await store.subjects()).toEqual([]));
   expect((await saved(store)).subjects).toEqual(['ai']);
   await waitFor(async () => { const v = await store.videos(); expect(v.some((x) => x.id === gone.id)).toBe(false); expect(v.find((x) => x.id === kept.id)).toMatchObject({ subject: 'ai', found: true }); });
@@ -237,12 +380,13 @@ test('deleting asks first; finished and saved videos stay', async () => {
   expect((await store.paths()).some((p) => p.subject === 'my-1')).toBe(false);
   expect(await store.topics()).toEqual([]);
 });
-test('the only subject cannot be deleted', async () => {
-  await mine({ settings: { ...settings, subjects: ['my-1'] } });
-  fireEvent.click(button('Edit Photoshop', await openList()));
-  const page = await screen.findByRole('region', { name: 'Edit subject' });
-  expect((button('Delete this subject', page) as HTMLButtonElement).disabled).toBe(true);
-  expect(within(page).getByText('Turn on another subject before you delete this one.')).toBeTruthy();
+test('an own subject that is removed waits under Add a subject', async () => {
+  const { store } = await mine();
+  await remove(await edit('Photoshop'));
+  expect(await store.subjects()).toHaveLength(1);
+  fireEvent.click(button('Add a subject', screen.getByRole('region', { name: 'Your subjects' })));
+  fireEvent.click(await screen.findByRole('button', { name: 'Add Photoshop' }));
+  await waitFor(async () => expect((await saved(store)).subjects).toEqual(['ai', 'my-1']));
 });
 
 /* A lesson of a subject that is not followed, for example from the Python course for AI */

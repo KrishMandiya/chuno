@@ -10,11 +10,12 @@ const FASTEST = 16;
 
 interface Drag { pointer: number; from: number; startY: number; y: number; startScroll: number; rows: { top: number; height: number }[]; moving: boolean; frame: number }
 
+interface Item { id: string; title: string; detail?: string }
 /**
- * The lessons of an own course while editing. The handle is dragged; everywhere else a finger scrolls.
+ * The lessons of an own course while editing, or the steps of a subject. The handle is dragged; everywhere else a finger scrolls.
  * A tap on the handle shows arrows, for people who cannot drag.
  */
-export function EditLessons({ lessons, onMove, onRemove }: { lessons: { id: string; title: string }[]; onMove: (id: string, to: number) => void; onRemove: (id: string) => void }) {
+export function EditLessons({ lessons, fixed, onMove, onRemove, onOpen }: { lessons: Item[]; /** Nothing to move. */ fixed?: boolean; onMove: (id: string, to: number) => void; onRemove?: (id: string) => void; /** The whole row opens. */ onOpen?: (id: string) => void }) {
   const list = useRef<HTMLOListElement>(null);
   const drag = useRef<Drag | null>(null);
   const [shown, setShown] = useState<{ from: number; to: number; by: number; height: number } | null>(null);
@@ -83,21 +84,21 @@ export function EditLessons({ lessons, onMove, onRemove }: { lessons: { id: stri
   };
   return (
     <ol ref={list} class={`lessons edit${shown ? ' sorting' : ''}`}>
-      {lessons.map(({ id, title }, i) => (
+      {lessons.map(({ id, title, detail }, i) => (
         <li key={id} class={shown?.from === i ? 'dragging' : ''} style={{ transform: shown ? `translateY(${offset(i)}px)` : undefined }}>
-          <button
+          {!fixed && <button
             class="grip" aria-label={`Move: ${title}`} aria-expanded={arrows === id}
             onPointerDown={(e) => down(e, i)} onPointerMove={move} onPointerUp={up} onPointerCancel={cancel} onContextMenu={(e) => e.preventDefault()} onKeyDown={(e) => key(e, id, i)}
             onClick={() => { if (!moved.current) setArrows(arrows === id ? null : id); moved.current = false; }}
-          ><Icon name="grip" /></button>
-          <b>{title}</b>
+          ><Icon name="grip" /></button>}
+          {onOpen ? <button class="open" onClick={() => onOpen(id)}><span><b>{title}</b>{detail && <span class="quiet">{detail}</span>}</span><Icon name="on" /></button> : <b>{title}</b>}
           {arrows === id && (
             <>
               <button aria-label={`Move up: ${title}`} disabled={i === 0} onClick={() => onMove(id, i - 1)}><Icon name="up" /></button>
               <button aria-label={`Move down: ${title}`} disabled={i === lessons.length - 1} onClick={() => onMove(id, i + 1)}><Icon name="down" /></button>
             </>
           )}
-          <button aria-label={`Remove: ${title}`} onClick={() => onRemove(id)}><Icon name="cross" /></button>
+          {onRemove && <button aria-label={`Remove: ${title}`} onClick={() => onRemove(id)}><Icon name="cross" /></button>}
         </li>
       ))}
     </ol>

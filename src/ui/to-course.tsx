@@ -6,12 +6,12 @@ export const MAX_NAME = 60;
 export const lessonCount = (n: number) => (n === 0 ? 'No lessons yet' : `${n} ${n === 1 ? 'lesson' : 'lessons'}`);
 
 /** A name and a button. The name cannot be empty. */
-export function CourseName({ label, action, onMake }: { label: string; action: string; onMake: (name: string) => void }) {
+export function CourseName({ label, action, example = 'For example, Python', onMake }: { label: string; action: string; example?: string; onMake: (name: string) => void }) {
   const [name, setName] = useState('');
   return (
     <form class="course-name" onSubmit={(e) => { e.preventDefault(); if (name.trim()) { onMake(name); setName(''); } }}>
       <label class="field">{label}
-        <input type="text" maxLength={MAX_NAME} autocomplete="off" enterkeyhint="done" placeholder="For example, Python" value={name} onInput={(e) => setName(e.currentTarget.value)} />
+        <input type="text" maxLength={MAX_NAME} autocomplete="off" enterkeyhint="done" placeholder={example} value={name} onInput={(e) => setName(e.currentTarget.value)} />
       </label>
       <button class="button main wide" disabled={!name.trim()}>{action}</button>
     </form>

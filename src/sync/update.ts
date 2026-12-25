@@ -2,6 +2,7 @@ import { COURSES, LISTS, type Course, type List } from '../catalog/playlists';
 import { pickedIds, SUBJECTS } from '../catalog/subjects';
 import { teachersOf, type Teacher } from '../feed/channels';
 import type { ChannelState, Store } from '../store/db';
+import { allChanged } from '../subjects/edit';
 import type { Lang, SubjectId } from '../types';
 import { YouTubeError, type Client, type Problem } from '../youtube/client';
 import { toVideo, type Details } from '../youtube/details';
@@ -44,17 +45,17 @@ export async function runUpdate({ store, client, now, online, missing: wantMissi
   const playlists = new Map((await store.playlists()).map((p) => [p.id, p]));
   const lists: (List & Partial<Course>)[] = [...COURSES, ...LISTS];
   for (const c of lists) for (const id of playlists.get(c.id)?.ids ?? []) others.set(id, c);
-  const [settings, own] = await Promise.all([store.settings(), store.subjects()]);
+  const [settings, own, edits] = await Promise.all([store.settings(), store.subjects(), store.edits()]);
   const followed = settings?.subjects ?? SUBJECTS.map((s) => s.id);
-  const searched = own.filter((s) => followed.includes(s.id)).flatMap((s) => Object.values(s.more ?? {}).flat()); // for the steps of own subjects
-  const picks = [...pickedIds(followed), ...searched];
+  // Also those the person chose or searched for a step. The screens can be ahead of what is saved, so nothing is told to them here.
+  const picks = pickedIds(followed, allChanged(own, edits));
   const chosen = new Set(picks);
   const isOld = (id: string) => start - (have.get(id) ?? -Infinity) >= REFRESH_DETAILS;
 
   const choices = await store.choices();
-  const channels = [...teachersOf(followed, choices, own).values()].filter((t) => !t.lists);
+  const channels = [...teachersOf(followed, choices, own, edits).values()].filter((t) => !t.lists);
   // Subjects that are turned off keep their videos, so their teachers must be known too.
-  const teachers = teachersOf([...SUBJECTS, ...own].map((s) => s.id), choices, own);
+  const teachers = teachersOf([...SUBJECTS, ...own].map((s) => s.id), choices, own, edits);
   const due = channels.filter((c) => start - stateOf(c).updatedAt >= CHECK_CHANNELS);
   const total = channels.length + 1;
   let asked = false;

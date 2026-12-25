@@ -17,10 +17,10 @@ test('subjects keep the order of the list, and own subjects come last', () => {
   expect(follow(s(['business', 'my-20']), 'ai', true).subjects).toEqual(['ai', 'business', 'my-20']);
   expect(follow(s(['ai', 'my-20']), 'my-3', true).subjects).toEqual(['ai', 'my-3', 'my-20']);
 });
-test('no more than 5, never none, and focus goes with its subject', () => {
+test('no more than 5, none is possible, and focus goes with its subject', () => {
   const five = s(['ai', 'content', 'programming', 'aiml', 'business'], ['aiml', 'ai']);
   expect(follow(five, 'my-1', true)).toBe(five);
-  expect(follow(s(['ai']), 'ai', false).subjects).toEqual(['ai']);
+  expect(follow(s(['ai']), 'ai', false).subjects).toEqual([]);
   expect(follow(five, 'aiml', false)).toMatchObject({ subjects: ['ai', 'content', 'programming', 'business'], focus: ['ai'] });
 });
 test('a third subject in focus takes the place of the first', () => {

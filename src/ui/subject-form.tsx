@@ -1,16 +1,19 @@
 import { useEffect, useState } from 'preact/hooks';
-import { SUBJECTS } from '../catalog/subjects';
+import { CHANNELS } from '../catalog/channels';
+import { isReady, subject, SUBJECTS } from '../catalog/subjects';
 import { judgeWords } from '../feed/judge';
 import type { Store } from '../store/db';
 import { cleanSteps, findTeachers, MAX_STEPS, MAX_TEACHERS } from '../subjects/own';
-import type { Lang, OwnId, OwnSubject } from '../types';
+import { MAX_FOLLOWED } from '../subjects/followed';
+import type { Lang, OwnId, ReadyId, SubjectId } from '../types';
 import { YouTubeError, type Client, type Problem } from '../youtube/client';
 import { nextReset, pacificDate } from '../youtube/usage';
 import type { AppData } from './data';
 import { useChannelNames } from './channels';
 import { videoCount } from './format';
 import { PROBLEMS } from './message';
-import { Icon, Sheet } from './parts';
+import { Icon } from './parts';
+import { SUBJECT_CHOICES } from './choices';
 import { searchesLeft } from './search';
 import { MAX_NAME } from './to-course';
 
@@ -62,8 +65,8 @@ function FindMore({ search, onClick }: { search: ReturnType<typeof useSearch>; o
   );
 }
 
-function TeacherList({ list, withLang, onChange }: { list: Teacher[]; withLang: boolean; onChange: (list: Teacher[]) => void }) {
-  const full = list.filter((t) => t.on).length >= MAX_TEACHERS;
+function TeacherList({ list, withLang, max = MAX_TEACHERS, onChange }: { list: Teacher[]; withLang: boolean; max?: number; onChange: (list: Teacher[]) => void }) {
+  const full = list.filter((t) => t.on).length >= max;
   const set = (id: string, more: Partial<Teacher>) => onChange(list.map((t) => (t.id === id ? { ...t, ...more } : t)));
   return (
     <ul class="subject-list teachers">
@@ -102,9 +105,10 @@ function StepChoice({ steps, onChange }: { steps: Steps; onChange: (s: Steps) =>
 }
 const chosen = (list: Teacher[]) => list.filter((t) => t.on).map(({ id, lang }) => ({ id, lang }));
 
-/** A new subject in three parts: its name, its teachers and its steps. */
-export function NewSubject({ part: asked, onPart, onAdded, ...rest }: FormProps & { part: 1 | 2 | 3; onPart: (p: 2 | 3) => void; onAdded: (s: { id: OwnId; followed: boolean }, name: string) => void }) {
-  const { app, onBack } = rest, { langs } = app.data.settings!;
+/** A ready-made subject with a tap, or an own one in three parts: its name, its teachers and its steps. */
+export function NewSubject({ part: asked, onPart, onAdded, onFollow, ...rest }: FormProps & { onFollow: (id: SubjectId, name: string) => void; part: 1 | 2 | 3; onPart: (p: 2 | 3) => void; onAdded: (s: { id: OwnId; followed: boolean }, name: string) => void }) {
+  const { app, onBack } = rest, { langs, subjects } = app.data.settings!, full = subjects.length >= MAX_FOLLOWED;
+  const others = [...SUBJECT_CHOICES, ...app.data.mine.map((s) => ({ id: s.id, name: s.name, text: 'Your own subject' }))].filter((s) => !subjects.includes(s.id)).map((s) => ({ ...s, name: subject(s.id).name }));
   const [name, setName] = useState('');
   const [list, setList] = useState<Teacher[]>([]);
   const [steps, setSteps] = useState<Steps>({ own: false, text: '' });
@@ -114,7 +118,7 @@ export function NewSubject({ part: asked, onPart, onAdded, ...rest }: FormProps 
   async function find(e: Event) {
     e.preventDefault();
     const same = [...SUBJECTS, ...app.data.mine].find((s) => s.name.toLowerCase() === called.toLowerCase());
-    if (same) return search.setTrouble(`${same.name} is in your list already.`);
+    if (same) return search.setTrouble(`${same.name} is there already.${subjects.includes(same.id) ? '' : ' Tap Add next to its name.'}`);
     const found = await search.find(called);
     setList(found);
     if (found.length) onPart(2);
@@ -125,8 +129,20 @@ export function NewSubject({ part: asked, onPart, onAdded, ...rest }: FormProps 
         <div class="bar"><button class="back" onClick={onBack}><Icon name="back" />Back</button></div>
         <div class="body subject-form">
           {part === 1 && (
+            <>
+              <h1>Add a subject</h1>
+              {full && <p class="trouble">{`You follow ${MAX_FOLLOWED} subjects, which is the most. Remove one first, then you can add another.`}</p>}
+              {others.length > 0 && (
+                <>
+                  <h2>Ready to learn</h2>
+                  <p class="quiet">With steps, teachers and lessons. You can change all of it later.</p>
+                  <ul class="subject-list adding">
+                    {others.map((s) => <li key={s.id}><span><b>{s.name}</b><span class="quiet">{s.text}</span></span><button aria-label={`Add ${s.name}`} disabled={full} onClick={() => onFollow(s.id, s.name)}><Icon name="plus" />Add</button></li>)}
+                  </ul>
+                </>
+              )}
+              <h2>Make your own</h2>
             <form onSubmit={(e) => void find(e)}>
-              <h1>Add your own subject</h1>
               <label class="field">What do you want to get better at?
                 <input type="text" maxLength={MAX_NAME} autocomplete="off" enterkeyhint="search" placeholder="For example, Photoshop" value={name} onInput={(e) => { setName(e.currentTarget.value); search.setTrouble(null); }} />
               </label>
@@ -134,6 +150,7 @@ export function NewSubject({ part: asked, onPart, onAdded, ...rest }: FormProps 
               <button class="button main wide" disabled={!called || search.busy}>{search.busy ? 'Searching' : 'Find teachers'}</button>
               <p class="quiet">{`The app searches YouTube for people who teach this.${search.left === null ? '' : ` It uses ${SEARCHES} of your ${search.left} searches left today.`}`}</p>
             </form>
+            </>
           )}
           {part === 2 && (
             <>
@@ -158,49 +175,34 @@ export function NewSubject({ part: asked, onPart, onAdded, ...rest }: FormProps 
   );
 }
 
-/** Changes an own subject, or deletes it. */
-export function EditSubject({ own, onSaved, onDelete, ...rest }: FormProps & { own: OwnSubject; onSaved: () => void; onDelete: () => void }) {
-  const { app, onBack } = rest, { settings, videos } = app.data, { langs, subjects } = settings!;
-  const nameOf = useChannelNames(app.data);
-  const [name, setName] = useState(own.name);
-  const [steps, setSteps] = useState<Steps>({ own: own.steps.length > 0, text: own.steps.join('\n') });
-  const [asking, setAsking] = useState(false);
-  const [list, setList] = useState<Teacher[]>(() => own.teachers.map((t) => {
-    const lessons = [...videos.values()].filter((v) => v.channelId === t.id && v.subject === own.id && judgeWords(v).ok);
-    return { ...t, name: nameOf(t.id), on: true, about: [`${videoCount(lessons.length)} about ${own.name}`, ...lessons.slice(0, 1).map((v) => v.title)] };
-  }));
-  const search = useSearch(rest), called = name.trim().replace(/\s+/g, ' '), only = subjects.length === 1 && subjects[0] === own.id;
+/** What to search for when a ready-made subject needs more teachers. Its own name can be too short or too wide. */
+const SEARCH: Record<ReadyId, string> = { ai: 'AI', content: 'video editing', programming: 'Python', aiml: 'machine learning', business: 'business', communication: 'communication skills' };
 
-  const save = () => { app.changeSubject({ ...own, name: called, teachers: chosen(list), steps: stepsOf(steps) }); onSaved(); };
+/** Who brings videos into this subject. */
+export function EditTeachers({ id, onSaved, onBack, ...rest }: FormProps & { id: SubjectId; onSaved: () => void }) {
+  const { app } = rest, { data } = app, { name } = subject(id), { langs } = data.settings!, own = data.mine.find((s) => s.id === id);
+  const nameOf = useChannelNames(data);
+  const [list, setList] = useState<Teacher[]>(() => {
+    const hidden = new Set(data.channels.filter((c) => c.choice === 'hidden').map((c) => c.id)), without = data.edits.find((e) => e.id === id)?.without ?? [];
+    const ours = isReady(id) ? CHANNELS.filter((c) => c.subjects.includes(id)) : own!.teachers;
+    const trusted = data.channels.filter((c) => c.choice === 'trusted' && c.subjects.includes(id) && !ours.some((t) => t.id === c.id));
+    const here = [...data.videos.values()].filter((v) => v.subject === id && judgeWords(v).ok);
+    return [...ours, ...trusted].filter((t) => !hidden.has(t.id)).map((t) => ({ id: t.id, lang: t.lang, name: nameOf(t.id), on: !without.includes(t.id), about: [`${own ? '' : `${LANG[t.lang]}, `}${videoCount(here.filter((v) => v.channelId === t.id).length)}`] }));
+  });
+  const search = useSearch(rest), max = own ? MAX_TEACHERS : Infinity;
+  const save = () => { app.setTeachers(id, chosen(list), list.filter((t) => !t.on).map((t) => t.id)); onSaved(); };
   return (
-    <section class="screen" aria-label="Edit subject">
+    <section class="screen" aria-label="Edit teachers">
       <div class="inner">
-        <div class="bar"><button class="back" onClick={onBack}><Icon name="back" />Back to subjects</button></div>
+        <div class="bar"><button class="back" onClick={onBack}><Icon name="back" />{`Back to ${name}`}</button></div>
         <div class="body subject-form">
-          <h1>{`Edit ${own.name}`}</h1>
-          <label class="field">Name of the subject
-            <input type="text" maxLength={MAX_NAME} autocomplete="off" enterkeyhint="done" value={name} onInput={(e) => setName(e.currentTarget.value)} />
-          </label>
-          <h2>Teachers</h2>
-          <TeacherList list={list} withLang={langs.length > 1} onChange={setList} />
-          <FindMore search={search} onClick={() => void search.find(called || own.name).then((found) => setList((now) => joined(now, found)))} />
-          <h2>Steps</h2>
-          <StepChoice steps={steps} onChange={setSteps} />
-          <button class="button main wide" disabled={!called || !chosen(list).length || (steps.own && !stepsOf(steps).length)} onClick={save}>Save changes</button>
-          <button class="button wide delete-text" disabled={only} onClick={() => setAsking(true)}>Delete this subject</button>
-          {only && <p class="quiet">Turn on another subject before you delete this one.</p>}
+          <h1>{`Teachers of ${name}`}</h1>
+          <p class="quiet">{`Only ticked teachers bring videos into ${name}.`}</p>
+          <TeacherList list={list} max={max} withLang={own !== undefined && langs.length > 1} onChange={setList} />
+          <FindMore search={search} onClick={() => void search.find(isReady(id) ? SEARCH[id] : name).then((found) => setList((now) => joined(now, found)))} />
+          <div class="save"><button class="button main wide" disabled={!chosen(list).length} onClick={save}>Save teachers</button></div>
         </div>
       </div>
-      {asking && (
-        <Sheet onClose={() => setAsking(false)}>
-          <h2>{`Delete ${own.name}?`}</h2>
-          <p class="quiet">Its teachers and steps will be gone. Videos you finished or saved stay.</p>
-          <div class="buttons">
-            <button class="button" onClick={() => setAsking(false)}>Keep it</button>
-            <button class="button delete" onClick={() => { setAsking(false); onDelete(); }}>Delete</button>
-          </div>
-        </Sheet>
-      )}
     </section>
   );
 }

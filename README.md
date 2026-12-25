@@ -8,6 +8,7 @@ A video feed you control. You choose the subjects, and the feed follows your own
 
 - **Step by step:** each subject has 6 or 7 steps with main lessons. Finish them, and the next step opens and the feed changes.
 - **Your subjects:** AI, Content creation, Programming, AI/ML, Business and Communication (English and soft skills) are ready, with Hinglish and English lessons. Follow up to 5, with up to 2 in focus.
+- **Change everything:** rename a subject, drag its steps, add your own steps, and choose the lessons and teachers. The original can always come back.
 - **Add any other subject:** type what you want to learn, tick the teachers you like, and the feed is ready.
 - **Your place is kept:** every video continues where you stopped.
 - **My courses:** make your own course from any YouTube videos or playlists, in your own order.

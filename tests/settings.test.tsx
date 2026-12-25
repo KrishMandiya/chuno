@@ -12,9 +12,11 @@ test('turning a subject off removes it from the feed, and its progress stays', a
   const { store } = await start({ prepare: async (s) => { await s.savePath({ subject: 'ai', stepId: 'tools', done: ['x'], easy: false }); } });
   await open();
   await subjects();
-  fireEvent.click(box(/^AI Using/));
+  fireEvent.click(button('Edit AI'));
+  fireEvent.click(button('Remove this subject', await screen.findByRole('region', { name: 'Edit subject' })));
+  fireEvent.click(button('Remove', await screen.findByRole('dialog')));
   await waitFor(async () => expect((await store.settings())!.subjects).toEqual(['content']));
-  fireEvent.click(button('Back to Settings'));
+  fireEvent.click(await screen.findByRole('button', { name: 'Back to Settings' }));
   await waitFor(() => expect(screen.queryByRole('region', { name: 'Your subjects' })).toBeNull());
   await back();
   expect(screen.getByRole('heading', { name: 'Start editing' })).toBeTruthy();

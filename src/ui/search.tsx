@@ -45,7 +45,7 @@ export function SearchPage({ app, online, now, getUsage, searchAll, onOpen, onAd
   const typed = text.trim();
   const own = useMemo(() => searchOwn(data.videos.values(), typed, { subjects, langs }), [data.videos, typed, subjects, langs]).filter((v) => !data.removed.has(v.id));
   // The subject the words belong to, until a person chooses one: known words first, then what our channels have.
-  const into = chosen && subjects.includes(chosen) ? chosen : subjects.find((id) => isTopic(id, typed)) ?? own[0]?.subject ?? subjects[0]!;
+  const into = chosen && subjects.includes(chosen) ? chosen : subjects.find((id) => isTopic(id, typed)) ?? own[0]?.subject ?? subjects[0] ?? 'ai';
   const words = wordsFor(typed, into);
   const offer: Offer = { text: typed.replace(/\s+/g, ' '), words, into };
   const fromYouTube = result && result.videos.filter((v) => !data.removed.has(v.id) && !isHidden(data, v.channelId) && !own.some((o) => o.id === v.id));
@@ -84,7 +84,7 @@ export function SearchPage({ app, online, now, getUsage, searchAll, onOpen, onAd
     <section class="page search" aria-label="Search">
       <h1>Search</h1>
       <form role="search" onSubmit={(e) => { e.preventDefault(); field.current?.blur(); }}>
-        <input ref={field} type="search" aria-label="Search videos" placeholder={`Try ${subjects.slice(0, 3).map((id) => ideasFor([id])[0]).join(', ')}`} autocomplete="off" enterkeyhint="search" value={text} onInput={(e) => change(e.currentTarget.value)} />
+        <input ref={field} type="search" aria-label="Search videos" placeholder={!subjects.length ? 'Search' : `Try ${subjects.slice(0, 3).map((id) => ideasFor([id])[0]).join(', ')}`} autocomplete="off" enterkeyhint="search" value={text} onInput={(e) => change(e.currentTarget.value)} />
         <button class="button main" aria-label="Show results"><Icon name="search" /></button>
       </form>
 
