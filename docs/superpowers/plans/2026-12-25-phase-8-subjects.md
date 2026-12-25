@@ -69,7 +69,7 @@ There are 6 ready-made subjects now, so one of them waits. Setup does not let an
 
 ## Check
 Real videos of all channels are put through the real rules. For each subject 100 titles are read by hand; 90 must
-be useful lessons for their step. The user approves the teachers before anything goes online.
+be useful lessons for their step. The user approves the teachers before anything goes online (done on 25 December 2026).
 
 **Result, 25 December 2026:** 6,195 real videos of all five subjects. Of 100 titles, about 98 fit in Programming, 99 in AI/ML
 and 95 in Business, read by Claude and not yet judged by the user. Reading everything the first time used about 310 of

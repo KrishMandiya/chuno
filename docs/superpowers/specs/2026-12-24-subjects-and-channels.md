@@ -69,8 +69,8 @@ Think Media is mostly camera reviews. The filter now removes those; if too littl
 left, drop the channel. Film Booth's last video is from April 2024 and Lessons from the
 Screenplay's from November 2022, so they only add older videos.
 
-### AI/ML, Programming, Business, Communication and two for Content: proposed on 25 December 2026
-Every channel was looked up with your key, and its real videos were read by title. **They wait for your approval.**
+### AI/ML, Programming, Business, Communication and two for Content: approved on 25 December 2026
+Every channel was looked up with your key, and its real videos were read by title. **You approved them.**
 A teacher can teach more than one subject; each video goes where its title fits.
 
 The last column counts the videos that fit a step now, chosen lessons included.

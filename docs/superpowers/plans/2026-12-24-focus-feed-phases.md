@@ -36,7 +36,7 @@ Based on the [plan](../specs/2026-12-24-focus-feed-design.md) and the
 | 6b | My courses | Your own courses from any videos and playlists | Medium | Done |
 | 6c | Backup | Save your courses and progress to a file, and restore them | Small | Done |
 | 7 | Your channels | Trust and Hide channels | Medium | Done |
-| 8 | More subjects | AI/ML, Programming, Business, and adding your own | Medium | Built, teachers to approve |
+| 8 | More subjects | AI/ML, Programming, Business, Communication, and adding your own | Medium | Online, to try on your phone |
 | 9 | Finish and real use | Reminder, then 30 days of use | Medium | |
 
 You can start using the app daily after phase 4.
@@ -139,12 +139,16 @@ Finding new videos is now part of Explore (phase 5b).
 - **Result, 25 December 2026:** on the laptop, trusting one real channel read 201 videos for 9 units.
 
 ## Phase 8: More subjects
-- **I do:** channels, courses and word lists for AI/ML engineering, Programming and
-  Business. Extra care with Business, because of get-rich-quick videos. Build "Add a
-  subject" and the focus setting.
+- **I do:** channels, courses and word lists for AI/ML engineering, Programming, Business and
+  Communication (English and soft skills). Extra care with Business, because of get-rich-quick
+  videos. Build "Add a subject" and the focus setting.
 - **You do:** approve each channel list.
 - **Finished when:** each subject passes the same 90 out of 100 check, and you have added one
   of your own.
+- Details: [Phase 8 plan](2026-12-25-phase-8-subjects.md).
+- **Result, 25 December 2026:** the user approved the 22 new teachers. Publishing now also tries the
+  real update: it uses the version that is online, brings in the new files, and checks that everything
+  the person made is still there.
 
 ## Phase 9: Finish and real use
 - **I do:** scroll reminder, delete my data, Status page, the
@@ -162,4 +166,4 @@ Finding new videos is now part of Explore (phase 5b).
 | YouTube key (free) | 3 |
 | Approval of AI and Content creation channels | 4 |
 | Approval of AI and Content creation courses | 6 |
-| Approval of AI/ML, Programming and Business channels | 8 |
+| Approval of AI/ML, Programming, Business and Communication channels | 8 |

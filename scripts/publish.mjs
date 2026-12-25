@@ -12,20 +12,20 @@ const onlyCheck = process.argv.includes('--check');
 const LOOKS_LIKE_A_KEY = /AIza[\w-]{30,}/;
 const git = (args, options = {}) => execFileSync('git', args, { encoding: 'utf8', maxBuffer: 1 << 28, ...options }).trim();
 const stop = (why) => { console.error(`Not published: ${why}`); process.exit(1); };
-const run = (script) => { console.log(`\n> npm run ${script}`); if (spawnSync(`npm run ${script}`, { stdio: 'inherit', shell: true }).status !== 0) stop(`${script} failed.`); };
 
 if (git(['status', '--porcelain'])) stop('some changes are not committed.');
 if (!onlyCheck && git(['branch', '--show-current']) !== 'main') stop('switch to the main branch first.');
 
-// These two do not touch each other's files, so they run at the same time.
-const both = await Promise.all(['test', 'e2e'].map((script) => new Promise((done) => {
-  const p = spawn(`npm run ${script}`, { shell: true });
+// One build. Everything below checks exactly these files, and only reads them, so it can run at the same time.
+const run = (what) => new Promise((done) => {
+  const start = Date.now(), p = spawn(`npm run ${what}`, { shell: true, env: { ...process.env, PUBLISHING: '1' } });
   let said = '';
   for (const s of [p.stdout, p.stderr]) s.on('data', (d) => { said += d; });
-  p.on('close', (code) => { console.log(`\n> npm run ${script}\n${said}`); done({ script, code }); });
-})));
-for (const { script, code } of both) if (code !== 0) stop(`${script} failed.`);
-run('test:build'); // last, so dist/ is exactly what was checked
+  p.on('close', (code) => { console.log(`\n> npm run ${what} (${Math.round((Date.now() - start) / 1000)} s)\n${said}`); done({ what, code }); });
+});
+const check = (results) => { for (const { what, code } of results) if (code !== 0) stop(`${what} failed.`); };
+check([await run('build')]);
+check(await Promise.all([run('test'), run('e2e'), run('test:files')]));
 
 if (LOOKS_LIKE_A_KEY.test(git(['log', '-p', '--all']))) stop('the Git history contains something that looks like a key.');
 for (const f of readdirSync('dist', { recursive: true, withFileTypes: true })) {
