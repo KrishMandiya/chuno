@@ -27,11 +27,25 @@ code { background: var(--soft); padding: 4px 8px; border-radius: 8px; user-selec
 
 /* Home */
 .top { display: flex; align-items: center; padding: 16px 10px 4px 0; }
-.top nav { flex: 1; min-width: 0; padding-left: 20px; display: flex; gap: 16px; align-items: baseline; overflow-x: auto; scrollbar-width: none; }
+.top .sideways { flex: 1; min-width: 0; }
+.top nav { padding: 0 12px 0 20px; display: flex; gap: 16px; align-items: baseline; overflow-x: auto; scrollbar-width: none; }
 .top nav button { font-size: 19px; font-weight: 700; color: var(--faint); min-height: 48px; white-space: nowrap; }
 .top nav [aria-pressed=true] { font-size: 31px; font-weight: 800; color: var(--ink); letter-spacing: -.02em; }
-.top nav .add { flex: none; align-self: center; width: 44px; min-height: 44px; display: grid; place-items: center; border-radius: 15px; background: var(--soft); color: var(--ink); }
-.top nav .add svg { width: 22px; height: 22px; }
+.top .add { flex: none; align-self: center; width: 44px; min-height: 44px; display: grid; place-items: center; border-radius: 15px; background: var(--soft); color: var(--ink); }
+.top .add svg { width: 22px; height: 22px; }
+@media (max-width: 359px) { .top nav [aria-pressed=true] { font-size: 26px; } }
+/* Rows that are wider than the screen. Arrows are only for a mouse; a finger swipes. */
+.sideways { position: relative; min-width: 0; }
+.dragged { cursor: grabbing; scroll-snap-type: none !important; user-select: none; }
+.dragged * { cursor: grabbing; }
+.arrow { display: none; position: absolute; top: 0; bottom: 0; z-index: 1; width: 64px; align-items: center; color: var(--ink); }
+.arrow svg { box-sizing: content-box; width: 18px; height: 18px; padding: 8px; border-radius: 50%; background: var(--bg); box-shadow: 0 0 0 1px var(--line), 0 3px 10px -2px #0004; }
+.arrow.back { left: 0; justify-content: flex-start; padding-left: 4px; background: linear-gradient(to right, var(--bg) 40%, transparent); }
+.arrow.on { right: 0; justify-content: flex-end; padding-right: 4px; background: linear-gradient(to left, var(--bg) 40%, transparent); }
+.where .arrow { width: 56px; }
+.where .arrow.back { left: -16px; }
+.where .arrow.on { right: -16px; }
+@media (any-pointer: fine) { .arrow { display: flex; } }
 .round { width: 48px; height: 48px; display: grid; place-items: center; border-radius: 50%; }
 .line { margin: 6px 16px 10px; padding: 12px 16px; background: var(--soft); border-radius: 18px; font-size: 15px; }
 .line .link + .link { margin-left: 18px; }

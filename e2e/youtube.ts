@@ -89,11 +89,19 @@ export { expect };
 export async function setUp(page: Page) {
   await page.goto('');
   await page.getByRole('checkbox', { name: /I agree/ }).check();
-  await page.getByRole('button', { name: 'Continue' }).tap();
+  await page.getByRole('button', { name: 'Continue' }).click();
   await page.getByLabel('Your YouTube key').fill('a-pretend-key');
-  await page.getByRole('button', { name: 'Check my key' }).tap();
-  await page.getByRole('button', { name: 'Continue' }).tap();
-  await page.getByRole('button', { name: 'Start' }).tap();
+  await page.getByRole('button', { name: 'Check my key' }).click();
+  await page.getByRole('button', { name: 'Continue' }).click();
+  await page.getByRole('button', { name: 'Start' }).click();
+}
+/** Follows the other ready-made subjects, so that Home shows five. */
+export async function addSubjects(page: Page) {
+  await page.getByRole('button', { name: 'Your subjects' }).click();
+  for (const name of [/^Programming/, /^AI\/ML/, /^Business/]) await page.getByRole('checkbox', { name }).check();
+  await page.getByRole('button', { name: 'Back to feed' }).click();
+  await expect(page.locator('.step-card')).toHaveCount(5);
+  await page.evaluate(() => { document.querySelector('.top nav')!.scrollLeft = 0; });
 }
 export const card = (page: Page, id: string) => page.locator(`[data-card="${id}"]`);
 export async function openVideo(page: Page, id: string) {

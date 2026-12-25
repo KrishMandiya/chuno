@@ -6,6 +6,7 @@ import { clock } from './format';
 const PATHS = {
   tick: <path d="M5 12.5l4.5 4.5L19 7.5" />,
   back: <path d="M15 5l-7 7 7 7" />,
+  on: <path d="M9 5l7 7-7 7" />,
   home: <path d="M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-5v-6h-4v6H5a1 1 0 0 1-1-1z" />,
   shorts: <><rect x="6" y="3" width="12" height="18" rx="3.5" /><path d="M10.500 9.200v5.600l4.300-2.800z" /></>,
   search: <><circle cx="11" cy="11" r="6.5" /><path d="M16 16l4.500 4.500" /></>,

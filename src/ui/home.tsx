@@ -13,6 +13,7 @@ import { Explore, type ExploreState } from './explore';
 import { FeedList } from './feed-list';
 import { Message } from './message';
 import { Icon, Row } from './parts';
+import { Sideways } from './sideways';
 
 export type Tab = 'all' | SubjectId;
 export type FeedName = 'steps' | 'explore' | 'courses';
@@ -117,7 +118,7 @@ export function Home({ app, tab, onTab, feed, onFeed, day, today, explore, onRem
   const nextNames = shown.flatMap((id) => subject(id).steps[stepIndex(pathOf(data, id)) + 1]?.name ?? []);
 
   // The names can be wider than the screen. The chosen one is always shown whole.
-  const names = useRef<HTMLElement>(null);
+  const names = useRef<HTMLElement>(null), cards = useRef<HTMLElement>(null);
   useLayoutEffect(() => {
     const row = names.current!, on = row.querySelector<HTMLElement>('[aria-pressed=true]');
     if (on) row.scrollLeft = on.offsetLeft - row.offsetLeft - (row.clientWidth - on.offsetWidth) / 2;
@@ -126,11 +127,11 @@ export function Home({ app, tab, onTab, feed, onFeed, day, today, explore, onRem
   return (
     <main>
       <header class="top">
-        <nav aria-label="Subjects" ref={names}>
+        <Sideways label="Subjects" row={names}>
           {followed.length > 1 && <button aria-pressed={tab === 'all'} onClick={() => onTab('all')}>All</button>}
           {followed.map((id) => <button key={id} aria-pressed={tab === id} onClick={() => onTab(id)}>{subject(id).name}</button>)}
-          <button class="add" aria-label="Your subjects" onClick={onSubjects}><Icon name="plus" /></button>
-        </nav>
+        </Sideways>
+        <button class="add" aria-label="Your subjects" onClick={onSubjects}><Icon name="plus" /></button>
         <button class="round" aria-label="Settings" onClick={onSettings}><Icon name="settings" /></button>
       </header>
       {line}
@@ -141,7 +142,7 @@ export function Home({ app, tab, onTab, feed, onFeed, day, today, explore, onRem
       </div>
       <div class="where">
         {feed !== 'steps' ? null : tab === 'all'
-          ? <div class="steps-row" data-steps>{followed.map((id) => <SubjectCard key={id} data={data} id={id} onOpen={() => onTab(id)} />)}</div>
+          ? <Sideways class="steps-row" steps row={cards}>{followed.map((id) => <SubjectCard key={id} data={data} id={id} onOpen={() => onTab(id)} />)}</Sideways>
           : <StepPanel app={app} id={tab} onSteps={() => onSteps(tab)} onCourse={onCourse} onToast={onToast} findMore={findMore} />}
         {resume?.v && <Row video={resume.v} place={resume.p} tag="Continue watching" detail={`${minutes(resume.v.seconds - resume.p.at)} left`} onOpen={() => onOpen(resume.v!)} />}
       </div>

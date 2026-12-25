@@ -1,14 +1,6 @@
 import type { Page } from '@playwright/test';
-import { card, expect, main, setUp, test } from './youtube';
+import { addSubjects, card, expect, main, setUp, test } from './youtube';
 
-/** Follows the other ready-made subjects, so that Home shows five. */
-async function addSubjects(page: Page) {
-  await page.getByRole('button', { name: 'Your subjects' }).tap();
-  for (const name of [/^Programming/, /^AI\/ML/, /^Business/]) await page.getByRole('checkbox', { name }).check();
-  await page.getByRole('button', { name: 'Back to feed' }).tap();
-  await expect(page.locator('.step-card')).toHaveCount(5);
-  await page.evaluate(() => { document.querySelector('.top nav')!.scrollLeft = 0; });
-}
 const firstVideo = (page: Page) => card(page, main('ai', 0)[0]!).evaluate((c) => c.getBoundingClientRect().top + scrollY);
 
 test('more subjects do not push the videos down', async ({ page }) => {
