@@ -11,8 +11,9 @@ export default defineConfig({
   testMatch: publishing ? ['*.spec.ts', '*.publish.ts'] : '*.spec.ts',
   fullyParallel: true,
   workers: 5,
-  timeout: 25_000,
-  expect: { timeout: 6000 },
+  // Some tests wait for the first look at all channels. Alone that takes 3 seconds, next to four others more than 6.
+  timeout: 45_000,
+  expect: { timeout: 15_000 },
   reporter: 'list',
   use: { baseURL: address, channel: 'chrome', viewport: { width: 412, height: 915 }, isMobile: true, hasTouch: true, userAgent: 'Mozilla/5.0 (Linux; Android 16; Pixel 9) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Mobile Safari/537.36' },
   webServer: { command: `${publishing ? '' : 'npm run build && '}npx vite preview --bypass-lock`, url: address, reuseExistingServer: false, timeout: 60_000 },
