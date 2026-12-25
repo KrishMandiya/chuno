@@ -1,4 +1,4 @@
-import { openDB, type DBSchema } from 'idb';
+import { deleteDB, openDB, type DBSchema } from 'idb';
 import type { ChannelChoice, Lang, OwnCourse, OwnSubject, PathState, Place, Settings, SubjectEdit, SubjectId, Topic, Video } from '../types';
 
 export interface ChannelState { id: string; pages: number; next: string | null; updatedAt: number }
@@ -97,6 +97,9 @@ export async function openStore(name = 'focus-feed') {
   }
 
   return {
+    name,
+    /** Everything on this device. Afterwards this store cannot be used any more. */
+    async deleteAll() { db.close(); await deleteDB(name); },
     settings: async (): Promise<Settings | null> => (await db.get('settings', 'all')) ?? null,
     saveSettings: (s: Settings) => putNow('settings', s, 'all'),
 

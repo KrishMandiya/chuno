@@ -26,3 +26,9 @@ Checked on 25 December 2026, see [the list](../../youtube-rules.md). To change:
 4. Videos made for kids play in YouTube's privacy-enhanced player.
 5. "17 of 50 videos fit" was a number the app made from YouTube's data. It becomes plain words, and says that it is Chuno's guess.
 6. Search says that Chuno leaves out Shorts and pure Hindi, not YouTube.
+7. Found while checking: the player was smaller than 200 x 200 on very small phones, and the Shorts player had rounded corners that cut it.
+
+## Found while testing
+- "Start the new version" waited for one signal that a browser gives almost always. Now there are two, and after 6 seconds the app opens again anyway.
+  In plain Chrome 30 of 30 updates worked; one of them needed the 6 seconds. With Playwright attached the page could hang, so
+  this is tried in a Chrome without it (`tests/new-version.test.ts`).

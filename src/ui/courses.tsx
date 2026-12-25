@@ -8,7 +8,7 @@ import type { OwnCourse, SubjectId, Video } from '../types';
 import { pathOf, type AppData, type Data } from './data';
 import { EditLessons } from './edit-lessons';
 import { minutes } from './format';
-import { Icon, Picture, Row, Sheet } from './parts';
+import { Icon, Picture, Row, Sheet, Source } from './parts';
 import { CourseName, lessonCount, MAX_NAME } from './to-course';
 
 const FIRST = 8;
@@ -100,6 +100,7 @@ export function Courses({ app, shown, onCourse, onOpen }: { app: AppData; shown:
   const full = useMemo(() => fullCourses({ videos: data.videos.values(), paths: shown.map((id) => pathOf(data, id)), removed: data.removed, langs: data.settings!.langs }), [data.videos, data.paths, data.removed, data.settings, shown.join()]);
   return (
     <div class="courses">
+      <Source />
       <MyCourses app={app} onCourse={onCourse} />
       <h2>Suggested courses</h2>
       {list.length ? <div class="feed">{list.slice(0, allSuggested ? undefined : FIRST).map((s) => <CourseRow key={s.course.id} data={data} shown={shown} state={s} onOpen={() => onCourse(s.course.id)} />)}</div>
@@ -115,7 +116,6 @@ export function Courses({ app, shown, onCourse, onOpen }: { app: AppData; shown:
           {!all && full.length > FIRST && <button class="link" onClick={() => setAll(true)}>Show all {full.length} long courses</button>}
         </>
       )}
-      <footer><p class="quiet">Videos and pictures from YouTube</p></footer>
     </div>
   );
 }
@@ -160,6 +160,7 @@ export function CourseScreen({ app, course, covered, onBack, onOpen, onHide }: S
           {course.note && <p>{course.note}</p>}
           <Progress done={done} lessons={lessons} />
           <Continue done={done} lessons={lessons} next={next} onOpen={onOpen} />
+          <Source />
           <Lessons data={data} lessons={lessons} next={next} onOpen={onOpen} />
           <button class="link" onClick={onHide}>Hide this course</button>
         </div>
@@ -201,6 +202,7 @@ export function OwnCourseScreen({ app, course, covered, onBack, onOpen, onAdd, o
             {missing.length > 0 && <p class="quiet">{`${missing.length} ${missing.length === 1 ? 'video is' : 'videos are'} not available now.`}</p>}
             {lessons.length > 0 && <Continue done={done} lessons={lessons} next={next} onOpen={onOpen} />}
             <button class={lessons.length ? 'button wide' : 'button main wide'} onClick={onAdd}><Icon name="plus" />Add lessons</button>
+            {lessons.length > 0 && <Source />}
             <Lessons data={data} lessons={lessons} next={next} onOpen={onOpen} />
           </div>
         )}

@@ -4,9 +4,11 @@ import { isKnown, isReady, subject } from './catalog/subjects';
 import { teachersOf } from './feed/channels';
 import { isDue, updateTopics } from './explore/topics';
 import { currentStep } from './feed/path';
+import { createReminder } from './feed/remind';
 import { createPlaces } from './player/place';
 import type { MountPlayer } from './player/player';
 import type { Store } from './store/db';
+import type { System } from './system';
 import { searchYouTube } from './search/youtube';
 import { runUpdate } from './sync/update';
 import { readMore } from './subjects/own';
@@ -20,13 +22,14 @@ import { CourseScreen, courseState, OwnCourseScreen, ownState } from './ui/cours
 import type { ExploreState } from './ui/explore';
 import { Home, type FeedName, type Tab } from './ui/home';
 import { Line, Message, PROBLEMS, siteAddress } from './ui/message';
+import { isMore, MoreScreen, type More } from './ui/more';
 import { Icon } from './ui/parts';
 import { SavedList } from './ui/saved';
 import { SearchPage } from './ui/search';
 import { Shorts } from './ui/shorts';
 import { SettingsScreen } from './ui/settings';
 import { Setup } from './ui/setup';
-import { OpenedSheet, StepsSheet } from './ui/sheets';
+import { OpenedSheet, pickOne, RemindSheet, StepsSheet } from './ui/sheets';
 import { watchMouse } from './ui/sideways';
 import { EditTeachers, NewSubject } from './ui/subject-form';
 import { SubjectsScreen } from './ui/subjects';
@@ -41,9 +44,10 @@ export interface AppProps {
   mountPlayer: MountPlayer;
   quick: Storage;
   now: () => number;
+  system: System;
 }
 /** What is open on top of Home. Kept in the browser history, so the phone's Back works. */
-type Over = { watch: string; course?: string } | { course: string; add?: true } | { settings: true; channels?: true } | OverSubjects | null;
+type Over = { watch: string; course?: string } | { course: string; add?: true } | { settings: true; channels?: true; more?: More } | OverSubjects | null;
 /**
  * The list of subjects, opened from Home or from Settings. A new subject is made in 3 parts. When one is edited, `inside` is
  * open on top: one of its steps, the lessons to add to that step, or its teachers. `direct`: there is no list below.
@@ -55,17 +59,17 @@ type Page = 'home' | 'shorts' | 'search' | 'saved';
 const BACK: Record<Page, string> = { home: 'Back to feed', shorts: 'Back to Shorts', search: 'Back to search', saved: 'Back to Saved' };
 /** The subject or the step was removed. */
 const isGone = (o: OverSubjects) => o.form !== undefined && o.form !== 'new' && (!isKnown(o.form) || (o.step !== undefined && !subject(o.form).steps.some((x) => x.id === o.step)));
-type Dialog = { steps: SubjectId } | { opened: Opened } | null;
+type Dialog = { steps: SubjectId } | { opened: Opened } | { remind: ReturnType<typeof pickOne> } | null;
 
 const readOver = (state: unknown): Over => {
-  const s = state as { watch?: unknown; course?: unknown; add?: unknown; settings?: unknown; channels?: unknown; subjects?: unknown; direct?: unknown; form?: unknown; part?: unknown; step?: unknown; inside?: unknown } | null;
+  const s = state as { watch?: unknown; course?: unknown; add?: unknown; settings?: unknown; channels?: unknown; more?: unknown; subjects?: unknown; direct?: unknown; form?: unknown; part?: unknown; step?: unknown; inside?: unknown } | null;
   if (s?.subjects === true) return { subjects: true, ...(s.settings === true ? { settings: true } : {}), ...(typeof s.form === 'string' ? { form: s.form as 'new' | SubjectId } : {}), ...(s.part === 2 || s.part === 3 ? { part: s.part } : {}), ...(s.direct === true ? { direct: true } : {}), ...(typeof s.step === 'string' ? { step: s.step } : {}), ...(s.inside === 'lessons' || s.inside === 'teachers' ? { inside: s.inside } : {}) };
   const course = typeof s?.course === 'string' ? { course: s.course } : {};
   if (typeof s?.watch === 'string') return { watch: s.watch, ...course };
-  return 'course' in course ? { course: course.course!, ...(s?.add === true ? { add: true as const } : {}) } : s?.settings === true ? { settings: true, ...(s.channels === true ? { channels: true as const } : {}) } : null;
+  return 'course' in course ? { course: course.course!, ...(s?.add === true ? { add: true as const } : {}) } : s?.settings === true ? { settings: true, ...(s.channels === true ? { channels: true as const } : {}), ...(isMore(s.more) ? { more: s.more } : {}) } : null;
 };
 
-export function App({ store, makeClient, mountPlayer, quick, now }: AppProps) {
+export function App({ store, makeClient, mountPlayer, quick, now, system }: AppProps) {
   const places = useMemo(() => createPlaces({ store, quick, now }), [store, quick, now]);
   const app = useAppData(store, places, now);
   const [page, setPage] = useState<Page>('home');
@@ -113,7 +117,7 @@ export function App({ store, makeClient, mountPlayer, quick, now }: AppProps) {
     const now = overNow.current;
     const onCourse = now && !('watch' in now) && 'course' in now && !now.add && ('watch' in next || 'add' in next);
     const inSubjects = now && 'subjects' in now && 'subjects' in next && depthOf(next) > depthOf(now);
-    const onSettings = now && 'settings' in now && !('subjects' in now) && !now.channels && ('channels' in next || 'subjects' in next); // the same for these lists
+    const onSettings = now && 'settings' in now && !('subjects' in now) && !now.channels && !now.more && ('channels' in next || 'more' in next || 'subjects' in next); // the same for these lists
     if (overNow.current && !onCourse && !onSettings && !inSubjects) history.replaceState(next, ''); else history.pushState(next, '');
     setToast(null);
     setOver(next);
@@ -209,6 +213,23 @@ export function App({ store, makeClient, mountPlayer, quick, now }: AppProps) {
   useEffect(() => { // so the browser does not clear the data when the phone gets full
     if (isSetUp) void navigator.storage?.persisted?.().then((safe) => { if (!safe) void navigator.storage.persist?.(); });
   }, [isSetUp]);
+
+  /* Scrolling for a long time without opening a video */
+  const reminder = useMemo(() => createReminder(now), [now]);
+  const isOpen = over !== null && 'watch' in over, mayRemind = isSetUp && app?.data.settings?.remind !== false && !over && !dialog && page !== 'shorts';
+  useEffect(() => { if (isOpen) reminder.reset(); }, [isOpen, reminder]);
+  useEffect(() => {
+    if (!mayRemind) return;
+    const onScroll = () => { if (reminder.scrolled()) { setToast(null); setDialog({ remind: pickOne(appNow.current!.data, new Date(now()).toDateString()) }); } };
+    addEventListener('scroll', onScroll, { passive: true });
+    return () => removeEventListener('scroll', onScroll);
+  }, [mayRemind, reminder]);
+
+  /* A newer version of the app is looked for when Settings is opened */
+  const [newVersion, setNewVersion] = useState(false);
+  const inSettings = over !== null && 'settings' in over;
+  useEffect(() => { if (inSettings) void system.newVersion().then(setNewVersion); }, [inSettings, system]);
+  const deleteAll = async () => { await store.deleteAll(); places.clear(); system.restart(); };
 
   /* New videos for topics: once a day, and only when Explore is open */
   const topicsRunning = useRef(false);
@@ -379,7 +400,8 @@ export function App({ store, makeClient, mountPlayer, quick, now }: AppProps) {
           onNotUseful={() => back(() => { app.notUseful(watching.id, ownCourse?.id); say(ownCourse ? 'Removed from this course and your feed.' : 'Removed from your feed.'); })}
         />
       )}
-      {over && 'settings' in over && <SettingsScreen covered={'channels' in over || 'subjects' in over} onSubjects={() => open({ settings: true, subjects: true })} onChannels={() => open({ settings: true, channels: true })} app={app} store={store} testKey={testKey} now={now} onBack={() => back()} onRestored={async () => { await app.readAgain(); missing.current = true; void update(); }} />}
+      {over && 'settings' in over && <SettingsScreen covered={'channels' in over || 'more' in over || 'subjects' in over} problem={current} newVersion={newVersion} onMore={(more) => open({ settings: true, more })} onSubjects={() => open({ settings: true, subjects: true })} onChannels={() => open({ settings: true, channels: true })} app={app} store={store} testKey={testKey} now={now} onBack={() => back()} onRestored={async () => { await app.readAgain(); missing.current = true; void update(); }} />}
+      {over && 'more' in over && over.more && <MoreScreen open={over.more} app={app} store={store} system={system} now={now} testKey={testKey} problem={current} updating={updating} newVersion={newVersion} onUpdate={update} onDelete={deleteAll} onBack={() => back()} />}
       {over && 'channels' in over && <ChannelsScreen app={app} onBack={() => back()} />}
       {listOver && !listOver.direct && <SubjectsScreen app={app} covered={listOver.form !== undefined} fromSettings={listOver.settings === true} onBack={() => back()} onNew={() => open({ ...listOver, form: 'new' })} onEdit={(form) => { changing(); open({ ...listOver, form }); }} />}
       {listOver?.form === 'new' && <NewSubject {...formTools} part={listOver.part ?? 1} onPart={(part) => open({ ...listOver, part })} onBack={() => back()} onAdded={added} onFollow={(id, name) => { changing(); app.followSubject(id); back(() => say(`${name} is added.`, false)); }} />}
@@ -399,6 +421,7 @@ export function App({ store, makeClient, mountPlayer, quick, now }: AppProps) {
       )}
 
       {dialog && 'steps' in dialog && <StepsSheet app={app} id={dialog.steps} onClose={() => setDialog(null)} onEdit={() => { setDialog(null); editSteps(dialog.steps); }} onToast={(text) => { say(text); window.scrollTo(0, 0); }} />}
+      {dialog && 'remind' in dialog && <RemindSheet pick={dialog.remind} onClose={() => setDialog(null)} onOpen={(v) => { setDialog(null); openFound(v); }} />}
       {dialog && 'opened' in dialog && (
         <OpenedSheet
           app={app} opened={dialog.opened} onClose={() => setDialog(null)}

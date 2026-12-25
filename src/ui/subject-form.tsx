@@ -22,6 +22,9 @@ const SEARCHES = 2;
 interface Teacher { id: string; name: string; lang: Lang; /** How much this person teaches it, and an example. */ about: string[]; on: boolean }
 interface FormProps { app: AppData; store: Store; makeClient: () => Client; now: () => number; online: boolean; onBack: () => void }
 
+/** In words, because YouTube does not want apps to make numbers out of its data. */
+const howOften = ({ about, of }: { about: number; of: number }) => `${about / of >= 0.6 ? 'Most' : about / of >= 0.25 ? 'Many' : 'Some'} of their new videos fit`;
+
 /** Asks YouTube for teachers, and says in plain words when that does not work. */
 function useSearch({ app, store, makeClient, now, online }: Omit<FormProps, 'onBack'>) {
   const [busy, setBusy] = useState(false);
@@ -41,7 +44,7 @@ function useSearch({ app, store, makeClient, now, online }: Omit<FormProps, 'onB
       const found = await findTeachers({ store, client: makeClient(), now }, name, settings!.langs, channels.filter((c) => c.choice === 'hidden').map((c) => c.id), more);
       await count();
       if (!found.length) setTrouble(`No teachers found for “${name}”. Try a shorter or more common name.`);
-      return found.map(({ id, name: by, lang, examples, newest }) => ({ id, name: by, lang, on: false, about: newest ? [`${newest.about} of ${newest.of} videos fit`, examples[0]!] : examples.slice(0, 2) }));
+      return found.map(({ id, name: by, lang, examples, newest }) => ({ id, name: by, lang, on: false, about: newest ? [howOften(newest), examples[0]!] : examples.slice(0, 2) }));
     } catch (e) {
       const n = await count();
       setTrouble(say(e instanceof YouTubeError ? e.problem : 'other', n));
@@ -155,7 +158,7 @@ export function NewSubject({ part: asked, onPart, onAdded, onFollow, ...rest }: 
           {part === 2 && (
             <>
               <h1>Choose your teachers</h1>
-              <p class="quiet">{`Tick three to five people. The number shows how many of their newest videos are about ${called}.${langs.length > 1 ? ' Tap a language if it is wrong.' : ''}`}</p>
+              <p class="quiet">{`Tick three to five people. Those who talk most about ${called} come first. This is a guess of Chuno, not of YouTube.${langs.length > 1 ? ' Tap a language if it is wrong.' : ''}`}</p>
               <TeacherList list={list} withLang={langs.length > 1} onChange={setList} />
               <FindMore search={search} onClick={() => void search.find(called, true).then((found) => setList((now) => joined(now, found)))} />
               <button class="button main wide" disabled={!chosen(list).length} onClick={() => onPart(3)}>Continue</button>
@@ -187,7 +190,7 @@ export function EditTeachers({ id, onSaved, onBack, ...rest }: FormProps & { id:
     const ours = isReady(id) ? CHANNELS.filter((c) => c.subjects.includes(id)) : own!.teachers;
     const trusted = data.channels.filter((c) => c.choice === 'trusted' && c.subjects.includes(id) && !ours.some((t) => t.id === c.id));
     const here = [...data.videos.values()].filter((v) => v.subject === id && judgeWords(v).ok);
-    return [...ours, ...trusted].filter((t) => !hidden.has(t.id)).map((t) => ({ id: t.id, lang: t.lang, name: nameOf(t.id), on: !without.includes(t.id), about: [`${own ? '' : `${LANG[t.lang]}, `}${videoCount(here.filter((v) => v.channelId === t.id).length)}`] }));
+    return [...ours, ...trusted].filter((t) => !hidden.has(t.id)).map((t) => ({ id: t.id, lang: t.lang, name: nameOf(t.id), on: !without.includes(t.id), about: [`${own ? '' : `${LANG[t.lang]}, `}${videoCount(here.filter((v) => v.channelId === t.id).length)} here`] }));
   });
   const search = useSearch(rest), max = own ? MAX_TEACHERS : Infinity;
   const save = () => { app.setTeachers(id, chosen(list), list.filter((t) => !t.on).map((t) => t.id)); onSaved(); };

@@ -48,6 +48,8 @@ export function createPlaces({ store, quick, now }: PlacesOptions) {
       return place;
     },
     forget,
+    /** Nothing may be left when a person deletes everything. */
+    clear() { try { quick.removeItem(QUICK_KEY); } catch { /* it was never allowed to save */ } },
     /** Brings back a place that was forgotten a moment ago. */
     restore(place: Place) { saveQuick(place); void store.savePlace(place); },
   };

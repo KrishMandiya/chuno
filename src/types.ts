@@ -82,6 +82,8 @@ export interface Video {
   lang: Lang;
   /** Chosen by a person in the catalog. */
   picked: boolean;
+  /** Its maker says that it is made for kids. YouTube wants another player for it. */
+  kids?: boolean;
   /** From a teacher outside our channels: a search, a topic, a link or a course. It can be watched and saved, but never enters My steps. */
   found?: boolean;
   fetchedAt: number;
@@ -176,6 +178,8 @@ export interface Settings {
   langs: Lang[];
   /** The Shorts tab. On unless it was turned off. */
   shorts?: boolean;
+  /** Asks to pick a video after 20 minutes of scrolling. On unless it was turned off. */
+  remind?: boolean;
   /** Suggested courses that a person does not want to see. */
   hidden?: string[];
 }

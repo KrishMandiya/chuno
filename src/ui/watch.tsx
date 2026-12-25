@@ -65,6 +65,7 @@ export function Watch({ app, video, mountPlayer, loadChapters, backText, course,
     const player = mountPlayer(holder.current!, {
       id: video.id,
       start,
+      kids: video.kids,
       onState(s) {
         clearInterval(timer);
         clearInterval(clock);

@@ -22,3 +22,14 @@ test('when the player never gets ready, the app says so, and the next video trie
   await vi.advanceTimersByTimeAsync(1);
   expect(Player).toHaveBeenCalledTimes(1);
 });
+
+test("a video made for kids plays in YouTube's privacy-enhanced player, all others in the normal one", async () => {
+  const { mountPlayer } = await import('../src/player/player');
+  const Player = vi.fn();
+  window.YT = { Player } as never;
+  mountPlayer(document.createElement('div'), { ...options, kids: true });
+  mountPlayer(document.createElement('div'), options);
+  window.onYouTubeIframeAPIReady!();
+  await vi.advanceTimersByTimeAsync(1);
+  expect(Player.mock.calls.map(([, o]) => (o as { host?: string }).host)).toEqual(['https://www.youtube-nocookie.com', undefined]);
+});

@@ -4,6 +4,7 @@ import { buildExplore } from '../explore/build';
 import type { SubjectId, Topic, Video } from '../types';
 import type { Problem } from '../youtube/client';
 import { pathOf, type AppData } from './data';
+import { Source } from './parts';
 import { FeedList } from './feed-list';
 import { PROBLEMS } from './message';
 
@@ -49,10 +50,10 @@ export function Explore({ app, shown, today, state, onOpen, onDone, onRemove, on
         ? <p class="message quiet" role="status">Looking for new videos for your topics</p>
         : (
           <>
+            <Source />
             <FeedList key={`${shown.join()}-${data.exploreVersion}-${data.version}`} data={data} items={items} showSubject={false} onOpen={onOpen} onDone={onDone} />
             <footer>
               <p class="quiet">That is the end for today. Explore changes every day.</p>
-              <p class="quiet">Videos and pictures from YouTube</p>
             </footer>
           </>
         )}

@@ -15,7 +15,7 @@ function ShortPlayer({ video, play, mountPlayer, onSeen, onCannotPlay }: { video
   const [trouble, setTrouble] = useState(false);
   useLayoutEffect(() => {
     const player = mountPlayer(holder.current!, {
-      id: video.id, start: 0, play,
+      id: video.id, start: 0, play, kids: video.kids,
       onState: (s) => { if (s === 'ended') onSeen(); }, // the next one waits for a tap
       onError: (code) => { if (CANNOT_PLAY.includes(code)) onCannotPlay(); else if (code === NOT_LOADED) setTrouble(true); },
     });

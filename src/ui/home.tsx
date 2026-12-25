@@ -7,13 +7,13 @@ import { currentStep, NEED, nextStep, remaining, stepIndex } from '../feed/path'
 import { focusOf } from '../subjects/followed';
 import type { FeedItem, SubjectId, Topic, Video } from '../types';
 import type { Problem } from '../youtube/client';
-import { pathOf, progress, unit, type AppData, type Data } from './data';
+import { pathOf, progress, unfinished, unit, type AppData, type Data } from './data';
 import { listed, minutes } from './format';
 import { courseForStep, Courses } from './courses';
 import { Explore, type ExploreState } from './explore';
 import { FeedList } from './feed-list';
 import { Message, PROBLEMS } from './message';
-import { Icon, Row } from './parts';
+import { Icon, Row, Source } from './parts';
 import { Sideways } from './sideways';
 
 export type Tab = 'all' | SubjectId;
@@ -120,8 +120,7 @@ export function Home({ app, tab, onTab, feed, onFeed, day, today, explore, onRem
     kept.current = { key, items: [...old, ...fresh.filter((i) => !has.has(i.video.id))] };
     return kept.current.items;
   }, [key, data.videos]);
-  const resume = [...data.places.values()].sort((a, b) => b.when - a.when).map((p) => ({ p, v: data.videos.get(p.id) }))
-    .find(({ v }) => v && (shown.includes(v.subject) || !followed.includes(v.subject)) && !data.removed.has(v.id) && !pathOf(data, v.subject).done.includes(v.id));
+  const resume = unfinished(data, shown);
   const nextNames = shown.flatMap((id) => nextStep(pathOf(data, id))?.name ?? []);
 
   // A step the person made needs videos to open the next one. When there are too few, the app looks for them, once a day.
@@ -180,7 +179,7 @@ export function Home({ app, tab, onTab, feed, onFeed, day, today, explore, onRem
         {feed !== 'steps' ? null : tab === 'all'
           ? <Sideways class="steps-row" steps row={cards}>{followed.map((id) => <SubjectCard key={id} data={data} id={id} onOpen={() => onTab(id)} />)}</Sideways>
           : <StepPanel app={app} id={tab} searching={searching} onSteps={() => onSteps(tab)} onCourse={onCourse} onToast={onToast} findMore={findMore} />}
-        {resume?.v && <Row video={resume.v} place={resume.p} tag="Continue watching" detail={`${minutes(resume.v.seconds - resume.p.at)} left`} onOpen={() => onOpen(resume.v!)} />}
+        {resume && <Row video={resume.v} place={resume.p} tag="Continue watching" detail={`${minutes(resume.v.seconds - resume.p.at)} left`} onOpen={() => onOpen(resume.v)} />}
       </div>
       {message ?? (feed === 'courses' ? <Courses app={app} shown={shown} onCourse={onCourse} onOpen={onOpen} /> : feed === 'explore' ? (
         <Explore app={app} shown={shown} today={today} state={explore} onOpen={onOpen} onDone={onDone} onRemove={onRemoveTopic} onSearch={onSearch} />
@@ -188,12 +187,12 @@ export function Home({ app, tab, onTab, feed, onFeed, day, today, explore, onRem
         : isBare ? nothing(tab as SubjectId)
         : !items.length && ![...data.videos.values()].some((v) => shown.includes(v.subject)) ? <Message title="No lessons here yet" text="Connect to the internet, and the app gets them for you." /> : (
         <>
+          <Source />
           <FeedList key={`${tab}-${data.version}`} data={data} items={items} showSubject={shown.length > 1} onOpen={onOpen} onDone={onDone} />
           <footer>
             <p class="quiet">
               {`That is everything for ${shown.length > 1 ? 'these steps' : 'this step'}.${nextNames.length ? ` Finish ${shown.length === 1 && currentStep(pathOf(data, shown[0]!))?.main.length === 0 ? 'five videos' : 'the main lessons'} to open ${listed(nextNames)}.` : ''}`}
             </p>
-            <p class="quiet">Videos and pictures from YouTube</p>
           </footer>
         </>
       ))}

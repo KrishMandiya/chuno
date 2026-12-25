@@ -38,7 +38,7 @@ Based on the [plan](../specs/2026-12-24-focus-feed-design.md) and the
 | 7 | Your channels | Trust and Hide channels | Medium | Done |
 | 8 | More subjects | AI/ML, Programming, Business, Communication, and adding your own | Medium | Done |
 | 8b | Change every subject | Your own names, steps, lessons and teachers in every subject | Medium | Done |
-| 9 | Finish and real use | Reminder, then 30 days of use | Medium | |
+| 9 | Finish and real use | Reminder, status, guides, deleting, then 30 days of use | Medium | Built, waiting for your yes |
 
 You can start using the app daily after phase 4.
 
@@ -161,6 +161,7 @@ Asked for on 25 December 2026. Details: [Change every subject](2026-12-25-change
   Android guide for limiting Instagram and YouTube, setup guide for other people,
   final check of YouTube's rules.
 - **You do:** use the app for 30 days.
+- Details: [Phase 9](2026-12-25-phase-9-finish.md), [YouTube's rules](../../youtube-rules.md).
 - **Finished when:** we have reviewed those 30 days together and decided what is
   next: friends, public launch, a Chrome extension or an Android app.
 

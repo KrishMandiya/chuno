@@ -45,6 +45,9 @@ export function Picture({ video, place, large }: { video: Video; place?: Place; 
   );
 }
 
+/** YouTube's rule: every page with its videos names it, where a person sees it. */
+export const Source = () => <p class="source">Videos and pictures from YouTube</p>;
+
 /** A small video row with a picture on the left. */
 export function Row({ video, place, tag, detail, onOpen, card }: { video: Video; place?: Place; tag?: string; detail: string; onOpen: (id: string) => void; card?: boolean }) {
   return (

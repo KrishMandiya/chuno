@@ -74,6 +74,13 @@ export function progress(d: Data, id: SubjectId): { done: number; all: number } 
   return { done: mains.filter((x) => path.done.includes(x)).length, all: mains.length };
 }
 
+/** The video that was watched last and is not finished. */
+export function unfinished(d: Data, shown: SubjectId[]): { v: Video; p: Place } | undefined {
+  const { subjects } = d.settings!;
+  return [...d.places.values()].sort((a, b) => b.when - a.when).flatMap((p) => { const v = d.videos.get(p.id); return v ? [{ v, p }] : []; })
+    .find(({ v }) => (shown.includes(v.subject) || !subjects.includes(v.subject)) && !d.removed.has(v.id) && !pathOf(d, v.subject).done.includes(v.id));
+}
+
 /** What `progress` counts. */
 export const unit = (d: Data, id: SubjectId) => (currentStep(pathOf(d, id))?.main.length === 0 ? 'videos' : 'main lessons');
 

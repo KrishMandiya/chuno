@@ -7,6 +7,8 @@ export interface PlayerOptions {
   start: number;
   /** Start at once. Only after a tap that asks for it. */
   play?: boolean;
+  /** Made for kids: nothing about the person who watches may be used for adverts or suggestions. */
+  kids?: boolean;
   onState: (s: PlayerState) => void;
   onError: (code: number) => void;
 }
@@ -34,7 +36,7 @@ function loadApi(): Promise<YTApi> {
 const STATES: Record<number, PlayerState> = { 0: 'ended', 1: 'playing', 2: 'paused' };
 
 /** YouTube's own player. It never starts without a tap. */
-export const mountPlayer: MountPlayer = (el, { id, start, play, onState, onError }) => {
+export const mountPlayer: MountPlayer = (el, { id, start, play, kids, onState, onError }) => {
   let player: YTPlayer | null = null;
   let closed = false;
   loadApi().then((YT) => {
@@ -42,7 +44,7 @@ export const mountPlayer: MountPlayer = (el, { id, start, play, onState, onError
     const holder = document.createElement('div'); // YouTube replaces this element with its player
     el.replaceChildren(holder);
     player = new YT.Player(holder, {
-      videoId: id, width: '100%', height: '100%',
+      videoId: id, width: '100%', height: '100%', ...(kids ? { host: 'https://www.youtube-nocookie.com' } : {}),
       playerVars: { playsinline: 1, rel: 0, start, ...(play ? { autoplay: 1 } : {}) },
       events: {
         onStateChange: (e: { data: number }) => { if (!closed) onState(STATES[e.data] ?? 'other'); },

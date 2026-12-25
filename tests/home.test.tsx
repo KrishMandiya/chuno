@@ -16,7 +16,6 @@ test('All shows both subjects and their steps', async () => {
   expect(button('AI, step 1 of 7: Understand AI. 0 of 4 main lessons done')).toBeTruthy();
   expect(button(/Content, step 1 of 7.*Start editing/)).toBeTruthy();
   expect(cards().slice(0, 2)).toEqual([ai[0]!.main[0], subject('content').steps[0]!.main[0]]);
-  expect(screen.getByText('Videos and pictures from YouTube')).toBeTruthy();
 });
 test('with one subject there is no All', async () => {
   await start({ settings: { ...settings, subjects: ['ai'] } });

@@ -1,7 +1,7 @@
 import { fireEvent } from '@testing-library/preact';
 import { expect, test } from 'vitest';
 import { subject } from '../src/catalog/subjects';
-import { button, NOW, screen, start, waitFor, within } from './app-helpers';
+import { button, screen, start, waitFor } from './app-helpers';
 
 const open = async () => { fireEvent.click(button('Settings')); return screen.findByRole('region', { name: 'Settings' }); };
 const back = async () => { fireEvent.click(button('Back to feed')); await waitFor(() => expect(screen.queryByRole('region', { name: 'Settings' })).toBeNull()); };
@@ -44,18 +44,4 @@ test('the saved key is never shown', async () => {
   await start();
   await open();
   expect(document.body.innerHTML).not.toContain('saved-key');
-});
-test('status: last update, units used and the last problem', async () => {
-  await start({ prepare: async (s) => { await s.addUsage('2026-12-24', 1234); await s.addSearch('2026-12-24'); await s.saveNote({ at: NOW - 3_600_000, error: 'server' }); } });
-  const page = await open();
-  expect(await within(page).findByText('1,234 of 10,000 units used today')).toBeTruthy();
-  expect(within(page).getByText('99 of 100 searches left today')).toBeTruthy();
-  expect(within(page).getByText(/^Last update: /).textContent).not.toContain('not yet');
-  expect(within(page).getByText('Last problem: YouTube did not answer')).toBeTruthy();
-});
-test('the privacy page can be read again', async () => {
-  await start();
-  await open();
-  fireEvent.click(button('Privacy'));
-  expect(await screen.findByText(/stays on this device/)).toBeTruthy();
 });

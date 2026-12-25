@@ -43,7 +43,7 @@ test('make a subject of your own: Back goes one part back, and the feed is ready
   await page.getByRole('button', { name: 'Find teachers' }).tap();
   await expect(page.getByRole('heading', { name: 'Choose your teachers' })).toBeVisible();
   expect(youtube.searches).toHaveLength(2);
-  await expect(page.getByText('17 of 50 videos fit')).toBeVisible(); // Studio Notes also talks about other things
+  await expect(page.getByText('Many of their new videos fit')).toBeVisible(); // Studio Notes also talks about other things
   await page.getByRole('checkbox', { name: /^Asha Designs/ }).check();
   await page.getByRole('checkbox', { name: /^Pixel Path/ }).check();
   await look(page, 'own-2-teachers');

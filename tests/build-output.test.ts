@@ -8,7 +8,7 @@ const page = read(/dist\/index\.html$/);
 
 test('the security rule', () => {
   const rule = /http-equiv="Content-Security-Policy" content="([^"]+)"/.exec(page)?.[1];
-  expect(rule).toBe("default-src 'self'; script-src 'self' https://www.youtube.com; frame-src https://www.youtube.com; img-src 'self' https://i.ytimg.com data:; connect-src 'self' https://youtube.googleapis.com; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'; form-action 'none'");
+  expect(rule).toBe("default-src 'self'; script-src 'self' https://www.youtube.com; frame-src https://www.youtube.com https://www.youtube-nocookie.com; img-src 'self' https://i.ytimg.com data:; connect-src 'self' https://youtube.googleapis.com; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'; form-action 'none'");
   expect(page.indexOf('Content-Security-Policy')).toBeLessThan(page.indexOf('<script'));
 });
 test('the app name is in the title', () => expect(page).toContain(`<title>${APP.name}</title>`));

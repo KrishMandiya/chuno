@@ -1,8 +1,11 @@
 import { subject } from '../catalog/subjects';
 import { currentStep, isPast, stepIndex } from '../feed/path';
-import type { SubjectId } from '../types';
-import { lessonsShown, pathOf, progress, type AppData, type Opened } from './data';
-import { Icon, Sheet } from './parts';
+import { buildFeed } from '../feed/build';
+import { focusOf } from '../subjects/followed';
+import type { Place, SubjectId, Video } from '../types';
+import { lessonsShown, pathOf, progress, unfinished, type AppData, type Data, type Opened } from './data';
+import { minutes } from './format';
+import { Icon, Row, Sheet } from './parts';
 
 /** All steps of a subject. Tapping one moves there. */
 export function StepsSheet({ app, id, onClose, onEdit, onToast }: { app: AppData; id: SubjectId; onClose: () => void; onEdit: () => void; onToast: (text: string) => void }) {
@@ -23,6 +26,29 @@ export function StepsSheet({ app, id, onClose, onEdit, onToast }: { app: AppData
         );
       })}
       <div class="buttons"><button class="button" onClick={onEdit}>Edit steps</button><button class="button" onClick={onClose}>Close</button></div>
+    </Sheet>
+  );
+}
+
+/** What a person could start with now: the unfinished video, or else the first one of the feed. */
+export function pickOne(data: Data, day: string): { video: Video; at?: Place } | null {
+  const { subjects, langs } = data.settings!, before = unfinished(data, subjects);
+  if (before) return { video: before.v, at: before.p };
+  const first = buildFeed({ videos: [...data.videos.values()], paths: subjects.map((id) => pathOf(data, id)), removed: data.removed, langs, gone: data.gone, day, focus: focusOf(data.settings!) })[0];
+  return first ? { video: first.video } : null;
+}
+
+/** After 20 minutes of scrolling. It asks, it does not block. */
+export function RemindSheet({ pick, onOpen, onClose }: { pick: ReturnType<typeof pickOne>; onOpen: (v: Video) => void; onClose: () => void }) {
+  return (
+    <Sheet onClose={onClose}>
+      <h2>Pick one and start?</h2>
+      <p class="quiet">{`You have been scrolling for 20 minutes. ${!pick ? 'A good moment for a break.' : pick.at ? 'You did not finish this one:' : 'This one is next for you:'}`}</p>
+      {pick && <div class="pick"><Row video={pick.video} place={pick.at} detail={`${subject(pick.video.subject).name}, ${minutes(pick.at ? pick.video.seconds - pick.at.at : pick.video.seconds)}${pick.at ? ' left' : ''}`} onOpen={() => onOpen(pick.video)} /></div>}
+      <div class="buttons">
+        {pick && <button class="button main wide" onClick={() => onOpen(pick.video)}>{pick.at ? 'Continue watching' : 'Start this lesson'}</button>}
+        <button class="button wide" onClick={onClose}>Keep scrolling</button>
+      </div>
     </Sheet>
   );
 }

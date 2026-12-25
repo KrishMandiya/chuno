@@ -22,7 +22,7 @@ export function fakePlayer() {
   return { p, mount };
 }
 
-export async function start(o: { settings?: Settings | null; videos?: Video[]; prepare?: (s: Store) => Promise<void>; keyProblem?: (key: string) => Problem | null; update?: Problem | null; online?: boolean; description?: string | Problem; youtube?: { id: string; title: string }[] | Problem; /** Searches answer after this. */ slowSearch?: Promise<void> } = {}) {
+export async function start(o: { settings?: Settings | null; videos?: Video[]; prepare?: (s: Store) => Promise<void>; keyProblem?: (key: string) => Problem | null; update?: Problem | null; online?: boolean; description?: string | Problem; youtube?: { id: string; title: string }[] | Problem; /** Searches answer after this. */ slowSearch?: Promise<void>; now?: () => number; /** A newer version of the app waits. */ newVersion?: boolean } = {}) {
   const store = await openStore(`app-${++n}`);
   if (o.settings !== null) await store.saveSettings(o.settings ?? settings);
   await store.putVideos(o.videos ?? catalogVideos(NOW));
@@ -61,9 +61,10 @@ export async function start(o: { settings?: Settings | null; videos?: Video[]; p
     },
   });
   const { p, mount } = fakePlayer();
-  const view = render(<App store={store} makeClient={makeClient} mountPlayer={mount} quick={localStorage} now={() => NOW} />);
+  const system = { restart: vi.fn(), newVersion: vi.fn(async () => o.newVersion ?? false), startNewVersion: vi.fn(), share: vi.fn(async (_url: string) => 'shared' as const), isProtected: async () => true };
+  const view = render(<App store={store} makeClient={makeClient} mountPlayer={mount} quick={localStorage} now={o.now ?? (() => NOW)} system={system} />);
   await waitFor(() => { if (!document.querySelector('main, form, [role=status]')) throw new Error('not ready'); });
-  return { store, keys, asked, searches, player: p, view };
+  return { store, keys, asked, searches, player: p, view, system };
 }
 export const button = (name: string | RegExp, inside: HTMLElement = document.body) => within(inside).getByRole('button', { name });
 export { screen, waitFor, within };

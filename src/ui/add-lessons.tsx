@@ -10,7 +10,7 @@ import { pacificDate } from '../youtube/usage';
 import { isHidden, type AppData } from './data';
 import { minutes } from './format';
 import { PROBLEMS, siteAddress } from './message';
-import { Icon, Picture } from './parts';
+import { Icon, Picture, Source } from './parts';
 import { searchesLeft } from './search';
 import { lessonCount } from './to-course';
 
@@ -141,6 +141,7 @@ export function AddLessons({ app, target, online, now, store, makeClient, onBack
           </>
         )}
 
+        {(pasted || (typed && !link && (own.length > 0 || others))) && <Source />}
         {typed && !link && (
           <>
             {own.length > 0 && <><h2>From your channels</h2>{list(own.slice(0, shown))}</>}
@@ -148,7 +149,7 @@ export function AddLessons({ app, target, online, now, store, makeClient, onBack
             {others ? (
               <>
                 <h2>From YouTube</h2>
-                <p class="quiet">{`Searched for “${words}”.${left === null ? '' : ` ${left} ${left === 1 ? 'search' : 'searches'} left today.`}`}</p>
+                <p class="quiet">{`Searched for “${words}”.${left === null ? '' : ` ${left} ${left === 1 ? 'search' : 'searches'} left today.`} Chuno leaves out Shorts and videos only in Hindi. YouTube has them too.`}</p>
                 {others.length ? list(others) : <p class="quiet">YouTube found nothing for this. Try other words.</p>}
               </>
             ) : (

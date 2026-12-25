@@ -11,7 +11,7 @@ import { AddTopic, type Offer } from './add-topic';
 import { isHidden, pathOf, type AppData } from './data';
 import { minutes } from './format';
 import { PROBLEMS, siteAddress } from './message';
-import { Icon, Row } from './parts';
+import { Icon, Row, Source } from './parts';
 
 const IDEAS: Record<ReadyId, string[]> = { ai: ['agents', 'prompts'], content: ['editing', 'hooks', 'scripts'], programming: ['loops', 'functions'], aiml: ['regression', 'statistics'], business: ['pricing', 'sales'], communication: ['conversation', 'confidence'] };
 /** Words to try, from the subjects a person follows. An own subject gives the names of its steps. */
@@ -98,6 +98,7 @@ export function SearchPage({ app, online, now, getUsage, searchAll, onOpen, onAd
 
       {typed && (
         <>
+          {(own.length > 0 || fromYouTube) && <Source />}
           {own.length > 0 && <h2>From your channels</h2>}
           {own.length > 0 && <div class="feed">{own.slice(0, shown).map(row)}</div>}
           {own.length > shown && <button class="link" onClick={() => setShown(shown + PAGE)}>Show more from your channels</button>}
@@ -106,7 +107,7 @@ export function SearchPage({ app, online, now, getUsage, searchAll, onOpen, onAd
           {fromYouTube ? (
             <>
               <h2>From YouTube</h2>
-              <p class="quiet">{`Searched for “${result.words}”. ${leftText}.`}</p>
+              <p class="quiet">{`Searched for “${result.words}”. ${leftText}. Chuno leaves out Shorts and videos only in Hindi. YouTube has them too.`}</p>
               {result.videos.length > 0 && <AddTopic key={words} app={app} offer={offer} now={now} onAdd={onAddTopic} />}
               {fromYouTube.length ? <div class="feed">{fromYouTube.map(row)}</div> : <p class="quiet">YouTube found nothing for this. Try other words.</p>}
             </>

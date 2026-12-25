@@ -252,7 +252,9 @@ test('adding an own subject: name, teachers, steps, and its feed', async () => {
   const page = screen.getByRole('region', { name: 'Add a subject' });
   expect((button('Continue', page) as HTMLButtonElement).disabled).toBe(true);
   expect(within(page).getByText('Photoshop masks for beginners')).toBeTruthy(); // an example of their lessons
-  expect(within(page).getByText('2 of 3 videos fit')).toBeTruthy();
+  expect(within(page).getByText('Most of their new videos fit')).toBeTruthy();
+  expect(within(page).getByText(/This is a guess of Chuno, not of YouTube/)).toBeTruthy();
+  expect(page.textContent).not.toMatch(/\d+ of \d+ videos/); // YouTube does not want apps to make numbers out of its data
   fireEvent.click(box(/^New channel/, page));
   fireEvent.click(button(/^Language of New channel: English/, page));
   fireEvent.click(button('Continue', page));
@@ -362,7 +364,7 @@ test('editing an own subject: name, teachers and steps', async () => {
   await waitFor(() => expect(screen.queryByRole('region', { name: 'Edit step' })).toBeNull());
   fireEvent.click(button('Change teachers', page));
   const list = await screen.findByRole('region', { name: 'Edit teachers' });
-  expect(within(list).getAllByText('1 video')).toHaveLength(2); // what each teacher brings
+  expect(within(list).getAllByText('1 video here')).toHaveLength(2); // what each teacher brings
   fireEvent.click(box(/^Art Teacher/, list));
   fireEvent.click(button('Save teachers', list));
   await waitFor(async () => expect(await store.subjects()).toMatchObject([{ id: 'my-1', name: 'Photo editing', teachers: [{ id: 'UCgfx' }], steps: ['Photoshop', 'Light and colour'] }]));

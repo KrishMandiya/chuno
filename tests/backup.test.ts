@@ -9,7 +9,7 @@ import type { Client } from '../src/youtube/client';
 import { video } from './helpers';
 
 const NOW = Date.parse('2026-12-25T12:00:00Z'), V = (n: number) => `video${String(n).padStart(6, '0')}`;
-const settings = { key: 'AIza-secret', privacyAt: 1, subjects: ['ai' as const], langs: ['hinglish' as const], shorts: false, hidden: ['PLx'] };
+const settings = { key: 'AIza-secret', privacyAt: 1, subjects: ['ai' as const], langs: ['hinglish' as const], shorts: false, remind: false, hidden: ['PLx'] };
 let phone: Store, laptop: Store, n = 0;
 beforeEach(async () => { n++; phone = await openStore(`phone-${n}`); laptop = await openStore(`laptop-${n}`); await phone.saveSettings(settings); await laptop.saveSettings({ key: 'laptop-key', privacyAt: 2, subjects: ['content'], langs: ['english'] }); });
 const file = async (s = phone) => JSON.stringify(await makeBackup(s, NOW));
@@ -76,7 +76,7 @@ test('broken or strange parts are left out, and the rest is used', () => {
     places: [{ id: V(1), at: -5, when: 1 }, { id: V(2), at: 5, when: 1, extra: 'x' }, { id: V(3), at: null, when: 1 }],
     saved: 'all', removed: [V(1), {}], topics: [{ id: 'x' }], found: [{ id: V(1), subject: 'ai', lang: 'french' }],
     courses: [{ id: 'own-1', name: `  ${'x'.repeat(200)}`, ids: [V(1), V(1), 'bad'], madeAt: 1 }, { id: 'PL1', name: 'No', ids: [], madeAt: 1 }, { id: 'own-2', name: ' ', ids: [], madeAt: 1 }],
-    settings: { key: 'stolen', subjects: ['cooking'], langs: ['english'], shorts: 'no' },
+    settings: { key: 'stolen', subjects: ['cooking'], langs: ['english'], shorts: 'no', remind: 'no' },
   }));
   expect(b.paths).toEqual([{ subject: 'ai', stepId: 'understand', done: [V(1)], easy: false }]);
   expect(b.places).toEqual([{ id: V(2), at: 5, when: 1 }]);

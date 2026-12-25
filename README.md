@@ -20,12 +20,15 @@ A video feed you control. You choose the subjects, and the feed follows your own
 - **Search** the chosen channels as often as you like, or all of YouTube up to 100 times a day.
 - **Topics with times:** see what a video covers and jump to any part, when the creator wrote timestamps.
 - **Save** videos for later, or remove the ones you don't want.
-- **Private:** no account, no server, no tracking by this app. Your key and progress stay in your browser.
+- **Scroll reminder:** after 20 minutes of scrolling without a video, the app asks you to pick one. It can be turned off.
+- **Private:** no account, no server, no tracking by this app. Your key and progress stay in your browser, and one button deletes them.
 - **Free**, and it works offline (playing videos needs internet).
 
 Videos play in YouTube's own player. This project is not made or approved by YouTube or Google.
 
 ## Use it
+
+**[Start here](docs/start-here.md):** install it on your phone and choose what to learn, in about fifteen minutes.
 
 You need your own free YouTube key. [How to get one](docs/youtube-key-guide.md). The key is stored only in your browser. Never put it in the code or in an issue.
 
@@ -52,11 +55,11 @@ Open <http://localhost:5173/chuno/>. Your key must allow the website `http://loc
 - Courses and older playlists: `src/catalog/playlists.ts`
 - Channels: `src/catalog/channels.ts`
 - Words that let videos in or keep them out: `src/catalog/words.ts`
-- Name and web path: `app.config.ts`
+- Name, web path and address of the code: `app.config.ts`
 
 How it works inside: [system design](docs/superpowers/specs/2026-12-24-focus-feed-architecture.md).
 
-If you run your own copy for other people, YouTube's [API terms](https://developers.google.com/youtube/terms/api-services-terms-of-service) apply to you.
+If you run your own copy for other people, YouTube's [API terms](https://developers.google.com/youtube/terms/api-services-terms-of-service) apply to you. [How this app follows YouTube's rules](docs/youtube-rules.md).
 
 ## Licence
 

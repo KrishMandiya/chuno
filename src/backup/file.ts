@@ -33,7 +33,7 @@ export interface Backup {
 
 export async function makeBackup(store: Store, now: number): Promise<Backup & { app: string; version: number }> {
   const [s, paths, places, saved, removed, courses, topics, found, channels, mine, edits] = await Promise.all([store.settings(), store.paths(), store.places(), store.saved(), store.removed(), store.courses(), store.topics(), store.found(), store.choices(), store.subjects(), store.edits()]);
-  const settings: Backup['settings'] = s ? { subjects: s.subjects, langs: s.langs, ...(s.focus ? { focus: s.focus } : {}), ...(s.shorts === undefined ? {} : { shorts: s.shorts }), ...(s.hidden ? { hidden: s.hidden } : {}) } : {}; // named one by one, so the key cannot slip in
+  const settings: Backup['settings'] = s ? { subjects: s.subjects, langs: s.langs, ...(s.focus ? { focus: s.focus } : {}), ...(s.shorts === undefined ? {} : { shorts: s.shorts }), ...(s.remind === undefined ? {} : { remind: s.remind }), ...(s.hidden ? { hidden: s.hidden } : {}) } : {}; // named one by one, so the key cannot slip in
   return { app: 'chuno', version: VERSION, madeAt: now, settings, paths, places, saved, removed: [...removed], courses, topics, found, channels, mine, edits };
 }
 
@@ -78,7 +78,7 @@ export function readBackup(text: string): Backup | 'other' | 'newer' {
   const s = isObject(o.settings) ? o.settings : {}, subjects = listOf(s.subjects, isSubject).slice(0, MAX_FOLLOWED), langs = listOf(s.langs, isLang);
   return {
     madeAt: isNumber(o.madeAt) ? o.madeAt : 0,
-    settings: { ...(subjects.length ? { subjects } : {}), ...(Array.isArray(s.focus) ? { focus: listOf(s.focus, isSubject).filter((x) => subjects.includes(x)).slice(0, MAX_FOCUS) } : {}), ...(langs.length ? { langs } : {}), ...(typeof s.shorts === 'boolean' ? { shorts: s.shorts } : {}), ...(Array.isArray(s.hidden) ? { hidden: listOf(s.hidden, isText) } : {}) },
+    settings: { ...(subjects.length ? { subjects } : {}), ...(Array.isArray(s.focus) ? { focus: listOf(s.focus, isSubject).filter((x) => subjects.includes(x)).slice(0, MAX_FOCUS) } : {}), ...(langs.length ? { langs } : {}), ...(typeof s.shorts === 'boolean' ? { shorts: s.shorts } : {}), ...(typeof s.remind === 'boolean' ? { remind: s.remind } : {}), ...(Array.isArray(s.hidden) ? { hidden: listOf(s.hidden, isText) } : {}) },
     paths: each(o.paths, (p) => {
       const about = known.find((x) => x.id === p.subject);
       if (!about) return null;
