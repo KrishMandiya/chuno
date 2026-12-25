@@ -49,9 +49,8 @@ for (const colorScheme of ['light', 'dark'] as const) {
     await page.evaluate(() => scrollTo(0, 0));
 
     await page.getByRole('button', { name: 'Settings' }).tap();
-    await page.getByRole('button', { name: 'See all channels' }).scrollIntoViewIfNeeded();
     await check(page, `settings-channels-${colorScheme}`);
-    await page.getByRole('button', { name: 'See all channels' }).tap();
+    await page.getByRole('button', { name: /^Channels/ }).tap();
     await expect(page.getByRole('button', { name: 'Remove: Another channel' })).toBeVisible();
     await check(page, `channels-${colorScheme}`);
     await page.goBack();

@@ -2,8 +2,9 @@
 
 Approved by the user on 25 December 2026 ("Yes, start Phase 9"). Then 30 days of real use.
 
-## Settings gets a "More" list
-Status, limits, help for others, privacy and deleting each open on their own screen, with Back to Settings. The key, backup and choices stay where they are.
+## Settings becomes one short list
+The user asked if Settings looked messy. It did: more than two phone screens, four kinds of controls, two green buttons, and a form in the middle.
+Now it is one list in four groups (Learning, Scrolling, Your data, Help). Each row shows how it is now and opens a screen of its own; on and off are switches.
 
 | Part | What it does |
 |---|---|

@@ -53,7 +53,7 @@ test('the key is hidden while typing, and can be shown', async () => {
   await fresh();
   const field = await toKey();
   expect(field.type).toBe('password');
-  fireEvent.click(button('Show'));
+  fireEvent.click(button('Show the key'));
   expect(field.type).toBe('text');
 });
 test('a wrong key stays on this part and says so', async () => {

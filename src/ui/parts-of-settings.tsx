@@ -6,57 +6,67 @@ import type { Store, UpdateNote, Usage } from '../store/db';
 import type { System } from '../system';
 import { YouTubeError, type Problem } from '../youtube/client';
 import { DAILY_SEARCHES, DAILY_UNITS, nextReset, pacificDate } from '../youtube/usage';
+import { BackupPart } from './backup';
+import { Choices, LANGS } from './choices';
 import type { AppData } from './data';
+import { KeyField } from './key-field';
 import { PROBLEMS, siteAddress } from './message';
 import { Icon, Sheet } from './parts';
 import { PrivacyText } from './privacy';
 import { searchesLeft } from './search';
 
-/** The screens that open from the end of Settings. */
-export type More = 'status' | 'limits' | 'friend' | 'privacy' | 'delete';
-export const MORE: { id: More; name: string; text: string }[] = [
-  { id: 'status', name: 'Status', text: 'Everything works' },
-  { id: 'limits', name: 'Limit Instagram and YouTube', text: 'On an Android phone, in five minutes' },
-  { id: 'friend', name: 'Help someone start', text: 'Share Chuno, and what a new person needs' },
-  { id: 'privacy', name: 'Privacy', text: 'What stays here, and what goes to YouTube' },
-  { id: 'delete', name: 'Delete my data', text: 'Everything on this device' },
-];
-export const isMore = (x: unknown): x is More => MORE.some((m) => m.id === x);
-const NEW_VERSION = 'A new version of the app is ready';
+/** The screens that open from Settings. */
+const PARTS = {
+  language: 'Language', backup: 'Backup', key: 'YouTube key', delete: 'Delete my data',
+  status: 'Status', limits: 'Limit Instagram and YouTube', friend: 'Help someone start', privacy: 'Privacy',
+};
+export type Part = keyof typeof PARTS;
+export const isPart = (x: unknown): x is Part => typeof x === 'string' && Object.hasOwn(PARTS, x);
+export const KEY_PROBLEMS: Problem[] = ['bad-key', 'blocked-site', 'api-off'];
 
-export function MoreList({ problem, newVersion, onOpen }: { problem: Problem | null; newVersion: boolean; onOpen: (m: More) => void }) {
-  const status = newVersion ? NEW_VERSION : problem ? PROBLEMS[problem].title : MORE[0]!.text;
-  return (
-    <ul class="subject-list">
-      {MORE.map((m) => <li key={m.id}><button class="open" onClick={() => onOpen(m.id)}><span><b>{m.name}</b><span class="quiet">{m.id === 'status' ? status : m.text}</span></span><Icon name="on" /></button></li>)}
-    </ul>
-  );
-}
-
-export interface MoreProps {
+export interface PartProps {
   app: AppData; store: Store; system: System; now: () => number; testKey: (key: string) => Promise<void>;
-  problem: Problem | null; updating: boolean; newVersion: boolean; onUpdate: () => Promise<void>; onDelete: () => Promise<void>; onBack: () => void;
+  problem: Problem | null; updating: boolean; newVersion: boolean; onUpdate: () => Promise<void>; onRestored: () => Promise<void>; onDelete: () => Promise<void>; onBack: () => void;
 }
-export function MoreScreen({ open, ...props }: MoreProps & { open: More }) {
-  const { name } = MORE.find((m) => m.id === open)!;
+export function SettingsPart({ part, ...props }: PartProps & { part: Part }) {
+  const name = PARTS[part];
   return (
     <section class="screen" aria-label={name}>
       <div class="inner">
         <div class="bar"><button class="back" onClick={props.onBack}><Icon name="back" />Back to Settings</button></div>
         <div class="body guide">
           <h1>{name}</h1>
-          {open === 'status' ? <Status {...props} /> : open === 'limits' ? <Limits /> : open === 'friend' ? <Friend {...props} /> : open === 'privacy' ? <PrivacyText /> : <DeleteAll {...props} />}
+          {part === 'language' ? <Language {...props} /> : part === 'backup' ? <BackupPart {...props} /> : part === 'key' ? <Key {...props} /> : part === 'delete' ? <DeleteAll {...props} />
+            : part === 'status' ? <Status {...props} /> : part === 'limits' ? <Limits /> : part === 'friend' ? <Friend {...props} /> : <PrivacyText />}
         </div>
       </div>
     </section>
   );
 }
 
+function Language({ app }: PartProps) {
+  const settings = app.data.settings!;
+  return (
+    <>
+      <p class="quiet">The app shows videos in the languages you tick.</p>
+      <Choices keepOne options={LANGS} chosen={settings.langs} onChange={(langs) => void app.saveSettings({ ...settings, langs })} />
+    </>
+  );
+}
+
+function Key({ app, testKey }: PartProps) {
+  const [saved, setSaved] = useState(false);
+  return (
+    <KeyField label="New YouTube key" action="Check and save" testKey={testKey} onGood={async (key) => { await app.saveSettings({ ...app.current().settings!, key }); setSaved(true); }}>
+      <p class="quiet">{saved ? 'Your new key works and is saved.' : 'A key is saved on this device. Paste a new one only to replace it.'}</p>
+    </KeyField>
+  );
+}
+
 const when = (at: number) => new Date(at).toLocaleString('en-IN', { day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit' });
 const day = (at: number | string) => new Date(at).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
-const KEY_PROBLEMS: Problem[] = ['bad-key', 'blocked-site', 'api-off'];
 
-function Status({ app, store, system, now, testKey, problem, updating, newVersion, onUpdate }: MoreProps) {
+function Status({ app, store, system, now, testKey, problem, updating, newVersion, onUpdate }: PartProps) {
   const { data } = app;
   const [saved, setSaved] = useState<{ usage: Usage; note: UpdateNote; backup: number | null; safe: boolean } | null>(null);
   const [keyTrouble, setKeyTrouble] = useState<Problem | null>(null);
@@ -94,7 +104,7 @@ function Status({ app, store, system, now, testKey, problem, updating, newVersio
     <>
       {newVersion && (
         <div class="panel large ask">
-          <h2>{NEW_VERSION}</h2>
+          <h2>A new version of the app is ready</h2>
           <p class="quiet">It takes a few seconds. Everything you saved stays.</p>
           <button class="button main wide" disabled={starting} onClick={() => { setStarting(true); system.startNewVersion(); }}>{starting ? 'Starting' : 'Start the new version'}</button>
         </div>
@@ -150,7 +160,7 @@ function Limits() {
   );
 }
 
-function Friend({ system }: MoreProps) {
+function Friend({ system }: PartProps) {
   const address = `${location.origin}${APP.path}`;
   const [said, setSaid] = useState('');
   const share = async () => { const how = await system.share(address); setSaid(how === 'copied' ? 'The address is copied. Paste it in a message.' : how === 'no' ? 'Copy the address above and send it.' : ''); };
@@ -170,7 +180,7 @@ function Friend({ system }: MoreProps) {
   );
 }
 
-function DeleteAll({ store, now, onDelete }: MoreProps) {
+function DeleteAll({ store, now, onDelete }: PartProps) {
   const [asking, setAsking] = useState(false);
   const [busy, setBusy] = useState(false);
   const [said, setSaid] = useState('');

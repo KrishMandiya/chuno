@@ -191,8 +191,7 @@ test('Settings shows what you follow and opens the same list', async () => {
   await start();
   fireEvent.click(button('Settings'));
   const page = await screen.findByRole('region', { name: 'Settings' });
-  expect(within(page).getByText('You follow AI and Content.')).toBeTruthy();
-  fireEvent.click(button('Change subjects', page));
+  fireEvent.click(button(/^Subjects/, page));
   expect(await screen.findByRole('region', { name: 'Your subjects' })).toBeTruthy();
   fireEvent.click(button('Back to Settings'));
   await waitFor(() => expect(screen.queryByRole('region', { name: 'Your subjects' })).toBeNull());

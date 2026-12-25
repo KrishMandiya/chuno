@@ -51,6 +51,7 @@ test('a backup moves a course and its progress to another device', async ({ page
   await expect(course(page).getByText('1 of 6 lessons done')).toBeVisible();
   await page.goBack();
   await page.getByRole('button', { name: 'Settings' }).tap();
+  await page.getByRole('button', { name: /^Backup/ }).tap();
   const waiting = page.waitForEvent('download');
   await page.getByRole('button', { name: 'Save a backup' }).tap();
   const file = await waiting, path = await file.path();
@@ -66,6 +67,7 @@ test('a backup moves a course and its progress to another device', async ({ page
   await expect(card(laptop, first)).toBeVisible();
   await laptop.waitForTimeout(800); // the first update
   await laptop.getByRole('button', { name: 'Settings' }).tap();
+  await laptop.getByRole('button', { name: /^Backup/ }).tap();
   const picker = laptop.waitForEvent('filechooser');
   await laptop.getByRole('button', { name: 'Restore a backup' }).tap();
   await (await picker).setFiles(path);
@@ -75,6 +77,7 @@ test('a backup moves a course and its progress to another device', async ({ page
   await laptop.getByRole('button', { name: 'Restore', exact: true }).tap();
   await expect(laptop.getByText(/^Restored\./)).toBeInViewport({ ratio: 1 });
   await laptop.screenshot({ path: 'test-results/look/backup-done.png' });
+  await laptop.goBack();
   await laptop.goBack();
   await courses(laptop);
   await laptop.getByRole('region', { name: 'My courses' }).getByRole('button', { name: /Python.*1 of 6 lessons done/ }).tap();

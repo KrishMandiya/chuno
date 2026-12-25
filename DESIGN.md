@@ -46,7 +46,7 @@ Main colour is for: the current tab, main buttons, progress, and New find.
 - **Home:** All, then subject names, and Settings; My steps, Explore or Courses; then the videos. In All, the
   subjects share **one row of small step cards that swipes sideways**, so more subjects never push
   the videos down. With three or more, the next card is partly visible.
-- **Subjects:** the soft plus after the subject names (and a button in Settings) opens Your subjects: one soft row with a tick
+- **Subjects:** the soft plus after the subject names (and a row in Settings) opens Your subjects: one soft row with a tick
   for each subject, then Add your own subject, then Focus as chips. Focus only shows with three or more subjects.
   The chosen name on Home is always shown whole. A subject of your own is made in three short parts, one question each.
 - **Bottom menu:** Home, Shorts, Search, Saved. Settings opens from Home.
@@ -54,6 +54,9 @@ Main colour is for: the current tab, main buttons, progress, and New find.
   longer lesson offered after 10.
 - **Courses:** My courses with New course, then Suggested courses, then whole courses in one long video.
 - **One green button:** a screen shows one button in the main colour for its main action. Others are soft or plain text.
+- **Settings:** one short list in four groups (Learning, Scrolling, Your data, Help), on hardly more than one phone screen. Each group is
+  one soft card with thin lines. A row has its name on the left and how it is now on the right, and opens a screen of its own.
+  On and off is a switch. No buttons, fields or explanations in the list itself. Something that needs a look is in the main colour.
 - **Long lists** get a screen of their own: a name on the left, one quiet text action on the right, thin lines between.
 - **Watch:** player, title, channel with Trust, buttons, topics, then the next lesson.
 - **Buttons under a video:** Done alone on the first line, in the main colour. Below it **one** soft panel

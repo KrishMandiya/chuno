@@ -30,11 +30,13 @@ export function KeyField({ label, action, testKey, onGood, children }: { label: 
   return (
     <form onSubmit={check}>
       {children}
-      <label class="field">
-        <span>{label}</span>
-        <input {...(show ? { type: 'text' as const } : { type: 'password' as const })} value={text} onInput={(e) => setText(e.currentTarget.value)} autocomplete="off" autocapitalize="off" spellcheck={false} />
-      </label>
-      <button type="button" class="link" onClick={() => setShow(!show)}>{show ? 'Hide' : 'Show'}</button>
+      <div class="secret">
+        <label class="field">
+          <span>{label}</span>
+          <input {...(show ? { type: 'text' as const } : { type: 'password' as const })} value={text} onInput={(e) => setText(e.currentTarget.value)} autocomplete="off" autocapitalize="off" spellcheck={false} />
+        </label>
+        <button type="button" aria-label={show ? 'Hide the key' : 'Show the key'} onClick={() => setShow(!show)}>{show ? 'Hide' : 'Show'}</button>
+      </div>
       {problem === 'empty' && <p class="trouble" role="alert">Paste your key first.</p>}
       {said && (
         <div class="trouble" role="alert">

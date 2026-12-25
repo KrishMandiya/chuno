@@ -53,7 +53,7 @@ test('opening a video in between starts the time again', async () => {
 test('it can be turned off in Settings', async () => {
   const { scroll, store } = await scrolling();
   fireEvent.click(button('Settings'));
-  fireEvent.click(await screen.findByRole('checkbox', { name: /^Scroll reminder/ }));
+  fireEvent.click(await screen.findByRole('switch', { name: /^Scroll reminder/ }));
   await waitFor(async () => expect((await store.settings())!.remind).toBe(false));
   expect((await store.settings())!.shorts).not.toBe(false); // the other box stays as it was
   fireEvent.click(button('Back to feed'));

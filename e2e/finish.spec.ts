@@ -20,10 +20,14 @@ for (const [width, colorScheme] of [[320, 'light'], [412, 'dark']] as const) {
     await expect(card(page, main('ai', 0)[0]!)).toBeVisible();
     await look(page, `finish-home-${width}`);
     await page.getByRole('button', { name: 'Settings' }).tap();
-    await page.getByRole('heading', { name: 'More' }).scrollIntoViewIfNeeded();
-    await page.getByRole('button', { name: /^Delete my data/ }).scrollIntoViewIfNeeded();
-    await look(page, `finish-more-${width}`);
-    for (const name of ['Status', 'Limit Instagram and YouTube', 'Help someone start', 'Privacy', 'Delete my data']) {
+    await expect(page.getByRole('region', { name: 'Settings' })).toBeVisible();
+    await page.waitForTimeout(300);
+    await look(page, `finish-settings-${width}`);
+    expect(await wide(page)).toBe(0);
+    expect(await broken(page)).toEqual([]);
+    // One look is enough: hardly more than one phone screen.
+    expect(await page.evaluate(() => document.querySelector('.screen')!.scrollHeight)).toBeLessThan(1000 + (width < 360 ? 40 : 0));
+    for (const name of ['Language', 'YouTube key', 'Backup', 'Status', 'Limit Instagram and YouTube', 'Help someone start', 'Privacy', 'Delete my data']) {
       await page.getByRole('button', { name: new RegExp(`^${name}`) }).tap();
       const screen = page.getByRole('region', { name });
       await expect(screen.getByRole('heading', { name, level: 1 })).toBeVisible();
@@ -115,6 +119,6 @@ test.describe('a newer version of the app', () => {
     await expect(start).toBeVisible();
     await look(page, 'finish-new-version');
     await page.goBack();
-    await expect(page.getByText('A new version of the app is ready')).toBeVisible();
+    await expect(page.getByRole('button', { name: /^Status New version/ })).toBeVisible();
   });
 });

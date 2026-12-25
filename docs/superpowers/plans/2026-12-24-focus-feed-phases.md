@@ -38,7 +38,7 @@ Based on the [plan](../specs/2026-12-24-focus-feed-design.md) and the
 | 7 | Your channels | Trust and Hide channels | Medium | Done |
 | 8 | More subjects | AI/ML, Programming, Business, Communication, and adding your own | Medium | Done |
 | 8b | Change every subject | Your own names, steps, lessons and teachers in every subject | Medium | Done |
-| 9 | Finish and real use | Reminder, status, guides, deleting, then 30 days of use | Medium | Built, waiting for your yes |
+| 9 | Finish and real use | Reminder, status, guides, deleting, then 30 days of use | Medium | Online, to try on your phone |
 
 You can start using the app daily after phase 4.
 

@@ -15,11 +15,6 @@ const ABOUT: Record<ReadyId, string> = {
 };
 export const SUBJECT_CHOICES = SUBJECTS.map((s) => ({ id: s.id as ReadyId, name: s.name, text: ABOUT[s.id as ReadyId] }));
 
-export const SCROLL_CHOICES = [
-  { id: 'shorts' as const, name: 'Shorts', text: 'A tab with videos of 3 minutes or less from your subjects' },
-  { id: 'remind' as const, name: 'Scroll reminder', text: 'After 20 minutes of scrolling without opening a video, the app asks you to pick one' },
-];
-
 /** A list of tick boxes. With `keepOne`, the last ticked box cannot be turned off. With `max`, no more than that many can be ticked. */
 export function Choices<T extends string>({ options, chosen, onChange, keepOne, max = Infinity }: { options: { id: T; name: string; text: string }[]; chosen: T[]; onChange: (c: T[]) => void; keepOne?: boolean; max?: number }) {
   return (

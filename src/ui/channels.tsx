@@ -86,15 +86,7 @@ function Panel({ app, video, ours, onTrusted }: { app: AppData; video: Video; ou
   );
 }
 
-/** One line in Settings. The list has a screen of its own, so Settings stays short. */
-export function ChannelSummary({ app, onOpen }: { app: AppData; onOpen: () => void }) {
-  return (
-    <>
-      <p class="quiet">{`${teachersNow(app.data).size} channels bring videos into your feeds.`}</p>
-      <button class="button wide" onClick={onOpen}>See all channels</button>
-    </>
-  );
-}
+export const channelCount = (data: Data): number => teachersNow(data).size;
 
 /** Every channel of the followed subjects, with one quiet action each. */
 export function ChannelsScreen({ app, onBack }: { app: AppData; onBack: () => void }) {

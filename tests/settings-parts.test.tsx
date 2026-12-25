@@ -1,14 +1,12 @@
 import { fireEvent } from '@testing-library/preact';
 import { expect, test } from 'vitest';
-import { button, NOW, screen, settings, start, waitFor, within } from './app-helpers';
+import { button, NOW, openSettings, screen, settings, start, waitFor, within } from './app-helpers';
 import { video } from './helpers';
 
 const HOUR = 3_600_000;
 async function open(name: string, o: Parameters<typeof start>[0] = {}) {
   const r = await start(o);
-  fireEvent.click(button('Settings'));
-  fireEvent.click(await screen.findByRole('button', { name: new RegExp(`^${name}`) }));
-  return { ...r, page: await screen.findByRole('region', { name }) };
+  return { ...r, page: await openSettings(name) };
 }
 /** "Last update" and what stands next to it. */
 const fact = (page: HTMLElement, name: string) => within(page).getByText(name).nextElementSibling!.textContent;
@@ -54,7 +52,7 @@ test('a new version of the app can be started from Status, and Settings says tha
   fireEvent.click(await within(page).findByRole('button', { name: 'Start the new version' }));
   expect(system.startNewVersion).toHaveBeenCalledTimes(1);
   fireEvent.click(button('Back to Settings'));
-  expect(await screen.findByText('A new version of the app is ready')).toBeTruthy();
+  expect(await screen.findByText('New version')).toBeTruthy();
 });
 test('without a new version there is no such button', async () => {
   const { page, system } = await open('Status');

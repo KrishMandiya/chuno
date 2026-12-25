@@ -97,7 +97,7 @@ test('Shorts can be turned off in Settings', async () => {
   const { store } = await begin();
   expect(button('Shorts', menu())).toBeTruthy();
   fireEvent.click(button('Settings'));
-  fireEvent.click(await screen.findByRole('checkbox', { name: /^Shorts/ }));
+  fireEvent.click(await screen.findByRole('switch', { name: /^Shorts/ }));
   await waitFor(async () => expect((await store.settings())!.shorts).toBe(false));
   fireEvent.click(button('Back to feed'));
   await waitFor(() => expect(screen.queryByRole('region', { name: 'Settings' })).toBeNull());

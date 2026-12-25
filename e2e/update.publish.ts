@@ -126,7 +126,7 @@ test('everything made in the online version is still there after the update', as
   await feeds(now).getByRole('button', { name: 'Courses' }).tap();
   await expect(now.getByRole('region', { name: 'My courses' }).getByRole('button', { name: /Python.*1 of 6 lessons done/ })).toBeVisible();
   await now.getByRole('button', { name: 'Settings' }).tap();
-  await now.getByRole('button', { name: 'See all channels' }).tap();
+  await now.getByRole('button', { name: /^Channels/ }).tap();
   await expect(now.getByRole('button', { name: 'Remove: Another channel' })).toBeVisible();
   await expect(now.getByRole('button', { name: /Tina Huang/ })).toHaveCount(1);
   await now.screenshot({ path: 'test-results/look/after-update-channels.png' });

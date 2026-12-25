@@ -22,7 +22,7 @@ import { CourseScreen, courseState, OwnCourseScreen, ownState } from './ui/cours
 import type { ExploreState } from './ui/explore';
 import { Home, type FeedName, type Tab } from './ui/home';
 import { Line, Message, PROBLEMS, siteAddress } from './ui/message';
-import { isMore, MoreScreen, type More } from './ui/more';
+import { isPart, SettingsPart, type Part } from './ui/parts-of-settings';
 import { Icon } from './ui/parts';
 import { SavedList } from './ui/saved';
 import { SearchPage } from './ui/search';
@@ -47,7 +47,7 @@ export interface AppProps {
   system: System;
 }
 /** What is open on top of Home. Kept in the browser history, so the phone's Back works. */
-type Over = { watch: string; course?: string } | { course: string; add?: true } | { settings: true; channels?: true; more?: More } | OverSubjects | null;
+type Over = { watch: string; course?: string } | { course: string; add?: true } | { settings: true; channels?: true; part?: Part } | OverSubjects | null;
 /**
  * The list of subjects, opened from Home or from Settings. A new subject is made in 3 parts. When one is edited, `inside` is
  * open on top: one of its steps, the lessons to add to that step, or its teachers. `direct`: there is no list below.
@@ -62,11 +62,11 @@ const isGone = (o: OverSubjects) => o.form !== undefined && o.form !== 'new' && 
 type Dialog = { steps: SubjectId } | { opened: Opened } | { remind: ReturnType<typeof pickOne> } | null;
 
 const readOver = (state: unknown): Over => {
-  const s = state as { watch?: unknown; course?: unknown; add?: unknown; settings?: unknown; channels?: unknown; more?: unknown; subjects?: unknown; direct?: unknown; form?: unknown; part?: unknown; step?: unknown; inside?: unknown } | null;
+  const s = state as { watch?: unknown; course?: unknown; add?: unknown; settings?: unknown; channels?: unknown; subjects?: unknown; direct?: unknown; form?: unknown; part?: unknown; step?: unknown; inside?: unknown } | null;
   if (s?.subjects === true) return { subjects: true, ...(s.settings === true ? { settings: true } : {}), ...(typeof s.form === 'string' ? { form: s.form as 'new' | SubjectId } : {}), ...(s.part === 2 || s.part === 3 ? { part: s.part } : {}), ...(s.direct === true ? { direct: true } : {}), ...(typeof s.step === 'string' ? { step: s.step } : {}), ...(s.inside === 'lessons' || s.inside === 'teachers' ? { inside: s.inside } : {}) };
   const course = typeof s?.course === 'string' ? { course: s.course } : {};
   if (typeof s?.watch === 'string') return { watch: s.watch, ...course };
-  return 'course' in course ? { course: course.course!, ...(s?.add === true ? { add: true as const } : {}) } : s?.settings === true ? { settings: true, ...(s.channels === true ? { channels: true as const } : {}), ...(isMore(s.more) ? { more: s.more } : {}) } : null;
+  return 'course' in course ? { course: course.course!, ...(s?.add === true ? { add: true as const } : {}) } : s?.settings === true ? { settings: true, ...(s.channels === true ? { channels: true as const } : {}), ...(isPart(s.part) ? { part: s.part } : {}) } : null;
 };
 
 export function App({ store, makeClient, mountPlayer, quick, now, system }: AppProps) {
@@ -117,7 +117,7 @@ export function App({ store, makeClient, mountPlayer, quick, now, system }: AppP
     const now = overNow.current;
     const onCourse = now && !('watch' in now) && 'course' in now && !now.add && ('watch' in next || 'add' in next);
     const inSubjects = now && 'subjects' in now && 'subjects' in next && depthOf(next) > depthOf(now);
-    const onSettings = now && 'settings' in now && !('subjects' in now) && !now.channels && !now.more && ('channels' in next || 'more' in next || 'subjects' in next); // the same for these lists
+    const onSettings = now && 'settings' in now && !('subjects' in now) && !now.channels && !now.part && ('channels' in next || 'part' in next || 'subjects' in next); // the same for these lists
     if (overNow.current && !onCourse && !onSettings && !inSubjects) history.replaceState(next, ''); else history.pushState(next, '');
     setToast(null);
     setOver(next);
@@ -400,8 +400,13 @@ export function App({ store, makeClient, mountPlayer, quick, now, system }: AppP
           onNotUseful={() => back(() => { app.notUseful(watching.id, ownCourse?.id); say(ownCourse ? 'Removed from this course and your feed.' : 'Removed from your feed.'); })}
         />
       )}
-      {over && 'settings' in over && <SettingsScreen covered={'channels' in over || 'more' in over || 'subjects' in over} problem={current} newVersion={newVersion} onMore={(more) => open({ settings: true, more })} onSubjects={() => open({ settings: true, subjects: true })} onChannels={() => open({ settings: true, channels: true })} app={app} store={store} testKey={testKey} now={now} onBack={() => back()} onRestored={async () => { await app.readAgain(); missing.current = true; void update(); }} />}
-      {over && 'more' in over && over.more && <MoreScreen open={over.more} app={app} store={store} system={system} now={now} testKey={testKey} problem={current} updating={updating} newVersion={newVersion} onUpdate={update} onDelete={deleteAll} onBack={() => back()} />}
+      {over && 'settings' in over && <SettingsScreen app={app} store={store} covered={'channels' in over || 'part' in over || 'subjects' in over} problem={current} newVersion={newVersion} onPart={(part) => open({ settings: true, part })} onSubjects={() => open({ settings: true, subjects: true })} onChannels={() => open({ settings: true, channels: true })} onBack={() => back()} />}
+      {over && 'settings' in over && !('subjects' in over) && over.part && (
+        <SettingsPart
+          part={over.part} app={app} store={store} system={system} now={now} testKey={testKey} problem={current} updating={updating} newVersion={newVersion} onUpdate={update} onDelete={deleteAll} onBack={() => back()}
+          onRestored={async () => { await app.readAgain(); missing.current = true; void update(); }}
+        />
+      )}
       {over && 'channels' in over && <ChannelsScreen app={app} onBack={() => back()} />}
       {listOver && !listOver.direct && <SubjectsScreen app={app} covered={listOver.form !== undefined} fromSettings={listOver.settings === true} onBack={() => back()} onNew={() => open({ ...listOver, form: 'new' })} onEdit={(form) => { changing(); open({ ...listOver, form }); }} />}
       {listOver?.form === 'new' && <NewSubject {...formTools} part={listOver.part ?? 1} onPart={(part) => open({ ...listOver, part })} onBack={() => back()} onAdded={added} onFollow={(id, name) => { changing(); app.followSubject(id); back(() => say(`${name} is added.`, false)); }} />}

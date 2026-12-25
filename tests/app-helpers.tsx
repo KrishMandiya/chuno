@@ -1,5 +1,5 @@
 import 'fake-indexeddb/auto';
-import { cleanup, render, screen, waitFor, within } from '@testing-library/preact';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/preact';
 import { afterEach, vi } from 'vitest';
 import { App } from '../src/app';
 import type { MountPlayer, PlayerOptions } from '../src/player/player';
@@ -68,3 +68,11 @@ export async function start(o: { settings?: Settings | null; videos?: Video[]; p
 }
 export const button = (name: string | RegExp, inside: HTMLElement = document.body) => within(inside).getByRole('button', { name });
 export { screen, waitFor, within };
+/** Opens Settings and one of its rows. Returns the screen of that row. */
+export async function openSettings(row?: string, title = row!): Promise<HTMLElement> {
+  if (!screen.queryByRole('region', { name: 'Settings' })) fireEvent.click(button('Settings'));
+  const settings = await screen.findByRole('region', { name: 'Settings' });
+  if (!row) return settings;
+  fireEvent.click(button(new RegExp(`^${row}`), settings));
+  return screen.findByRole('region', { name: title });
+}

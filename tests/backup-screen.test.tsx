@@ -1,10 +1,10 @@
 import { fireEvent } from '@testing-library/preact';
 import { afterEach, expect, test, vi } from 'vitest';
-import { button, NOW, screen, start, waitFor, within } from './app-helpers';
+import { button, NOW, openSettings, screen, start, waitFor, within } from './app-helpers';
 
 afterEach(() => { vi.restoreAllMocks(); });
 const V = (n: number) => `video${String(n).padStart(6, '0')}`;
-const open = async () => { fireEvent.click(button('Settings')); return screen.findByRole('region', { name: 'Settings' }); };
+const open = () => openSettings('Backup');
 const choose = (page: HTMLElement, text: string) => { const input = within(page).getByLabelText('Choose a backup file'); Object.defineProperty(input, 'files', { configurable: true, value: [new File([text], 'b.json')] }); fireEvent.change(input); };
 const backup = (more: object = {}) => JSON.stringify({ app: 'chuno', version: 1, madeAt: Date.parse('2026-12-20T10:00:00Z'), courses: [{ id: 'own-1', name: 'Python', ids: [V(1)], madeAt: 1 }], paths: [{ subject: 'ai', stepId: 'tools', done: [V(1), V(2)], easy: false }], saved: [{ id: V(3), when: 1 }], ...more });
 
@@ -32,7 +32,8 @@ test('a backup is shown before it is restored, and then used at once', async () 
   expect(await store.courses()).toEqual([]);
   fireEvent.click(button('Restore', page));
   expect(await within(page).findByText(/^Restored\./)).toBeTruthy();
-  fireEvent.click(button('Back to feed', page));
+  fireEvent.click(button('Back to Settings', page));
+  fireEvent.click(await screen.findByRole('button', { name: 'Back to feed' }));
   await waitFor(() => expect(screen.queryByRole('region', { name: 'Settings' })).toBeNull());
   expect(button(/AI, step 3 of/)).toBeTruthy();
   fireEvent.click(button('Courses', screen.getByRole('group', { name: 'Feed' })));

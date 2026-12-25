@@ -1,43 +1,59 @@
-import { useState } from 'preact/hooks';
-import { subject } from '../catalog/subjects';
+import type { ComponentChildren } from 'preact';
+import { useEffect, useState } from 'preact/hooks';
 import type { Store } from '../store/db';
 import type { Problem } from '../youtube/client';
-import { BackupPart } from './backup';
-import { ChannelSummary } from './channels';
-import { Choices, LANGS, SCROLL_CHOICES } from './choices';
+import { channelCount } from './channels';
+import { LANGS } from './choices';
 import type { AppData } from './data';
-import { listed } from './format';
-import { KeyField } from './key-field';
-import { MoreList, type More } from './more';
+import { KEY_PROBLEMS, type Part } from './parts-of-settings';
 import { Icon } from './parts';
 
-export function SettingsScreen({ app, store, testKey, now, covered, problem, newVersion, onMore, onSubjects, onChannels, onRestored, onBack }: { app: AppData; covered: boolean; problem: Problem | null; newVersion: boolean; onMore: (m: More) => void; onSubjects: () => void; onChannels: () => void; onRestored: () => Promise<void>; store: Store; testKey: (key: string) => Promise<void>; now: () => number; onBack: () => void }) {
-  const settings = app.data.settings!;
-  const [saved, setSaved] = useState(false);
+/** Opens a screen. What is chosen now stands at the right. */
+function Row({ name, value, note, onOpen }: { name: string; value?: string; /** Something to look at now. */ note?: boolean; onOpen: () => void }) {
+  return <li><button onClick={onOpen}><b>{name}</b>{value && <span class={`value${note ? ' note' : ''}`}>{value}</span>}<Icon name="on" /></button></li>;
+}
+function Switch({ name, text, on, onChange }: { name: string; text: string; on: boolean; onChange: (on: boolean) => void }) {
+  return <li><label><span><b>{name}</b><span class="quiet">{text}</span></span><input type="checkbox" role="switch" checked={on} onChange={() => onChange(!on)} /></label></li>;
+}
+const Group = ({ name, children }: { name: string; children: ComponentChildren }) => <><h2>{name}</h2><ul>{children}</ul></>;
+
+interface SettingsProps {
+  app: AppData; store: Store; covered: boolean; problem: Problem | null; newVersion: boolean;
+  onPart: (p: Part) => void; onSubjects: () => void; onChannels: () => void; onBack: () => void;
+}
+/** One short list. Every row says how it is now, and opens a screen of its own. */
+export function SettingsScreen({ app, store, covered, problem, newVersion, onPart, onSubjects, onChannels, onBack }: SettingsProps) {
+  const settings = app.data.settings!, badKey = problem !== null && KEY_PROBLEMS.includes(problem);
+  const [backup, setBackup] = useState<number | null>(null);
+  useEffect(() => { void store.backupAt().then(setBackup); }, [covered]); // it can have changed on the screen above
+  const set = (name: 'shorts' | 'remind') => (on: boolean) => void app.saveSettings({ ...app.current().settings!, [name]: on });
 
   return (
     <section class="screen" aria-label="Settings" aria-hidden={covered || undefined} inert={covered}>
       <div class="inner">
         <div class="bar"><button class="back" onClick={onBack}><Icon name="back" />Back to feed</button></div>
-        <div class="body">
+        <div class="body settings">
           <h1>Settings</h1>
-          <h2>Subjects</h2>
-          <p class="quiet">{settings.subjects.length ? `You follow ${listed(settings.subjects.map((id) => subject(id).name))}.` : 'You follow no subject yet.'}</p>
-          <button class="button wide" onClick={onSubjects}>Change subjects</button>
-          <h2>Language</h2>
-          <Choices keepOne options={LANGS} chosen={settings.langs} onChange={(langs) => void app.saveSettings({ ...settings, langs })} />
-          <h2>Your channels</h2>
-          <ChannelSummary app={app} onOpen={onChannels} />
-          <h2>Scrolling</h2>
-          <Choices options={SCROLL_CHOICES} chosen={SCROLL_CHOICES.map((c) => c.id).filter((id) => settings[id] !== false)} onChange={(on) => void app.saveSettings({ ...settings, shorts: on.includes('shorts'), remind: on.includes('remind') })} />
-          <h2>Backup</h2>
-          <BackupPart store={store} now={now} onRestored={onRestored} />
-          <h2>YouTube key</h2>
-          <KeyField label="New YouTube key" action="Check and save" testKey={testKey} onGood={async (key) => { await app.saveSettings({ ...settings, key }); setSaved(true); }}>
-            <p class="quiet">{saved ? 'Your new key works and is saved.' : 'A key is saved on this device. Paste a new one to replace it.'}</p>
-          </KeyField>
-          <h2>More</h2>
-          <MoreList problem={problem} newVersion={newVersion} onOpen={onMore} />
+          <Group name="Learning">
+            <Row name="Subjects" value={String(settings.subjects.length || 'None')} onOpen={onSubjects} />
+            <Row name="Language" value={LANGS.filter((l) => settings.langs.includes(l.id)).map((l) => l.name).join(', ')} onOpen={() => onPart('language')} />
+            <Row name="Channels" value={String(channelCount(app.data))} onOpen={onChannels} />
+          </Group>
+          <Group name="Scrolling">
+            <Switch name="Shorts" text="A tab with short videos" on={settings.shorts !== false} onChange={set('shorts')} />
+            <Switch name="Scroll reminder" text="After 20 minutes without a video" on={settings.remind !== false} onChange={set('remind')} />
+          </Group>
+          <Group name="Your data">
+            <Row name="Backup" value={backup ? new Date(backup).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' }) : 'None yet'} onOpen={() => onPart('backup')} />
+            <Row name="YouTube key" value={badKey ? 'Does not work' : 'Works'} note={badKey} onOpen={() => onPart('key')} />
+            <Row name="Delete my data" onOpen={() => onPart('delete')} />
+          </Group>
+          <Group name="Help">
+            <Row name="Status" value={newVersion ? 'New version' : problem === 'offline' ? 'Offline' : problem ? 'Needs a look' : 'Everything works'} note={newVersion || (problem !== null && problem !== 'offline')} onOpen={() => onPart('status')} />
+            <Row name="Limit Instagram and YouTube" onOpen={() => onPart('limits')} />
+            <Row name="Help someone start" onOpen={() => onPart('friend')} />
+            <Row name="Privacy" onOpen={() => onPart('privacy')} />
+          </Group>
         </div>
       </div>
     </section>

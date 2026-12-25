@@ -2,7 +2,7 @@ import { fireEvent } from '@testing-library/preact';
 import { expect, test } from 'vitest';
 import { CHANNELS } from '../src/catalog/channels';
 import { subject } from '../src/catalog/subjects';
-import { button, NOW, screen, start, waitFor, within } from './app-helpers';
+import { button, NOW, openSettings, screen, start, waitFor, within } from './app-helpers';
 import { catalogVideos, video } from './helpers';
 
 const ID = 'UCnewteacher', ibm = CHANNELS.find((c) => c.name === 'IBM Technology')!;
@@ -64,9 +64,7 @@ test('Hide takes all videos of a channel out of the feed, and Show again brings 
   await home();
   expect(inFeed(ours.id)).toBe(false);
   expect(await store.removed()).toEqual(new Set()); // no video is marked, so nothing is lost
-  fireEvent.click(button('Settings'));
-  fireEvent.click(button('See all channels', await screen.findByRole('region', { name: 'Settings' })));
-  const page = await screen.findByRole('region', { name: 'Your channels' });
+  const page = await openSettings('Channels', 'Your channels');
   fireEvent.click(button('Show again: IBM Technology', page));
   await waitFor(async () => expect(await store.choices()).toEqual([]));
   fireEvent.click(button('Back to Settings', page));
@@ -96,11 +94,8 @@ test('YouTube search leaves out hidden channels', async () => {
 const FOLLOWED = CHANNELS.filter((c) => c.subjects.some((s) => s === 'ai' || s === 'content'));
 test('Settings lists every channel of your subjects, and a trusted one can be removed there', async () => {
   const { store } = await begin({ prepare: async (s) => { await s.saveChoice({ id: ID, choice: 'trusted', subjects: ['ai'], lang: 'english', at: 1 }); } });
-  fireEvent.click(button('Settings'));
-  const settingsPage = await screen.findByRole('region', { name: 'Settings' });
-  expect(within(settingsPage).getByText(`${FOLLOWED.length + 1} channels bring videos into your feeds.`)).toBeTruthy();
-  fireEvent.click(button('See all channels', settingsPage));
-  const page = await screen.findByRole('region', { name: 'Your channels' });
+  expect(within(await openSettings()).getByText(String(FOLLOWED.length + 1))).toBeTruthy();
+  const page = await openSettings('Channels', 'Your channels');
   expect(within(page).getAllByRole('button', { name: /^Hide: / })).toHaveLength(FOLLOWED.length);
   fireEvent.click(button('Remove: New teacher', page));
   await waitFor(async () => expect(await store.choices()).toEqual([]));
@@ -108,9 +103,7 @@ test('Settings lists every channel of your subjects, and a trusted one can be re
 });
 test('a teacher of two followed subjects is listed once, with the other subject under the name', async () => {
   await begin({ settings: { key: 'k', privacyAt: 1, subjects: ['ai', 'aiml', 'programming'], langs: ['english', 'hinglish'] } });
-  fireEvent.click(button('Settings'));
-  fireEvent.click(button('See all channels', await screen.findByRole('region', { name: 'Settings' })));
-  const page = await screen.findByRole('region', { name: 'Your channels' });
+  const page = await openSettings('Channels', 'Your channels');
   expect(within(page).getAllByRole('button', { name: 'Hide: CodeWithHarry' })).toHaveLength(1);
   expect(within(page).getByText('CodeWithHarry').parentElement!.textContent).toBe('CodeWithHarryAlso Programming and AI/ML');
   expect(within(page).queryByText('StudioBinder')).toBeNull(); // only for Content
