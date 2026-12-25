@@ -110,7 +110,7 @@ test('lessons are dragged into a new order, which stays', async ({ page }) => {
   await page.getByRole('button', { name: 'Add all 6 lessons' }).tap();
   await page.goBack();
   await page.getByRole('button', { name: 'Edit' }).tap();
-  expect(await order(page)).toEqual([1, 2, 3, 4, 5, 6]);
+  await expect.poll(() => order(page)).toEqual([1, 2, 3, 4, 5, 6]);
   const f = await finger(page);
   let from = await middle(page, 4), to = await middle(page, 1);
   await f.down(from.x, from.y);
