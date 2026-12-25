@@ -53,3 +53,29 @@ test('Your subjects is always in view, also with five names', async ({ page }) =
     expect(box.x, String(width)).toBeGreaterThan(0);
   }
 });
+
+test('a phone that says it has a mouse shows no arrows until one really moves', async ({ page, context }) => {
+  await setUp(page);
+  await addSubjects(page);
+  await page.reload(); // nobody has touched anything yet
+  await expect(page.locator('.steps-row .step-card')).toHaveCount(5);
+  expect(await page.evaluate(() => matchMedia('(any-pointer: fine)').matches)).toBe(true); // what such a phone answers
+  const arrows = page.locator('.arrow:visible');
+  await page.waitForTimeout(300);
+  await expect(arrows).toHaveCount(0);
+  // A finger changes nothing.
+  const finger = await context.newCDPSession(page), box = (await page.locator('.steps-row .step-card').nth(1).boundingBox())!;
+  const touch = (type: 'touchStart' | 'touchMove' | 'touchEnd', x = 0) => finger.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x: box.x + x, y: box.y + 40 }] });
+  await touch('touchStart', 150);
+  for (const x of [120, 60, 0, -60]) await touch('touchMove', x);
+  await touch('touchEnd');
+  await expect.poll(() => page.evaluate(() => document.querySelector('.steps-row')!.scrollLeft)).toBeGreaterThan(50);
+  await expect(arrows).toHaveCount(0);
+  // A mouse brings them, and the next finger takes them away.
+  await page.mouse.move(200, 300);
+  await page.mouse.move(210, 304);
+  await expect(arrows).not.toHaveCount(0);
+  await touch('touchStart', 0);
+  await touch('touchEnd');
+  await expect(arrows).toHaveCount(0);
+});

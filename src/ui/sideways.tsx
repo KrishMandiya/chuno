@@ -2,6 +2,21 @@ import type { ComponentChildren, RefObject } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { Icon } from './parts';
 
+/** Knows if a mouse is in use now. Some phones say they have one, so only a real movement or press counts. */
+export function watchMouse(): () => void {
+  let mouse = false, at: string | null = null;
+  const look = (e: PointerEvent) => {
+    const isMouse = e.pointerType === 'mouse', before = at;
+    if (isMouse) at = `${e.screenX},${e.screenY}`;
+    // The browser also tells of a mouse that lies still, when the page moves under it.
+    if (isMouse && e.type === 'pointermove' && (before === null || before === at)) return;
+    if (isMouse !== mouse) document.documentElement.classList.toggle('mouse', mouse = isMouse);
+  };
+  const kinds = ['pointermove', 'pointerdown'] as const;
+  for (const kind of kinds) addEventListener(kind, look, { capture: true, passive: true });
+  return () => { for (const kind of kinds) removeEventListener(kind, look, { capture: true }); };
+}
+
 /** A smaller movement is a click. */
 const CLICK = 5;
 

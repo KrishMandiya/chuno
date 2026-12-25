@@ -37,7 +37,7 @@ Based on the [plan](../specs/2026-12-24-focus-feed-design.md) and the
 | 6c | Backup | Save your courses and progress to a file, and restore them | Small | Done |
 | 7 | Your channels | Trust and Hide channels | Medium | Done |
 | 8 | More subjects | AI/ML, Programming, Business, Communication, and adding your own | Medium | Done |
-| 8b | Change every subject | Your own names, steps, lessons and teachers in every subject | Medium | Online, to try on your phone |
+| 8b | Change every subject | Your own names, steps, lessons and teachers in every subject | Medium | Done |
 | 9 | Finish and real use | Reminder, then 30 days of use | Medium | |
 
 You can start using the app daily after phase 4.

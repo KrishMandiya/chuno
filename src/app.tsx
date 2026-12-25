@@ -27,6 +27,7 @@ import { Shorts } from './ui/shorts';
 import { SettingsScreen } from './ui/settings';
 import { Setup } from './ui/setup';
 import { OpenedSheet, StepsSheet } from './ui/sheets';
+import { watchMouse } from './ui/sideways';
 import { EditTeachers, NewSubject } from './ui/subject-form';
 import { SubjectsScreen } from './ui/subjects';
 import { Watch } from './ui/watch';
@@ -87,6 +88,7 @@ export function App({ store, makeClient, mountPlayer, quick, now }: AppProps) {
   const appNow = useRef(app);
   appNow.current = app;
 
+  useEffect(watchMouse, []);
   const finding = useRef(new Map<string, Promise<number | Problem>>()); // searches for steps that are running
 
   /* Moving between screens */
