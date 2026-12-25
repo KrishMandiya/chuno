@@ -53,7 +53,7 @@ There are 6 ready-made subjects now, so one of them waits. Setup does not let an
 3. **Steps:** the app sorts from easy to hard by itself, or the user names the steps. A video goes to a step when its
    title has the words of that step.
 4. A step has no main lessons, because nobody chose them. Any 5 finished videos open the next step.
-5. "Find more videos for this step" searches YouTube once, only after a tap.
+5. "Find more videos for this step" searches YouTube after a tap. Changed on 25 December 2026: a step with too few videos is also searched on its own, see [Steps that fill themselves](2026-12-25-own-steps.md).
 - **Only titles with words of the subject or of a step come in.** Real teachers also post vlogs, podcasts and videos about
   money: of 100 videos by one guitar teacher, 58 were about guitar.
 - Editing changes the name, the teachers and the steps. Deleting asks first, and finished videos stay finished.

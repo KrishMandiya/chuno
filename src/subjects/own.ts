@@ -1,16 +1,16 @@
 import { isReady, subject } from '../catalog/subjects';
-import { ADVERT, OWN_JUNK, SKIP } from '../catalog/words';
+import { ADVERT, JUNK, OWN_JUNK, SKIP } from '../catalog/words';
 import { SHORT_SECONDS } from '../feed/judge';
-import { searchWords, type SearchOptions } from '../search/youtube';
-import { isAbout, isNear, mentions } from '../search/words';
-import type { Lang, OwnSubject, Step, Subject, SubjectId, Video } from '../types';
+import { searchWords, wordsFor, type SearchOptions } from '../search/youtube';
+import { fitScore, isAbout, isNear, partsOf, titlesFor, touches } from '../search/words';
+import type { Lang, Match, OwnSubject, Step, Subject, SubjectId, Video } from '../types';
 
 export const MAX_STEPS = 8;
 export const MAX_TEACHERS = 8;
 const SHOWN_TEACHERS = 10;
 const ASKED_TEACHERS = 16;
 
-const stepOf = (id: string, name: string, o: OwnSubject, test: (title: string) => boolean): Step => ({ id, name, main: o.mains?.[id] ?? [], more: o.more?.[id] ?? [], own: true, ...(o.mains?.[id] ? { chosen: true } : {}), has: { test } });
+const stepOf = (id: string, name: string, o: OwnSubject, has: Match): Step => ({ id, name, main: o.mains?.[id] ?? [], more: o.more?.[id] ?? [], own: true, ...(o.mains?.[id] ? { chosen: true } : {}), has });
 
 const EASY = /beginner|\bbasics?\b|fundamentals|introduction|getting started|explained|for everyone|from (?:zero|scratch)|step.by.step|\bkaise\b|what (?:is|are)\b|\beasy\b|\bsimple\b|\bfirst\b/i;
 const HARD = /\badvanced?\b|master ?class|\bmastery?\b|\bexperts?\b|deep dive|\bpro (?:level|tips?)\b|\bprofessional\b/i;
@@ -20,9 +20,9 @@ const LEVELS = [{ id: 'easy', name: 'Basics', words: '* for beginners' }, { id: 
 
 /** An own subject as the rest of the app knows subjects: with steps that can say if a title fits. */
 export function toSubject(o: OwnSubject): Subject {
-  const steps = o.steps.length ? o.steps.map((name) => stepOf(name.toLowerCase(), name, o, (title) => mentions(title, name)))
-    : LEVELS.map(({ id, name }, level) => stepOf(id, name, o, (title) => levelOf(title) === level));
-  return { id: o.id, name: o.name, steps, near: { test: (title) => isNear(title, o.name) || o.steps.some((name) => mentions(title, name)) } };
+  const steps = o.steps.length ? o.steps.map((name) => stepOf(name.toLowerCase(), name, o, titlesFor(name, o.name)))
+    : LEVELS.map(({ id, name }, level) => stepOf(id, name, o, { test: (title) => levelOf(title) === level }));
+  return { id: o.id, name: o.name, steps, near: { test: (title) => isNear(title, o.name) || o.steps.some((name) => fitScore(title, name) > 0) } };
 }
 
 /** One step on each line. */
@@ -78,10 +78,35 @@ export async function findTeachers(o: SearchOptions, name: string, langs: Lang[]
   return best(asked.filter((t) => t.newest?.about !== 0).sort((a, b) => share(b) - share(a)), SHOWN_TEACHERS);
 }
 
-/** Searches YouTube once for a step that needs more videos. */
-export async function readMore(o: SearchOptions, id: SubjectId, step: Step, langs: Lang[]): Promise<Video[]> {
-  const { name } = subject(id), level = LEVELS.find((l) => l.id === step.id && l.name === step.name);
-  const words = level ? level.words.replace('*', name) : isReady(id) ? `${step.name} tutorial` : mentions(step.name, name) ? step.name : `${step.name} ${name}`;
-  const videos = await searchWords(o, words[0]!.toUpperCase() + words.slice(1), id, langs);
-  return videos.filter((v) => !isPoor(v, `${name} ${step.name}`) && step.has.test(v.title) && (!level || isAbout(v, name)));
+/** What to ask YouTube for a step, best first. A step that names several things is also searched for each of them. */
+function asksFor(id: SubjectId, step: Step, langs: Lang[], level: (typeof LEVELS)[number] | undefined): string[] {
+  const { name } = subject(id), parts = level ? [] : partsOf(step.name);
+  const first = level ? level.words.replace('*', name) : wordsFor(step.name, id);
+  const asks = [first, ...(parts.length > 1 ? parts.map((x) => wordsFor(x, id)) : []), ...(langs.includes('hinglish') ? [`${first} in Hindi`] : []), `${first} explained`];
+  return [...new Set(asks.map((x) => x[0]!.toUpperCase() + x.slice(1)))];
+}
+
+const BELIEVED = 20;
+export interface MoreOptions { /** Is this video new for the step? */ isNew?: (v: Video) => boolean; /** Other words are searched until there are this many. */ enough?: number; /** The most searches this may use. */ most?: number }
+/**
+ * Searches YouTube for a step that needs more videos. YouTube knows that Shankaracharya was a philosopher from India, and a title
+ * does not say so. So an answer stays when its title, a tag or its channel has one word of this. When most of the first answers do,
+ * the others among them are believed too, for example with a title in Hindi letters. Clickbait, adverts and other languages always go.
+ */
+export async function readMore(o: SearchOptions, id: SubjectId, step: Step, langs: Lang[], { isNew = () => true, enough = 1, most = 6 }: MoreOptions = {}): Promise<Video[]> {
+  const { name } = subject(id), level = LEVELS.find((l) => l.id === step.id && l.name === step.name), own = level ? LEVELS.indexOf(level) : 1;
+  const topic = level ? name : `${step.name} ${name}`, found = new Map<string, Video>();
+  const isClean = (v: Video) => langs.includes(v.lang) && !isPoor(v, `${name} ${step.name}`) && !(isReady(id) && JUNK.test(v.title)) && (!level || [1, own].includes(levelOf(v.title)));
+  for (const words of asksFor(id, step, langs, level).slice(0, most)) {
+    try {
+      const answers = await searchWords(o, words, id, langs), about = new Set(answers.filter((v) => touches(v, topic))), first = answers.slice(0, BELIEVED);
+      const good = first.length >= BELIEVED / 2 && first.filter((v) => about.has(v)).length >= first.length * 0.6;
+      answers.forEach((v, i) => { if ((about.has(v) || (good && i < BELIEVED)) && isClean(v) && isNew(v)) found.set(v.id, v); });
+    } catch (e) {
+      if (!found.size) throw e;
+      break; // what was found already is still useful
+    }
+    if (found.size >= enough) break;
+  }
+  return [...found.values()];
 }

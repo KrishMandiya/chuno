@@ -225,10 +225,13 @@ export interface ChosenPlace { subject: SubjectId; step: string; lang?: Lang }
 
 let own = new Map<SubjectId, Subject>();
 let chosen = new Map<string, ChosenPlace>();
+let searched = new Map<string, SubjectId>();
 /** Called when own or changed subjects are read or changed, so everything below knows them. */
 export function setOwnSubjects(list: Subject[]): void {
   own = new Map(list.map((s) => [s.id, s]));
   chosen = new Map();
+  searched = new Map();
+  for (const s of list) for (const x of s.steps) if (x.own) for (const id of x.more) if (!searched.has(id)) searched.set(id, s.id);
   for (const s of list) for (const x of s.steps) if (x.chosen) for (const id of x.main) if (!chosen.has(id)) chosen.set(id, { subject: s.id, step: x.id });
 }
 
@@ -253,4 +256,6 @@ export function pickedIds(subjects: SubjectId[] = SUBJECTS.map((s) => s.id), cha
 export const LESSONS = new Map(SUBJECTS.flatMap((s) => s.steps.flatMap((x) => lessonsOfStep(x).map((id) => [id, { subject: s.id, step: x.id, lang: VIDEO_LANG[id]! }] as const))));
 /** Where a lesson was put by hand: by the person, or else by us. */
 export const placeByHand = (id: string): ChosenPlace | undefined => chosen.get(id) ?? LESSONS.get(id);
+/** The subject with the step for which the person searched this video. */
+export const searchedFor = (id: string): SubjectId | undefined => searched.get(id);
 export const isChosen = (id: string): boolean => chosen.has(id);

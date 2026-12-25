@@ -81,7 +81,7 @@ export function EditSubject({ app, id, covered, back, onBack, onStep, onTeachers
       {asking === 'step' && (
         <Sheet onClose={() => setAsking(null)}>
           <h2>Add a step</h2>
-          <p class="quiet">Use words that teachers write in their titles. Videos with these words come into the step.</p>
+          <p class="quiet">Write it as you would say it. Names work well too. The app looks for videos on YouTube.</p>
           <CourseName label="Name of the step" action="Add step" example={ready ? 'For example, Cursor' : 'For example, Layers'} onMake={addStep} />
           <div class="buttons"><button class="button wide" onClick={() => setAsking(null)}>Cancel</button></div>
         </Sheet>
@@ -128,7 +128,7 @@ export function EditStep({ app, id, step, covered, onBack, onAdd, onRemoved, onR
               onSave={(name, leaving) => { if (sameName(s.steps, name, step.id)) return false; const to = app.changeSteps(id, { rename: step.id, name }); if (to && !leaving) onRenamed(to); return true; }}
             />
           )}
-          {step.own && !byLevel && <p class="quiet">Videos with these words in the title come into this step.</p>}
+          {step.own && !byLevel && <p class="quiet">Videos about this come into the step. When there are too few, the app searches YouTube for this name.</p>}
           <h2>Main lessons</h2>
           <p class="quiet">{main.length ? `Finish these to open the next step.${main.length > 1 ? ' Hold the lines and drag to change the order.' : ''}` : `None chosen. Any ${NEED} finished videos open the next step.`}</p>
           {main.length > 0 && <EditLessons lessons={main.map((x) => ({ id: x, title: data.videos.get(x)?.title ?? 'Not loaded yet' }))} fixed={main.length < 2} onMove={(x, to) => set(main.toSpliced(main.indexOf(x), 1).toSpliced(to, 0, x))} onRemove={(x) => set(main.filter((y) => y !== x))} />}

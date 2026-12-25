@@ -22,7 +22,7 @@ export function fakePlayer() {
   return { p, mount };
 }
 
-export async function start(o: { settings?: Settings | null; videos?: Video[]; prepare?: (s: Store) => Promise<void>; keyProblem?: (key: string) => Problem | null; update?: Problem | null; online?: boolean; description?: string | Problem; youtube?: { id: string; title: string }[] | Problem } = {}) {
+export async function start(o: { settings?: Settings | null; videos?: Video[]; prepare?: (s: Store) => Promise<void>; keyProblem?: (key: string) => Problem | null; update?: Problem | null; online?: boolean; description?: string | Problem; youtube?: { id: string; title: string }[] | Problem; /** Searches answer after this. */ slowSearch?: Promise<void> } = {}) {
   const store = await openStore(`app-${++n}`);
   if (o.settings !== null) await store.saveSettings(o.settings ?? settings);
   await store.putVideos(o.videos ?? catalogVideos(NOW));
@@ -46,6 +46,7 @@ export async function start(o: { settings?: Settings | null; videos?: Video[]; p
       }
       if (path === 'search') {
         searches.push(params);
+        await o.slowSearch;
         if (typeof o.youtube === 'string') { if (o.youtube === 'limit') await store.blockSearches('2026-12-24'); throw new YouTubeError(o.youtube); }
         await store.addSearch('2026-12-24');
         return { items: (o.youtube ?? []).map((i) => ({ id: { videoId: i.id } })) };

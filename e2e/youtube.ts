@@ -20,6 +20,8 @@ export class FakeYouTube {
   searches: string[] = [];
   /** How many lessons every playlist has. */
   lessons = 6;
+  /** Searches find no videos. */
+  nothing = false;
   /** Set to an error reason to make every request fail. */
   refuse: { status: number; reason: string } | null = null;
   /** Answers every request of this browser. */
@@ -39,6 +41,7 @@ export class FakeYouTube {
     const p = url.searchParams, path = url.pathname.split('/').at(-1);
     if (path === 'search') {
       this.searches.push(p.get('q')!);
+      if (this.nothing) return { status: 200, body: { items: [] } };
       if (/photoshop/i.test(p.get('q')!)) return { status: 200, body: { items: Array.from({ length: 14 }, (_, i) => ({ id: { videoId: `photo${i % 6}${String(i).padStart(5, '0')}` } })) } };
       return { status: 200, body: { items: ['searched001', 'searched002', 'searched003'].map((videoId) => ({ id: { videoId } })) } };
     }
@@ -120,3 +123,18 @@ export async function openVideo(page: Page, id: string) {
 interface Fake { t: number; state(n: number): void }
 export const play = (page: Page, at: number) => page.evaluate((t) => { const p = (window as unknown as { player: Fake }).player; p.state(1); p.t = t; }, at);
 export const playerTime = (page: Page) => page.evaluate(() => (window as unknown as { player: Fake }).player.t);
+/** Words on a button that go on in the next line, such as "Und" and "o". */
+export const broken = (page: Page) => page.evaluate(() => {
+  const found: string[] = [];
+  for (const b of document.querySelectorAll('button')) {
+    if (!b.checkVisibility()) continue;
+    const texts = document.createTreeWalker(b, NodeFilter.SHOW_TEXT);
+    for (let t = texts.nextNode(); t; t = texts.nextNode()) for (const m of t.textContent!.matchAll(/[^\s-]+/g)) {
+      const r = document.createRange();
+      r.setStart(t, m.index);
+      r.setEnd(t, m.index + m[0].length);
+      if (new Set([...r.getClientRects()].map((x) => Math.round(x.top))).size > 1) found.push(m[0]);
+    }
+  }
+  return found;
+});

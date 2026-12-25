@@ -97,7 +97,7 @@ function StepChoice({ steps, onChange }: { steps: Steps; onChange: (s: Steps) =>
           <label class="field">Your steps, one on each line
             <textarea rows={5} autocomplete="off" placeholder={'Tools and layers\nMasks\nText effects'} value={steps.text} onInput={(e) => onChange({ ...steps, text: e.currentTarget.value })} />
           </label>
-          <p class="quiet">{`Up to ${MAX_STEPS} steps. Use words that teachers write in their titles, because a video goes to the step with the same words.`}</p>
+          <p class="quiet">{`Up to ${MAX_STEPS} steps. Write them as you would say them. Names work well too, such as “Plato, Socrates”. When a step has too few videos, the app searches YouTube for it.`}</p>
         </div>
       )}
     </>

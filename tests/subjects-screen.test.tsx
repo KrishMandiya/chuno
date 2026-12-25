@@ -323,16 +323,18 @@ test('a subject without any videos says what to do', async () => {
   expect(await screen.findByRole('heading', { name: 'No lessons here yet' })).toBeTruthy(); // after a look for new videos, which ends at once
   expect(screen.queryByText(/That is everything/)).toBeNull();
 });
+/** Enough for the step, so the app does not search on its own. */
+const enough = () => Array.from({ length: 5 }, (_, i) => lesson(`Photoshop for beginners ${i}`));
 test('a video that was opened from Search can be added to a step, a finished one is not', async () => {
   const opened = lesson('Photoshop basics for beginners', { id: 'morebasics1', channelId: 'UCstranger', found: true });
-  const { store } = await mine({ videos: [opened], youtube: [{ id: 'morebasics1', title: 'Photoshop basics for beginners' }, { id: 'donebasics1', title: 'Photoshop basics explained' }], prepare: async (s) => { await s.savePath({ subject: 'ai', stepId: 'tools', done: ['donebasics1'], easy: false }); } });
+  const { store } = await mine({ videos: [opened, ...enough()], youtube: [{ id: 'morebasics1', title: 'Photoshop basics for beginners' }, { id: 'donebasics1', title: 'Photoshop basics explained' }], prepare: async (s) => { await s.savePath({ subject: 'ai', stepId: 'tools', done: ['donebasics1'], easy: false }); } });
   fireEvent.click(button('Photoshop', nav()));
   fireEvent.click(button('Find more videos for this step'));
   expect(await screen.findByText('1 video is added to Basics.')).toBeTruthy();
   expect((await store.subjects())[0]!.more).toEqual({ easy: ['morebasics1'] });
 });
 test('more videos for a step cost 1 search and come into the feed', async () => {
-  const { searches, store } = await mine({ youtube: [{ id: 'morebasics1', title: 'Photoshop basics for beginners' }, { id: 'nothing0001', title: 'My holiday' }] });
+  const { searches, store } = await mine({ videos: enough(), youtube: [{ id: 'morebasics1', title: 'Photoshop basics for beginners' }, { id: 'nothing0001', title: 'My holiday' }] });
   fireEvent.click(button('Photoshop', nav()));
   fireEvent.click(button('Find more videos for this step'));
   expect(await screen.findByText('1 video is added to Basics.')).toBeTruthy();

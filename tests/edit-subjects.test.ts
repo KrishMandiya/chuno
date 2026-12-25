@@ -137,8 +137,8 @@ test('when the current step is removed, the next one comes; a new step reopens a
 /* An own subject is changed in the same way */
 const photo: OwnSubject = { id: 'my-1', name: 'Photoshop', teachers: [{ id: 'UCgfx', lang: 'english' }], steps: ['Layers', 'Masks'], mains: { layers: ['a', 'b'] }, more: { layers: ['c'] }, madeAt: 1 };
 const own = (o: OwnSubject, c: StepChange) => { const r = changeSteps({ own: o }, c, ''); return { ...r.shape.own!, renamed: r.renamed }; };
-test('own steps: lessons go along with a new name, and leave with their step', () => {
-  expect(own(photo, { rename: 'layers', name: 'Layer basics' })).toMatchObject({ steps: ['Layer basics', 'Masks'], mains: { 'layer basics': ['a', 'b'] }, more: { 'layer basics': ['c'] }, renamed: { from: 'layers', to: 'layer basics' } });
+test('own steps: main lessons go along with a new name, what was searched does not, and all leave with their step', () => {
+  expect(own(photo, { rename: 'layers', name: 'Layer basics' })).toMatchObject({ steps: ['Layer basics', 'Masks'], mains: { 'layer basics': ['a', 'b'] }, more: {}, renamed: { from: 'layers', to: 'layer basics' } });
   expect(own(photo, { remove: 'layers' })).toMatchObject({ steps: ['Masks'], mains: {}, more: {} });
   expect(own(photo, { move: 'masks', to: 0 }).steps).toEqual(['Masks', 'Layers']);
   expect(own(photo, { rename: 'layers', name: 'masks' }).steps).toEqual(['Layers', 'Masks']);

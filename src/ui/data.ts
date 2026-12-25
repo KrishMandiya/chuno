@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { CHANNELS } from '../catalog/channels';
-import { isChosen, isReady, subject, SUBJECTS } from '../catalog/subjects';
+import { isChosen, isReady, placeByHand, searchedFor, subject, SUBJECTS } from '../catalog/subjects';
 import { moveTo } from '../courses/own';
 import { isWithout, offFeed, withChannels } from '../feed/channels';
 import { currentStep, finish, goTo, jumpTo, keepPlace, mainsFor, NEED, newPath, nextStepId, stepIndex } from '../feed/path';
-import { placeVideo } from '../feed/place';
+import { judge } from '../feed/judge';
+import { mayEnter, placeVideo } from '../feed/place';
 import type { Places } from '../player/place';
 import type { Playlist, Saved, Store, TopicVideos } from '../store/db';
 import { follow } from '../subjects/followed';
@@ -161,7 +162,7 @@ export function useAppData(store: Store, places: Places, now: () => number) {
      * After a change of subjects, teachers or channels: every video goes to its subject. The videos of a teacher who left
      * leave the phone; those the person chose stay, as found videos. `open` is the video on the screen, which must stay.
      */
-    const settle = (patch: Partial<Data>, open?: string) => {
+    const settle = (patch: Partial<Data>, open?: string, rebuild = true) => {
       const next = { ...d(), ...patch }, now = chosenTeachers(next), left = [...chosenTeachers(d())].filter((id) => !now.has(id) && !isOurs(id));
       const videos = new Map(next.videos);
       if (left.length) {
@@ -179,7 +180,7 @@ export function useAppData(store: Store, places: Places, now: () => number) {
         void store.putVideos(kept);
         for (const id of left) void store.deleteChannelState(id); // choosing it again reads everything again
       }
-      change({ ...patch, videos: inSubjects(next, videos.values()) }, true);
+      change({ ...patch, videos: inSubjects(next, videos.values()) }, rebuild);
     };
     const saveChoice = (c: ChannelChoice, open?: string) => {
       void store.saveChoice(c);
@@ -206,6 +207,13 @@ export function useAppData(store: Store, places: Places, now: () => number) {
       const kept = keepPlace(path, before, subject(id).steps);
       if (JSON.stringify(kept) !== JSON.stringify(old)) savePath(kept, false);
       settle(patch);
+    };
+
+    /** Would this video be new in a step the person made? Also one of a teacher, when its title did not show that it belongs here. */
+    const isNewIn = (id: SubjectId, stepId: string, v: Video): boolean => {
+      const { steps } = subject(id), step = steps.find((x) => x.id === stepId), here = d().videos.get(v.id);
+      if (!step?.own || searchedFor(v.id) || placeByHand(v.id) || d().removed.has(v.id) || isHidden(d(), v.channelId) || isWithout(d().edits, id, v.channelId) || pathOf(d(), id).done.includes(v.id)) return false;
+      return !(here?.subject === id && mayEnter(here, step) && judge(here).ok && steps[placeVideo(here)] === step);
     };
 
     const readAgain = async () => {
@@ -391,17 +399,15 @@ export function useAppData(store: Store, places: Places, now: () => number) {
         for (const c of trusted.values()) if (!d().channels.includes(c)) void store.saveChoice(c);
         settle({ channels: [...trusted.values()].sort((a, b) => b.at - a.at), edits: saveEdit(without.length ? { ...rest, without } : rest) });
       },
-      /** Videos that were searched for one step the person made. Returns how many are new. */
-      addToStep(id: SubjectId, stepId: string, videos: Video[]): number {
-        const step = subject(id).steps.find((x) => x.id === stepId), had = step?.more ?? [];
-        if (!step?.own) return 0;
-        const done = pathOf(d(), id).done, isHere = (v: Video) => d().videos.get(v.id)?.found === undefined && d().videos.has(v.id);
-        const isNew = videos.filter((v) => !had.includes(v.id) && !isHere(v) && !done.includes(v.id) && !d().removed.has(v.id));
-        if (!isNew.length) return 0;
-        keepVideos(isNew);
-        const { shape } = changeSteps(shapeOf(id), { more: stepId, ids: [...had, ...isNew.map((v) => v.id)] }, '');
-        change(shape.own ? { mine: saveMine(shape.own) } : { edits: saveEdit(shape.edit!) }, true);
-        return isNew.length;
+      isNewIn,
+      /** Videos that were searched for a step the person made. `calm`: they come at the end of the feed, which stays as it is. Returns how many. */
+      addToStep(id: SubjectId, stepId: string, videos: Video[], calm = false): number {
+        const step = subject(id).steps.find((x) => x.id === stepId), fresh = videos.filter((v) => isNewIn(id, stepId, v));
+        if (!step || !fresh.length) return 0;
+        keepVideos(fresh);
+        const { shape } = changeSteps(shapeOf(id), { more: stepId, ids: [...step.more, ...fresh.map((v) => v.id)] }, '');
+        settle(shape.own ? { mine: saveMine(shape.own) } : { edits: saveEdit(shape.edit!) }, undefined, !calm);
+        return fresh.length;
       },
       /** Turned off: it leaves Home. Its changes and what was finished stay, so it can come back. */
       removeSubject(id: SubjectId) { before.current = null; const settings = follow(d().settings!, id, false); void store.saveSettings(settings); settle({ settings }); },

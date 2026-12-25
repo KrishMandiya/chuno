@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test';
-import { addSubject, card, expect, main, openVideo, setUp, test } from './youtube';
+import { addSubject, broken, card, expect, main, openVideo, setUp, test } from './youtube';
 
 const look = (page: Page, name: string) => page.screenshot({ path: `test-results/look/${name}.png` });
 const nav = (page: Page) => page.getByRole('navigation', { name: 'Subjects' });
@@ -87,12 +87,14 @@ for (const [name, width, height] of [['small', 320, 640], ['laptop', 1280, 800]]
     await expect(page.getByText(/You follow 5 subjects, which is the most/)).toBeVisible();
     await look(page, `subjects-list-${name}`);
     expect(await wide(page)).toBe(0);
+    expect(await broken(page)).toEqual([]);
     await page.getByRole('button', { name: 'Add a subject' }).tap();
     await page.getByLabel('What do you want to get better at?').fill('Photoshop');
     await page.getByRole('button', { name: 'Find teachers' }).tap();
     await page.getByRole('checkbox', { name: /^Rohan Teaches/ }).check();
     await look(page, `own-2-teachers-${name}`);
     expect(await wide(page)).toBe(0);
+    expect(await broken(page)).toEqual([]);
   });
 }
 test('the new screens in dark', async ({ page }) => {
@@ -121,6 +123,7 @@ for (const [width, colorScheme] of [[320, 'light'], [412, 'dark']] as const) {
     await expect(page.getByRole('checkbox', { name: /^AI\/ML/ })).toBeDisabled();
     await look(page, `setup-five-${width}`);
     expect(await wide(page)).toBe(0);
+    expect(await broken(page)).toEqual([]);
     await page.getByRole('button', { name: 'Continue' }).tap();
     await page.getByRole('button', { name: 'Start' }).tap();
     await nav(page).getByRole('button', { name: 'Communication' }).tap();
@@ -128,12 +131,14 @@ for (const [width, colorScheme] of [[320, 'light'], [412, 'dark']] as const) {
     await expect(card(page, main('communication', 0)[0]!)).toBeVisible();
     await look(page, `communication-home-${width}`);
     expect(await wide(page)).toBe(0);
+    expect(await broken(page)).toEqual([]);
     for (const [name, last] of [['Content', 'Get seen and grow'], ['AI', 'AI engineering']] as const) {
       await nav(page).getByRole('button', { name, exact: true }).tap();
       await page.getByRole('button', { name: 'See all steps' }).tap();
       await expect(page.getByText(last)).toBeVisible();
       await look(page, `steps-list-${name}-${width}`);
       expect(await wide(page)).toBe(0);
+      expect(await broken(page)).toEqual([]);
       await page.getByRole('button', { name: 'Close' }).tap();
     }
   });
@@ -162,6 +167,7 @@ for (const [width, colorScheme] of [[320, 'dark'], [412, 'light']] as const) {
     await expect(page.getByRole('heading', { name: 'Edit AI' })).toBeVisible();
     await look(page, `edit-1-${width}`);
     expect(await wide(page)).toBe(0);
+    expect(await broken(page)).toEqual([]);
     // Dragged to the front, it is learned now.
     await dragUp(page, 'Useful AI tools', 2);
     await expect.poll(() => steps(page)).toEqual(expect.arrayContaining(['Useful AI tools']));
@@ -178,6 +184,7 @@ for (const [width, colorScheme] of [[320, 'dark'], [412, 'light']] as const) {
     await page.getByLabel('Name of the step').fill('My daily tools');
     await look(page, `edit-3-step-${width}`);
     expect(await wide(page)).toBe(0);
+    expect(await broken(page)).toEqual([]);
     await page.goBack();
     await expect.poll(async () => (await steps(page))[0]).toBe('My daily tools');
     // A lesson from a link becomes a main lesson.
@@ -200,6 +207,7 @@ for (const [width, colorScheme] of [[320, 'dark'], [412, 'light']] as const) {
     await page.getByRole('button', { name: 'Change teachers' }).tap();
     await look(page, `edit-6-teachers-${width}`);
     expect(await wide(page)).toBe(0);
+    expect(await broken(page)).toEqual([]);
     await page.goBack();
     await page.getByRole('button', { name: 'Back to feed' }).tap();
     await expect(page.getByRole('heading', { name: 'My daily tools' })).toBeVisible();

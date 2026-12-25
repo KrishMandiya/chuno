@@ -26,7 +26,7 @@ export interface Step {
   rank?: number;
 }
 /** A pattern, or anything else that can say if a title fits. */
-export interface Match { test(title: string): boolean }
+export interface Match { test(title: string): boolean; /** How exactly it fits. When more steps fit, the highest one gets the video. */ score?(title: string): number }
 
 export interface Subject {
   id: SubjectId;

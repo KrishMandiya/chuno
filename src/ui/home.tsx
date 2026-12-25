@@ -1,17 +1,18 @@
 import type { ComponentChildren } from 'preact';
-import { useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { subject } from '../catalog/subjects';
 import { coursesInOrder } from '../courses/build';
 import { buildFeed } from '../feed/build';
-import { currentStep, nextStep, remaining, stepIndex } from '../feed/path';
+import { currentStep, NEED, nextStep, remaining, stepIndex } from '../feed/path';
 import { focusOf } from '../subjects/followed';
 import type { FeedItem, SubjectId, Topic, Video } from '../types';
+import type { Problem } from '../youtube/client';
 import { pathOf, progress, unit, type AppData, type Data } from './data';
 import { listed, minutes } from './format';
 import { courseForStep, Courses } from './courses';
 import { Explore, type ExploreState } from './explore';
 import { FeedList } from './feed-list';
-import { Message } from './message';
+import { Message, PROBLEMS } from './message';
 import { Icon, Row } from './parts';
 import { Sideways } from './sideways';
 
@@ -36,9 +37,9 @@ function SubjectCard({ data, id, onOpen }: { data: Data; id: SubjectId; onOpen: 
   );
 }
 
-function StepPanel({ app, id, onSteps, onCourse, onToast, findMore }: { app: AppData; id: SubjectId; onSteps: () => void; onCourse: (id: string) => void; onToast: (text: string) => void; findMore: (id: SubjectId) => Promise<void> }) {
+function StepPanel({ app, id, searching, onSteps, onCourse, onToast, findMore }: { app: AppData; id: SubjectId; searching: boolean; onSteps: () => void; onCourse: (id: string) => void; onToast: (text: string) => void; findMore: FindMore }) {
   const s = subject(id), path = pathOf(app.data, id), k = stepIndex(path), step = s.steps[k];
-  const [busy, setBusy] = useState(false);
+  const [asked, setBusy] = useState(false), busy = asked || searching;
   if (!step) {
     return (
       <section class="panel large">
@@ -71,6 +72,9 @@ function StepPanel({ app, id, onSteps, onCourse, onToast, findMore }: { app: App
   );
 }
 
+/** Searches YouTube for the current step, when the person made it. With `missing` the app does it on its own. Returns how many videos came, or what went wrong. */
+type FindMore = (id: SubjectId, missing?: number) => Promise<number | Problem>;
+
 interface HomeProps {
   app: AppData;
   tab: Tab;
@@ -93,13 +97,16 @@ interface HomeProps {
   onSettings: () => void;
   onSubjects: () => void;
   onToast: (text: string) => void;
-  /** Searches YouTube once for the current step, when the person made it. */
-  findMore: (id: SubjectId) => Promise<void>;
+  findMore: FindMore;
+  /** The app may search on its own: it is online, nothing else is loading, and the feed is on the screen. */
+  canSearch: boolean;
+  online: boolean;
+  onEditSteps: (id: SubjectId) => void;
   /** New videos are on their way. */
   updating: boolean;
 }
 
-export function Home({ app, tab, onTab, feed, onFeed, day, today, explore, onRemoveTopic, onSearch, onCourse, line, message, onOpen, onDone, onSteps, onSettings, onSubjects, onToast, findMore, updating }: HomeProps) {
+export function Home({ app, tab, onTab, feed, onFeed, day, today, explore, onRemoveTopic, onSearch, onCourse, line, message, onOpen, onDone, onSteps, onSettings, onSubjects, onToast, findMore, canSearch, online, onEditSteps, updating }: HomeProps) {
   const { data } = app, followed = data.settings!.subjects;
   const shown: SubjectId[] = tab === 'all' ? followed : [tab];
   // The feed stays still while a person scrolls. Videos that arrive later are added at the end,
@@ -116,6 +123,34 @@ export function Home({ app, tab, onTab, feed, onFeed, day, today, explore, onRem
   const resume = [...data.places.values()].sort((a, b) => b.when - a.when).map((p) => ({ p, v: data.videos.get(p.id) }))
     .find(({ v }) => v && (shown.includes(v.subject) || !followed.includes(v.subject)) && !data.removed.has(v.id) && !pathOf(data, v.subject).done.includes(v.id));
   const nextNames = shown.flatMap((id) => nextStep(pathOf(data, id))?.name ?? []);
+
+  // A step the person made needs videos to open the next one. When there are too few, the app looks for them, once a day.
+  const [looked, setLooked] = useState<Record<string, 'busy' | 'done' | Problem>>({});
+  const ownStep = (id: SubjectId) => { const step = currentStep(pathOf(data, id)); return step?.own && !step.main.length ? step : undefined; };
+  const lookOf = (id: SubjectId) => { const step = ownStep(id)!; return [id, step.id, step.name, today].join('|'); };
+  const left = (id: SubjectId) => items.filter((i) => i.video.subject === id && i.why !== 'next' && !data.removed.has(i.video.id) && !pathOf(data, id).done.includes(i.video.id)).length;
+  const missing = (id: SubjectId) => { const path = pathOf(data, id); return (nextStep(path) ? NEED - (path.count ?? 0) : NEED) - left(id); };
+  const hungry = canSearch && feed === 'steps' ? shown.find((id) => ownStep(id) && !looked[lookOf(id)] && missing(id) > 0) : undefined;
+  const look = hungry && lookOf(hungry);
+  useEffect(() => {
+    if (!hungry || !look) return;
+    const now = (state: 'busy' | 'done' | Problem) => setLooked((all) => ({ ...all, [look]: state }));
+    now('busy');
+    void findMore(hungry, missing(hungry)).then((r) => now(typeof r === 'number' ? 'done' : r));
+  }, [look]);
+  const searching = tab !== 'all' && ownStep(tab) !== undefined && (hungry === tab || looked[lookOf(tab)] === 'busy');
+
+  /** In place of the feed, when a step the person made has no videos. */
+  const nothing = (id: SubjectId) => {
+    const step = ownStep(id)!, state = looked[lookOf(id)];
+    if (searching) return <Message title="Looking for videos" text={`The app is searching YouTube for ${step.name}.`} />;
+    if (!online || state === 'offline') return <Message title="No videos yet" text="Connect to the internet, and the app looks for videos." />;
+    if (state === 'limit') return <Message title="No videos yet" text="Today's searches are used up. The app looks again tomorrow." />;
+    if (state && state !== 'done' && state !== 'busy') return <Message title="No videos yet" text={`${PROBLEMS[state].title}. Tap “Find more videos for this step” to try again.`} />;
+    return <Message title="No videos found" text={`YouTube has nothing that fits “${step.name}”. Use other words in its name, or choose lessons yourself.`}><button class="button" onClick={() => onEditSteps(id)}>Edit steps</button></Message>;
+  };
+  // Not when they were all finished.
+  const isBare = tab !== 'all' && ownStep(tab) !== undefined && !left(tab) && !pathOf(data, tab).count && !items.some((i) => i.why === 'next');
 
   // The names can be wider than the screen. The chosen one is always shown whole.
   const names = useRef<HTMLElement>(null), cards = useRef<HTMLElement>(null);
@@ -144,12 +179,13 @@ export function Home({ app, tab, onTab, feed, onFeed, day, today, explore, onRem
       <div class="where">
         {feed !== 'steps' ? null : tab === 'all'
           ? <Sideways class="steps-row" steps row={cards}>{followed.map((id) => <SubjectCard key={id} data={data} id={id} onOpen={() => onTab(id)} />)}</Sideways>
-          : <StepPanel app={app} id={tab} onSteps={() => onSteps(tab)} onCourse={onCourse} onToast={onToast} findMore={findMore} />}
+          : <StepPanel app={app} id={tab} searching={searching} onSteps={() => onSteps(tab)} onCourse={onCourse} onToast={onToast} findMore={findMore} />}
         {resume?.v && <Row video={resume.v} place={resume.p} tag="Continue watching" detail={`${minutes(resume.v.seconds - resume.p.at)} left`} onOpen={() => onOpen(resume.v!)} />}
       </div>
       {message ?? (feed === 'courses' ? <Courses app={app} shown={shown} onCourse={onCourse} onOpen={onOpen} /> : feed === 'explore' ? (
         <Explore app={app} shown={shown} today={today} state={explore} onOpen={onOpen} onDone={onDone} onRemove={onRemoveTopic} onSearch={onSearch} />
-      ) : updating && !items.length ? <Message title="Getting your lessons" text="This takes a few seconds the first time." />
+      ) : (updating || (online && !canSearch && isBare && !looked[lookOf(tab as SubjectId)])) && !items.length ? <Message title="Getting your lessons" text="This takes a few seconds the first time." />
+        : isBare ? nothing(tab as SubjectId)
         : !items.length && ![...data.videos.values()].some((v) => shown.includes(v.subject)) ? <Message title="No lessons here yet" text="Connect to the internet, and the app gets them for you." /> : (
         <>
           <FeedList key={`${tab}-${data.version}`} data={data} items={items} showSubject={shown.length > 1} onOpen={onOpen} onDone={onDone} />

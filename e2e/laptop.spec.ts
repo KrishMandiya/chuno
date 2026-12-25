@@ -5,7 +5,7 @@ import { addSubjects, card, expect, main, setUp, test } from './youtube';
 test.use({ isMobile: false, hasTouch: false, viewport: { width: 690, height: 915 }, userAgent: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Safari/537.36' });
 
 const nav = (page: Page) => page.getByRole('navigation', { name: 'Subjects' });
-const arrow = (page: Page, row: string, way: 'back' | 'on') => page.locator(`.sideways:has(${row}) .arrow.${way}`);
+const arrow = (page: Page, row: string, way: 'back' | 'on') => page.locator(`.sideways:has(${row}) .arrow.to-${way}`);
 const inView = (page: Page, row: string, last: string) => page.evaluate(([r, l]) => { const a = document.querySelector(r!)!.getBoundingClientRect(), b = [...document.querySelectorAll(l!)].at(-1)!.getBoundingClientRect(); return b.right <= a.right + 1 && b.left >= a.left - 1; }, [row, last]);
 
 test('all five subjects can be reached with a mouse', async ({ page }) => {

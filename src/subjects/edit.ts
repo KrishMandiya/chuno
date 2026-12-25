@@ -1,5 +1,5 @@
 import { isReady, lessonsOfStep, setOwnSubjects, SUBJECTS } from '../catalog/subjects';
-import { mentions } from '../search/words';
+import { titlesFor } from '../search/words';
 import type { OwnSubject, Step, StepEdit, Subject, SubjectEdit, SubjectId } from '../types';
 import { MAX_STEPS as MAX_OWN, toSubject } from './own';
 
@@ -8,7 +8,7 @@ const original = (id: SubjectId): Subject => SUBJECTS.find((s) => s.id === id)!;
 const isNew = (id: string) => id.startsWith('new-');
 
 function toStep(e: StepEdit, base: Subject): Step[] {
-  if (isNew(e.id)) return [{ id: e.id, name: e.name!, main: e.main ?? [], more: e.more ?? [], own: true, ...(e.main ? { chosen: true } : {}), has: { test: (title) => mentions(title, e.name!) } }];
+  if (isNew(e.id)) return [{ id: e.id, name: e.name!, main: e.main ?? [], more: e.more ?? [], own: true, ...(e.main ? { chosen: true } : {}), has: titlesFor(e.name!) }];
   const rank = base.steps.findIndex((s) => s.id === e.id), old = base.steps[rank];
   if (!old) return []; // a later version has no such step
   const named = { ...old, rank, name: e.name ?? old.name };
@@ -66,7 +66,8 @@ function changeOwn(o: OwnSubject, c: StepChange): { shape: Shape; renamed?: { fr
     const name = cleanName(c.name), to = name.toLowerCase(), k = at(c.rename);
     if (!name || k < 0 || (to !== c.rename && at(to) >= 0)) return same;
     const carry = (rec: Record<string, string[]> | undefined) => (rec ? Object.fromEntries(Object.entries(rec).map(([id, ids]) => [id === c.rename ? to : id, ids])) : undefined);
-    const mains = carry(o.mains), more = carry(o.more);
+    // What was searched for the old name does not belong to a new one.
+    const mains = carry(o.mains), more = to === c.rename ? o.more : o.more && without(o.more, c.rename);
     return { ...put({ steps: steps.with(k, name), ...(mains ? { mains } : {}), ...(more ? { more } : {}) }), renamed: { from: c.rename, to } };
   }
   if ('lessons' in c) return put({ mains: c.main?.length ? { ...o.mains, [c.lessons]: c.main } : without(o.mains, c.lessons) });
@@ -97,7 +98,8 @@ function changeEdit(e: SubjectEdit, c: StepChange, newId: string): SubjectEdit {
   }
   if ('rename' in c) {
     const name = cleanName(c.name), ours = base.steps.find((s) => s.id === c.rename)?.name;
-    return !name || steps.some((s) => s.id !== c.rename && nameOf(s) === name.toLowerCase()) ? e : set(c.rename, { name: name === ours ? undefined : name });
+    const step = steps[at(c.rename)], other = step !== undefined && nameOf(step) !== name.toLowerCase();
+    return !name || steps.some((s) => s.id !== c.rename && nameOf(s) === name.toLowerCase()) ? e : set(c.rename, { name: name === ours ? undefined : name, ...(other ? { more: undefined } : {}) });
   }
   if ('lessons' in c) return set(c.lessons, { main: isNew(c.lessons) && !c.main?.length ? undefined : c.main });
   return set(c.more, { more: c.ids });

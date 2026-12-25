@@ -77,6 +77,7 @@ export function App({ store, makeClient, mountPlayer, quick, now }: AppProps) {
   const [toast, setToast] = useState<{ text: string; undo: boolean } | null>(null);
   const [online, setOnline] = useState(() => navigator.onLine);
   const [updating, setUpdating] = useState(false);
+  const [checked, setChecked] = useState(false); // the first look for new videos is over
   const [problem, setProblem] = useState<Problem | null>(null);
   const [showAddress, setShowAddress] = useState(false);
   const afterBack = useRef<(() => void) | null>(null);
@@ -85,6 +86,8 @@ export function App({ store, makeClient, mountPlayer, quick, now }: AppProps) {
   overNow.current = over;
   const appNow = useRef(app);
   appNow.current = app;
+
+  const finding = useRef(new Map<string, Promise<number | Problem>>()); // searches for steps that are running
 
   /* Moving between screens */
   useEffect(() => {
@@ -125,7 +128,9 @@ export function App({ store, makeClient, mountPlayer, quick, now }: AppProps) {
 
   // Other channels, subjects or languages make the feed again. It then starts at its top, also behind an open video.
   const channelChoices = app?.data.channels, s = app?.data.settings, mine = app?.data.mine, edits = app?.data.edits;
-  useLayoutEffect(() => { window.scrollTo(0, 0); }, [channelChoices, mine, edits, JSON.stringify([s?.subjects, s?.langs, s?.focus])]);
+  // Videos that were found for a step only come at its end, so they do not move anything.
+  const made = JSON.stringify([mine, edits], (name, x: unknown) => (name === 'more' ? undefined : x));
+  useLayoutEffect(() => { window.scrollTo(0, 0); }, [channelChoices, made, JSON.stringify([s?.subjects, s?.langs, s?.focus])]);
 
   /* Toast */
   useEffect(() => {
@@ -172,6 +177,7 @@ export function App({ store, makeClient, mountPlayer, quick, now }: AppProps) {
     } finally {
       running.current = false;
       setUpdating(false);
+      setChecked(true);
       if (again.current) void updateNow.current();
     }
   }, [store, makeClient, now, key]);
@@ -244,15 +250,26 @@ export function App({ store, makeClient, mountPlayer, quick, now }: AppProps) {
     say(subjects.includes(v.subject) && after.done > before.done ? `Done. ${after.done} of ${after.all} ${unit(app.current(), v.subject)}.` : 'Done.');
   };
 
-  const findMore = async (id: SubjectId) => {
-    const step = currentStep(pathOf(app.current(), id));
-    if (!step) return;
+  /** Searches YouTube for the current step. With `missing` the app does this on its own: only until there are enough, and without a message. */
+  const findMore = (id: SubjectId, missing?: number): Promise<number | Problem> => {
+    const key = `${id}|${pathOf(app.current(), id).stepId}`, running = finding.current.get(key); // a tap and the app itself share one search
+    if (running) return running;
+    const search = searchStep(id, missing).finally(() => finding.current.delete(key));
+    finding.current.set(key, search);
+    return search;
+  };
+  const searchStep = async (id: SubjectId, missing?: number): Promise<number | Problem> => {
+    const step = currentStep(pathOf(app.current(), id)), calm = missing !== undefined;
+    if (!step) return 0;
     try {
-      const n = app.addToStep(id, step.id, await readMore({ store, client: makeClient(data.settings!.key), now }, id, step, data.settings!.langs));
-      say(n ? `${n} ${n === 1 ? 'video is' : 'videos are'} added to ${step.name}.` : `YouTube has no new videos for ${step.name}.`, false);
+      const found = await readMore({ store, client: makeClient(data.settings!.key), now }, id, step, data.settings!.langs, { isNew: (v) => app.isNewIn(id, step.id, v), ...(calm ? { enough: missing, most: 2 } : {}) });
+      const n = app.addToStep(id, step.id, found, calm);
+      if (!calm) say(n ? `${n} ${n === 1 ? 'video is' : 'videos are'} added to ${step.name}.` : `YouTube has no other videos for ${step.name} today.`, false);
+      return n;
     } catch (e) {
-      const p = online ? (e instanceof YouTubeError ? e.problem : 'other') : 'offline';
-      say(p === 'limit' ? "Today's searches are used up. Try again tomorrow." : `${PROBLEMS[p].title}.`, false);
+      const p = navigator.onLine ? (e instanceof YouTubeError ? e.problem : 'other') : 'offline';
+      if (!calm) say(p === 'limit' ? "Today's searches are used up. Try again tomorrow." : `${PROBLEMS[p].title}.`, false);
+      return p;
     }
   };
 
@@ -296,6 +313,7 @@ export function App({ store, makeClient, mountPlayer, quick, now }: AppProps) {
   const editing = listOver?.form && listOver.form !== 'new' && !isGone(listOver) ? listOver.form : null;
   const step = editing && listOver!.step ? subject(editing).steps.find((x) => x.id === listOver!.step) : undefined;
   const changing = () => { newSubjects.current = true; };
+  const editSteps = (id: SubjectId) => { changing(); open({ subjects: true, direct: true, form: id }); };
   const formTools = { app, store, now, online, makeClient: () => makeClient(data.settings!.key) };
   /** A new subject is shown on Home. With 5 subjects already, the list opens to turn one off. */
   const added = ({ id, followed }: { id: OwnId; followed: boolean }, name: string) => {
@@ -322,7 +340,8 @@ export function App({ store, makeClient, mountPlayer, quick, now }: AppProps) {
           <Home
             app={app} tab={shownTab} onTab={goTab} feed={feed} onFeed={(f) => { setFeed(f); window.scrollTo(0, 0); }} today={today} explore={explore}
             onRemoveTopic={(t) => { app.removeTopic(t.id); say(`${t.text} is removed.`); }} onSearch={() => goPage('search')} onCourse={(id) => open({ course: id })} day={new Date(now()).toDateString()} line={line} message={message}
-            onOpen={(v) => openFound(v)} onDone={doneWith} onSteps={(steps) => setDialog({ steps })} onSettings={() => open({ settings: true })} onSubjects={() => open({ subjects: true })} findMore={findMore} updating={updating}
+            onOpen={(v) => openFound(v)} onDone={doneWith} onSteps={(steps) => setDialog({ steps })} onSettings={() => open({ settings: true })} onSubjects={() => open({ subjects: true })} findMore={findMore} updating={updating} online={online} canSearch={checked && !updating && online && !covered && !dialog && page === 'home'}
+            onEditSteps={editSteps}
             onToast={(text) => { say(text); window.scrollTo(0, 0); }}
           />
         </div>
@@ -377,7 +396,7 @@ export function App({ store, makeClient, mountPlayer, quick, now }: AppProps) {
         />
       )}
 
-      {dialog && 'steps' in dialog && <StepsSheet app={app} id={dialog.steps} onClose={() => setDialog(null)} onEdit={() => { const id = dialog.steps; setDialog(null); changing(); open({ subjects: true, direct: true, form: id }); }} onToast={(text) => { say(text); window.scrollTo(0, 0); }} />}
+      {dialog && 'steps' in dialog && <StepsSheet app={app} id={dialog.steps} onClose={() => setDialog(null)} onEdit={() => { setDialog(null); editSteps(dialog.steps); }} onToast={(text) => { say(text); window.scrollTo(0, 0); }} />}
       {dialog && 'opened' in dialog && (
         <OpenedSheet
           app={app} opened={dialog.opened} onClose={() => setDialog(null)}

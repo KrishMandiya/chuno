@@ -41,7 +41,7 @@ export function Sideways({ children, row, class: name = '', label, steps }: { ch
     onClickCapture: (e: Event) => { if (drag.current?.moved) { e.preventDefault(); e.stopPropagation(); } },
     onDragStart: (e: Event) => e.preventDefault(),
   };
-  const arrow = (way: 'back' | 'on') => more[way] && <button class={`arrow ${way}`} tabIndex={-1} aria-hidden="true" onClick={() => go(way === 'on' ? 1 : -1)}><Icon name={way === 'on' ? 'on' : 'back'} /></button>;
+  const arrow = (way: 'back' | 'on') => more[way] && <button class={`arrow to-${way}`} tabIndex={-1} aria-hidden="true" onClick={() => go(way === 'on' ? 1 : -1)}><Icon name={way === 'on' ? 'on' : 'back'} /></button>;
   return (
     <div class="sideways">
       {label ? <nav aria-label={label} class={name} ref={row as RefObject<HTMLElement>} {...events}>{children}</nav> : <div class={name} data-steps={steps} ref={row as RefObject<HTMLDivElement>} {...events}>{children}</div>}

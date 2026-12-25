@@ -54,7 +54,9 @@ export function buildFeed({ videos, paths, removed, langs, gone, day, focus = []
       .map((v) => ({
         v,
         // Lower comes first. Refused channels come later, never disappear.
-        order: level(v) * levelWeight + steady(v.id + day) * 1.5 + Math.min(1, (refused.get(v.channelId) ?? 0) * 0.12) - (v.picked ? 0.6 : 0),
+        order: level(v) * levelWeight + steady(v.id + day) * 1.5 + Math.min(1, (refused.get(v.channelId) ?? 0) * 0.12) - (v.picked ? 0.6 : 0)
+          // YouTube gives its best answers first.
+          + (v.found ? Math.min(1.5, step.more.indexOf(v.id) * 0.05) : 0),
       }))
       .sort((a, b) => a.order - b.order || (a.v.id < b.v.id ? -1 : 1))
       .map(({ v }) => v);

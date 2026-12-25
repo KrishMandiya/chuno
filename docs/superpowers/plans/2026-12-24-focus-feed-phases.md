@@ -154,6 +154,7 @@ Finding new videos is now part of Explore (phase 5b).
 ## Phase 8b: Change every subject
 Asked for on 25 December 2026. Details: [Change every subject](2026-12-25-change-subjects.md).
 - **Finished when:** the user has changed the steps of a ready-made subject on the phone.
+- Found on the phone: a step in everyday words stayed empty. Fixed in [Steps that fill themselves](2026-12-25-own-steps.md).
 
 ## Phase 9: Finish and real use
 - **I do:** scroll reminder, delete my data, Status page, the

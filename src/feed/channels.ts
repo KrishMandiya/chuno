@@ -1,5 +1,5 @@
 import { CHANNELS } from '../catalog/channels';
-import { isChosen, isKnown, isReady, placeByHand, subject } from '../catalog/subjects';
+import { isChosen, isKnown, isReady, placeByHand, searchedFor, subject } from '../catalog/subjects';
 import { isTopic } from '../search/words';
 import type { ChannelChoice, Lang, OwnSubject, SubjectEdit, SubjectId, Video } from '../types';
 import { placeVideo } from './place';
@@ -52,10 +52,10 @@ function homeOf(v: Video, subjects: SubjectId[], followed: SubjectId[]): Subject
 export function withChannels(videos: Video[], choices: ChannelChoice[], followed: SubjectId[], own: OwnSubject[] = [], edits: SubjectEdit[] = []): Video[] {
   const teachers = teachersOf(followed, choices, own, edits);
   return videos.map((v) => {
-    const byHand = placeByHand(v.id), teacher = teachers.get(v.channelId);
+    const byHand = placeByHand(v.id), teacher = teachers.get(v.channelId), asked = searchedFor(v.id), wanted = asked && followed.includes(asked) ? asked : undefined;
     const is = byHand ? { subject: byHand.subject, lang: byHand.lang ?? teacher?.lang ?? v.lang, picked: true }
-      : teacher ? { subject: homeOf(v, teacher.subjects, followed), lang: teacher.lang, picked: false }
-      : { subject: isKnown(v.subject) ? v.subject : followed[0] ?? 'ai', lang: v.lang, picked: false };
+      : teacher ? { subject: wanted ?? homeOf(v, teacher.subjects, followed), lang: teacher.lang, picked: false }
+      : { subject: wanted ?? (isKnown(v.subject) ? v.subject : followed[0] ?? 'ai'), lang: v.lang, picked: false };
     const found = !(byHand && !isChosen(v.id)) && !teacher && v.found; // still a stranger when the person takes the lesson out again
     if (v.subject === is.subject && v.lang === is.lang && v.picked === is.picked && Boolean(v.found) === Boolean(found)) return v;
     const { found: _, ...rest } = v;
