@@ -73,12 +73,19 @@ export async function openStore(name = 'focus-feed') {
     },
     blocking(_current, _blocked, event) { (event.target as IDBDatabase).close(); }, // let a newer version of the app open it
   });
-  /** Asks the browser to finish at once, so a change is not lost when the app is closed right after it. */
-  async function putNow<T extends 'paths' | 'courses' | 'choices' | 'found' | 'subjects' | 'edits'>(table: T, value: Tables[T]['value']): Promise<void> {
+  /** What a person made or chose. It is finished at once, so a change is not lost when the app is closed right after it. */
+  type Made = 'settings' | 'paths' | 'places' | 'saved' | 'removed' | 'courses' | 'topics' | 'found' | 'choices' | 'subjects' | 'edits';
+  async function putNow<T extends Made>(table: T, value: Tables[T]['value'], key?: Tables[T]['key']): Promise<void> {
     const tx = db.transaction(table, 'readwrite');
-    const put = tx.store.put(value);
+    const put = tx.store.put(value, key);
     tx.commit();
     await Promise.all([put, tx.done]);
+  }
+  async function deleteNow<T extends Made>(table: T, key: Tables[T]['key']): Promise<void> {
+    const tx = db.transaction(table, 'readwrite');
+    const gone = tx.store.delete(key);
+    tx.commit();
+    await Promise.all([gone, tx.done]);
   }
   const ids = async (table: 'removed' | 'gone') => new Set(await db.getAllKeys(table));
   const whole = (date: string, u?: Partial<Usage>): Usage => ({ units: 0, blocked: false, searches: 0, searchesBlocked: false, ...u, date });
@@ -91,7 +98,7 @@ export async function openStore(name = 'focus-feed') {
 
   return {
     settings: async (): Promise<Settings | null> => (await db.get('settings', 'all')) ?? null,
-    saveSettings: async (s: Settings) => { await db.put('settings', s, 'all'); },
+    saveSettings: (s: Settings) => putNow('settings', s, 'all'),
 
     videos: () => db.getAll('videos'),
     async putVideos(list: Video[]) {
@@ -117,24 +124,24 @@ export async function openStore(name = 'focus-feed') {
 
     paths: () => db.getAll('paths'),
     savePath: (p: PathState) => putNow('paths', p),
-    deletePath: (id: SubjectId) => db.delete('paths', id),
+    deletePath: (id: SubjectId) => deleteNow('paths', id),
     /** Subjects the person made, oldest first. */
     subjects: async () => (await db.getAll('subjects')).sort((a, b) => a.madeAt - b.madeAt),
     saveSubject: (s: OwnSubject) => putNow('subjects', s),
-    deleteSubject: (id: SubjectId) => db.delete('subjects', id),
+    deleteSubject: (id: SubjectId) => deleteNow('subjects', id),
     /** What the person changed in the ready-made subjects. */
     edits: () => db.getAll('edits'),
     saveEdit: (e: SubjectEdit) => putNow('edits', e),
-    deleteEdit: (id: SubjectId) => db.delete('edits', id),
+    deleteEdit: (id: SubjectId) => deleteNow('edits', id),
     places: () => db.getAll('places'),
-    savePlace: async (p: Place) => { await db.put('places', p); },
-    forgetPlace: (id: string) => db.delete('places', id),
+    savePlace: (p: Place) => putNow('places', p),
+    forgetPlace: (id: string) => deleteNow('places', id),
     saved: async () => (await db.getAll('saved')).sort((a, b) => b.when - a.when),
-    save: async (id: string, when: number) => { await db.put('saved', { id, when }); },
-    unsave: (id: string) => db.delete('saved', id),
+    save: (id: string, when: number) => putNow('saved', { id, when }),
+    unsave: (id: string) => deleteNow('saved', id),
     removed: () => ids('removed'),
-    remove: async (id: string) => { await db.put('removed', { id }); },
-    restore: (id: string) => db.delete('removed', id),
+    remove: (id: string) => putNow('removed', { id }),
+    restore: (id: string) => deleteNow('removed', id),
     gone: () => ids('gone'),
     setGone: async (id: string, gone: boolean) => { await (gone ? db.put('gone', { id }) : db.delete('gone', id)); },
 
@@ -144,7 +151,7 @@ export async function openStore(name = 'focus-feed') {
     /** Channels the person trusts or hides, newest first. */
     choices: async () => (await db.getAll('choices')).map(newChoice).sort((a, b) => b.at - a.at),
     saveChoice: (c: ChannelChoice) => putNow('choices', c),
-    deleteChoice: (id: string) => db.delete('choices', id),
+    deleteChoice: (id: string) => deleteNow('choices', id),
     usage,
     addUsage: (date: string, units: number) => changeUsage(date, (u) => ({ ...u, units: u.units + units })),
     blockUsage: (date: string) => changeUsage(date, (u) => ({ ...u, blocked: true })),
@@ -162,12 +169,14 @@ export async function openStore(name = 'focus-feed') {
     /** Newest first. */
     courses: async () => (await db.getAll('courses')).sort((a, b) => b.madeAt - a.madeAt),
     saveCourse: (c: OwnCourse) => putNow('courses', c),
-    deleteCourse: (id: string) => db.delete('courses', id),
+    deleteCourse: (id: string) => deleteNow('courses', id),
     topics: async () => (await db.getAll('topics')).sort((a, b) => a.addedAt - b.addedAt),
-    saveTopic: async (t: Topic) => { await db.put('topics', t); },
+    saveTopic: (t: Topic) => putNow('topics', t),
     async deleteTopic(id: string) {
       const tx = db.transaction(['topics', 'topicVideos'], 'readwrite');
-      await Promise.all([tx.objectStore('topics').delete(id), tx.objectStore('topicVideos').delete(id), tx.done]);
+      const gone = [tx.objectStore('topics').delete(id), tx.objectStore('topicVideos').delete(id)];
+      tx.commit();
+      await Promise.all([...gone, tx.done]);
     },
     topicVideos: () => db.getAll('topicVideos'),
     saveTopicVideos: async (t: TopicVideos) => { await db.put('topicVideos', t); },
