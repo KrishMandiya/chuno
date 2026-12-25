@@ -85,7 +85,7 @@ export function SearchPage({ app, online, now, getUsage, searchAll, onOpen, onAd
       <h1>Search</h1>
       <form role="search" onSubmit={(e) => { e.preventDefault(); field.current?.blur(); }}>
         <input ref={field} type="search" aria-label="Search videos" placeholder={!subjects.length ? 'Search' : `Try ${subjects.slice(0, 3).map((id) => ideasFor([id])[0]).join(', ')}`} autocomplete="off" enterkeyhint="search" value={text} onInput={(e) => change(e.currentTarget.value)} />
-        <button class="button main" aria-label="Show results"><Icon name="search" /></button>
+        <button class="button" aria-label="Show results"><Icon name="search" /></button>
       </form>
 
       {!typed && (

@@ -391,7 +391,6 @@ export function App({ store, makeClient, mountPlayer, quick, now, system }: AppP
           onRemove={(id) => { app.removeLesson(ownCourse.id, id); say('Removed from this course.'); }} onDelete={() => back(() => { app.deleteCourse(ownCourse.id); say(`${ownCourse.name} is deleted.`, false); })}
         />
       )}
-      {adds && <AddLessons app={app} target={adds} online={online} now={now} store={store} makeClient={() => makeClient(data.settings!.key)} onBack={() => back()} />}
       {watching && (
         <Watch
           key={watching.id} app={app} video={watching} mountPlayer={mountPlayer} loadChapters={loadChapters} backText={from ? 'Back to the course' : BACK[page]} course={from} offer={offer?.id === watching.id && <AddTopic app={app} offer={offer} now={now} onAdd={addTopic} />} onBack={() => back()} onOpen={openLesson}
@@ -424,6 +423,8 @@ export function App({ store, makeClient, mountPlayer, quick, now, system }: AppP
           onRemoved={() => back(() => { app.changeSteps(editing, { remove: step.id }); say(`${step.name} is removed.`); })}
         />
       )}
+      {/* Opens on top of a course or of a step, so it comes after both. */}
+      {adds && <AddLessons app={app} target={adds} online={online} now={now} store={store} makeClient={() => makeClient(data.settings!.key)} onBack={() => back()} />}
 
       {dialog && 'steps' in dialog && <StepsSheet app={app} id={dialog.steps} onClose={() => setDialog(null)} onEdit={() => { setDialog(null); editSteps(dialog.steps); }} onToast={(text) => { say(text); window.scrollTo(0, 0); }} />}
       {dialog && 'remind' in dialog && <RemindSheet pick={dialog.remind} onClose={() => setDialog(null)} onOpen={(v) => { setDialog(null); openFound(v); }} />}

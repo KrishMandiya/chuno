@@ -115,7 +115,7 @@ export function AddLessons({ app, target, online, now, store, makeClient, onBack
         <p class="quiet" role="status">{`${target.name}: ${lessonCount(target.ids.length)}`}</p>
         <form class="find" role="search" onSubmit={(e) => { e.preventDefault(); field.current?.blur(); }}>
           <input ref={field} type="search" aria-label="Search, or paste a YouTube link" placeholder="Search or paste a link" autocomplete="off" enterkeyhint="search" value={text} onInput={(e) => change(e.currentTarget.value)} />
-          <button class="button main" aria-label="Show results"><Icon name="search" /></button>
+          <button class="button" aria-label="Show results"><Icon name="search" /></button>
         </form>
 
         {!typed && <p class="quiet">Type a topic, or paste the link of a YouTube video or a whole playlist.</p>}

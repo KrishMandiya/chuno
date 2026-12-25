@@ -66,7 +66,7 @@ test('everything made in the online version is still there after the update', as
   await page.goBack();
   await menu(page).getByRole('button', { name: 'Home' }).tap();
   await page.getByRole('button', { name: 'Settings' }).tap();
-  await page.getByRole('button', { name: 'See all channels' }).tap();
+  await page.getByRole('button', { name: /^Channels/ }).tap();
   await page.getByRole('button', { name: 'Hide: Tina Huang' }).tap();
   await page.goBack();
   await page.goBack();
