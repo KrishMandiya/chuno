@@ -3,8 +3,8 @@ import { CHANNELS } from '../catalog/channels';
 import { isChosen, isReady, placeByHand, searchedFor, subject, SUBJECTS } from '../catalog/subjects';
 import { moveTo } from '../courses/own';
 import { isWithout, offFeed, withChannels } from '../feed/channels';
-import { allDone, currentStep, finish, goTo, jumpTo, keepPlace, mainsFor, NEED, newPath, nextStepId, stepIndex } from '../feed/path';
-import { judge } from '../feed/judge';
+import { allDone, currentStep, finish, goTo, isPast, jumpTo, keepPlace, mainsFor, NEED, newPath, nextStepId, notDone, stepIndex } from '../feed/path';
+import { judge, SHORT_SECONDS } from '../feed/judge';
 import { mayEnter, placeVideo } from '../feed/place';
 import { isSameDay } from '../history/build';
 import { MIN_SECONDS, type Places } from '../player/place';
@@ -93,7 +93,26 @@ export function unfinished(d: Data, shown: SubjectId[]): { v: Video; p: Place } 
 }
 
 /** Lessons to revise today, in the subjects on the screen. Those without details wait until they are here. */
-export const reviseNow = (d: Data, shown: SubjectId[], now: number): Revise[] => (d.settings!.revise === false ? [] : dueNow(d.revise.values(), now).filter((r) => { const v = d.videos.get(r.id); return v !== undefined && shown.includes(v.subject); }));
+export const reviseNow = (d: Data, shown: SubjectId[], now: number): Revise[] => (d.settings!.revise === false ? [] : dueNow(d.revise.values(), now).filter((r) => { const v = d.videos.get(r.id); return v !== undefined && shown.includes(v.subject) && isDone(d, r.id); }));
+
+/** Finished videos that fit the current step and are neither main lessons nor in the place of one. Shorts do not count. */
+export function othersDone(d: Data, id: SubjectId): number {
+  const path = pathOf(d, id), step = currentStep(path), k = stepIndex(path);
+  if (!step) return 0;
+  const not = new Set([...lessonsShown(d, step), ...Object.values(path.covered ?? {})]);
+  return path.done.filter((x) => { const v = d.videos.get(x); return v !== undefined && !not.has(x) && v.subject === id && v.seconds > SHORT_SECONDS && placeVideo(v) === k; }).length;
+}
+/** Main lessons that this finished video could cover. */
+export function canCover(d: Data, v: Video): string[] {
+  const path = pathOf(d, v.subject), step = currentStep(path);
+  if (!step || v.seconds <= SHORT_SECONDS || !d.settings!.subjects.includes(v.subject) || !isDone(d, v.id) || coversOf(d, v.id)) return [];
+  const mains = lessonsShown(d, step);
+  return mains.includes(v.id) ? [] : mains.filter((x) => !isDone(d, x) && d.videos.has(x));
+}
+/** Does this video count in the place of a main lesson? */
+export const coversOf = (d: Data, id: string): boolean => d.paths.some((p) => Object.values(p.covered ?? {}).includes(id));
+/** The video that covers this lesson. */
+export const coveredBy = (d: Data, id: string): string | undefined => d.paths.map((p) => p.covered?.[id]).find((x) => x);
 
 /** What `progress` counts. */
 export const unit = (d: Data, id: SubjectId) => (currentStep(pathOf(d, id))?.main.length === 0 ? 'videos' : 'main lessons');
@@ -271,6 +290,24 @@ export function useAppData(store: Store, places: Places, now: () => number) {
         withoutPlace(id);
         savePath({ ...r.path, done: own.includes(id) ? own : [...own, id] }, r.opened);
         return r.opened && d().settings!.subjects.includes(v.subject) ? { subject: v.subject, from: currentStep(path)!.name } : null;
+      },
+      /** Takes back Done, at any time. Returns the step to go back to, when this was a main lesson of a step that is over. */
+      notDone(id: string): { subject: SubjectId; stepId: string; name: string } | null {
+        const v = d().videos.get(id), old = d().history.get(id);
+        if (!isDone(d(), id)) return null;
+        keep({ watched: { id, old } });
+        const over = d().settings!.subjects.flatMap((s) => { const path = pathOf(d(), s); return subject(s).steps.filter((x) => isPast(path, x.id) && lessonsShown(d(), x).includes(id)).map((x) => ({ subject: s, stepId: x.id, name: x.name })); })[0] ?? null;
+        for (const p of d().paths) if (p.done.includes(id)) savePath(notDone(p, id, v !== undefined && v.subject === p.subject && !currentStep(p)?.main.length && placeVideo(v) === stepIndex(p)), true);
+        if (old?.doneAt) saveWatched({ id, when: old.when });
+        return over;
+      },
+      /** This finished video counts in the place of a main lesson. Returns the finished step when a new one opened. */
+      cover(video: string, lesson: string): Opened | null {
+        const id = d().videos.get(video)!.subject, path = pathOf(d(), id), own = savedPath(d(), id).done;
+        keep();
+        const r = finish(path, lesson, d().removed, d().settings!.langs, d().gone);
+        savePath({ ...r.path, done: own.includes(lesson) ? own : [...own, lesson], covered: { ...r.path.covered, [lesson]: video } }, r.opened);
+        return r.opened ? { subject: id, from: currentStep(path)!.name } : null;
       },
       /** A Short that was watched or passed. It does not come back, and there is nothing to undo. */
       seen(id: string) {

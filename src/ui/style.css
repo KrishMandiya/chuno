@@ -154,6 +154,10 @@ footer { padding: 34px 20px 130px; text-align: center; display: grid; gap: 14px;
 .more [aria-pressed=true] svg { fill: currentColor; }
 .more [aria-expanded=true] { background: var(--bg); box-shadow: 0 1px 4px #0002; }
 @container (min-width: 620px) { .by { justify-content: flex-start; gap: 24px; } .acts { grid-template-columns: minmax(180px, 1fr) minmax(0, 2fr); } .acts > .button { min-height: 70px; } }
+/* A finished video: how it is on the left, taking it back on the right */
+.is-done { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 54px; padding: 5px 6px 5px 16px; background: var(--soft); border-radius: 18px; }
+.is-done > span { display: flex; align-items: center; gap: 8px; min-width: 0; font-weight: 700; color: var(--main); line-height: 1.2; }
+.is-done button { flex: none; min-height: 44px; padding: 0 14px; border-radius: 14px; background: var(--bg); font-weight: 700; font-size: 15px; }
 /* On the narrowest phones a long name takes two lines. The icons stay level. */
 @container (max-width: 300px) { .more button { align-content: start; padding-top: 10px; text-wrap: balance; } }
 .to-course { margin-top: 8px; display: grid; gap: 12px; max-width: 480px; }
@@ -443,6 +447,18 @@ form { display: grid; gap: 14px; justify-items: start; }
 @media (pointer: coarse) { .base:has(:is(input, textarea):focus) .dock { display: none; } }
 
 /* Revise */
+.show-lessons { display: flex; align-items: center; gap: 4px; min-height: 44px; margin: 6px 0 -8px; font-weight: 700; color: var(--main); }
+.show-lessons svg { width: 20px; height: 20px; }
+.step-lessons { list-style: none; padding: 0; margin: 8px -8px 0; background: var(--bg); border-radius: 18px; }
+.step-lessons li { display: flex; align-items: center; }
+.step-lessons li + li { border-top: 1px solid var(--line); }
+.tick-box { flex: none; width: 48px; min-height: 58px; display: grid; place-items: center; }
+.tick-box i { width: 26px; height: 26px; display: grid; place-items: center; border-radius: 9px; box-shadow: inset 0 0 0 2px var(--faint); }
+.tick-box[aria-pressed=true] i { background: var(--main); color: var(--on-main); box-shadow: none; }
+.tick-box svg { width: 18px; height: 18px; stroke-width: 3; }
+.step-lessons .open { flex: 1; min-width: 0; padding: 9px 14px 9px 0; }
+.step-lessons b { font-weight: 600; font-size: 15px; line-height: 1.25; }
+.step-lessons :is(b, .quiet) { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
 .to-revise { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 54px; padding: 8px 14px 8px 16px; background: var(--soft); border-radius: 18px; }
 .to-revise b { flex: 1; }
 .to-revise svg:first-child { color: var(--main); }

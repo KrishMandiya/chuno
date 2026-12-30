@@ -100,6 +100,8 @@ export interface PathState {
   count?: number;
   /** Steps that were passed before the person changed the order. They are not opened again. */
   past?: string[];
+  /** Main lessons that another video covers: the lesson, and that video. They are in `done` as well. */
+  covered?: Record<string, string>;
 }
 
 /** Where a video stopped. */

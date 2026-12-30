@@ -109,7 +109,8 @@ export function readBackup(text: string, now = Date.now()): Backup | 'other' | '
       if (!about) return null;
       const isStep = p.stepId === 'end' || about.steps.some((x) => x.id === p.stepId);
       const past = listOf(p.past, isText).filter((x) => about.steps.some((s) => s.id === x));
-      return { subject: about.id, stepId: isStep ? (p.stepId as string) : about.steps[0]!.id, done: atMost(MOST.finished, listOf(p.done, isVideo)), easy: p.easy === true, ...(isNumber(p.count) && p.count > 0 ? { count: Math.floor(p.count) } : {}), ...(past.length ? { past } : {}) };
+      const done = atMost(MOST.finished, listOf(p.done, isVideo)), covered = isObject(p.covered) ? Object.entries(p.covered).filter((x): x is [string, string] => isVideo(x[0]) && isVideo(x[1]) && done.includes(x[0])).slice(0, MOST.lessons) : [];
+      return { subject: about.id, stepId: isStep ? (p.stepId as string) : about.steps[0]!.id, done, easy: p.easy === true, ...(isNumber(p.count) && p.count > 0 ? { count: Math.floor(p.count) } : {}), ...(past.length ? { past } : {}), ...(covered.length ? { covered: Object.fromEntries(covered) } : {}) };
     }),
     places: atMost(MOST.started, each(o.places, ({ id, at, when }) => (isVideo(id) && isNumber(at) && isNumber(when) ? { id, at, when: time(when) } : null)), (p) => p.when),
     history: atMost(MOST.history, each(o.history, ({ id, when, doneAt }) => (isVideo(id) && isNumber(when) ? { id, when: time(when), ...(isNumber(doneAt) ? { doneAt: time(doneAt) } : {}) } : null)), (w) => w.when),
@@ -166,7 +167,8 @@ export async function restoreBackup(store: Store, b: Backup): Promise<void> {
   const paths = both(now.paths.map((p) => p.subject), b.paths.map((p) => p.subject)).flatMap((id) => {
     const here = now.paths.find((p) => p.subject === id), file = b.paths.find((p) => p.subject === id);
     if (!here || !file) return here ?? file ?? [];
-    return { ...(stepIndex(here) > stepIndex(file) ? here : file), done: both(here.done, file.done) };
+    const covered = { ...file.covered, ...here.covered };
+    return { ...(stepIndex(here) > stepIndex(file) ? here : file), done: both(here.done, file.done), ...(Object.keys(covered).length ? { covered } : {}) };
   });
   const topics = join(now.topics, b.topics, (here) => here);
   const channels = join(now.channels, b.channels, (here, file) => (file.at > here.at ? file : here)), are = (list: ChannelChoice[], choice: ChannelChoice['choice']) => list.filter((c) => c.choice === choice);

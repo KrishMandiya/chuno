@@ -1,7 +1,7 @@
 import { expect, test } from 'vitest';
 import { subject, VIDEO_LANG } from '../src/catalog/subjects';
-import { finish, goTo, mainsFor, newPath, remaining } from '../src/feed/path';
-import type { Lang, Step } from '../src/types';
+import { finish, goTo, mainsFor, newPath, notDone, remaining } from '../src/feed/path';
+import type { Lang, PathState, Step } from '../src/types';
 
 const both: Lang[] = ['hinglish', 'english'];
 const none = new Set<string>();
@@ -76,4 +76,18 @@ test('when the teacher of the main lessons is hidden, the series in the other la
   expect(mainsFor(step, both, new Set(['a', 'b']))).toEqual(['x', 'y']);
   expect(mainsFor(step, ['english'], new Set(['x', 'y']))).toEqual(['a', 'b']); // better than none
   expect(mainsFor({ ...first, main: ['a'], only: undefined }, both, new Set(['a']))).toEqual([]);
+});
+
+test('taking back Done: the video is not finished any more, and neither is a lesson it covered', () => {
+  const [a, b, c] = first.main as [string, string, string];
+  const p: PathState = { ...newPath('ai'), done: [a, 'other', b, c], covered: { [a]: 'other', [b]: 'another' } };
+  expect(notDone(p, 'other')).toEqual({ ...newPath('ai'), done: [b, c], covered: { [b]: 'another' } });
+  expect(notDone(p, b)).toEqual({ ...newPath('ai'), done: [a, 'other', c], covered: { [a]: 'other' } });
+  expect(notDone(notDone(p, a), b)).toEqual({ ...newPath('ai'), done: ['other', c] });
+  expect(notDone(p, 'unknown')).toBe(p);
+});
+test('taking back Done in a step that counts videos', () => {
+  expect(notDone({ ...newPath('ai'), done: ['x', 'y'], count: 2 }, 'x', true)).toEqual({ ...newPath('ai'), done: ['y'], count: 1 });
+  expect(notDone({ ...newPath('ai'), done: ['x'], count: 1 }, 'x', true)).toEqual(newPath('ai'));
+  expect(notDone({ ...newPath('ai'), done: ['x'], count: 1 }, 'x', false)).toEqual({ ...newPath('ai'), count: 1 });
 });

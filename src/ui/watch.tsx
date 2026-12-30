@@ -4,7 +4,7 @@ import { mayEnter, placeVideo } from '../feed/place';
 import { NOT_LOADED, type MountPlayer } from '../player/player';
 import type { ComponentChildren } from 'preact';
 import type { Note, Video } from '../types';
-import { pathOf, type AppData } from './data';
+import { canCover, coveredBy, coversOf, isDone, pathOf, type AppData } from './data';
 import { About } from './about';
 import { ChannelRow } from './channels';
 import { Topics } from './topics';
@@ -33,6 +33,9 @@ interface WatchProps {
   onBack: () => void;
   onOpen: (id: string) => void;
   onDone: () => void;
+  /** `leave`: the screen must close first, because a question follows. */
+  onNotDone: () => void;
+  onCover: () => void;
   onTooHard: () => void;
   onNotUseful: () => void;
   onNoteDeleted: () => void;
@@ -40,7 +43,7 @@ interface WatchProps {
   onTrusted: () => void;
 }
 
-export function Watch({ app, video, mountPlayer, loadChapters, loadAbout, backText, from, course, offer, onBack, onOpen, onDone, onTooHard, onNotUseful, onNoteDeleted, onTrusted }: WatchProps) {
+export function Watch({ app, video, mountPlayer, loadChapters, loadAbout, backText, from, course, offer, onBack, onOpen, onDone, onNotDone, onCover, onTooHard, onNotUseful, onNoteDeleted, onTrusted }: WatchProps) {
   const { data } = app;
   const [start] = useState(() => from ?? data.places.get(video.id)?.at ?? 0);
   const [writing, setWriting] = useState<Pick<Written, 'key' | 'at' | 'text'> | null>(null);
@@ -119,6 +122,7 @@ export function Watch({ app, video, mountPlayer, loadChapters, loadAbout, backTe
   const isMain = step && mainsFor(step, data.settings!.langs, data.gone).includes(video.id);
   // "Too hard" makes the current step easier, so it only makes sense for its videos.
   const inStep = step && mayEnter(video, step) && placeVideo(video) === stepIndex(path);
+  const done = isDone(data, video.id), mayCover = done && canCover(data, video).length > 0;
   const lesson = course ? course.lessons.findIndex((v) => v.id === video.id) : -1;
   const nextLesson = course?.lessons.slice(lesson + 1).find((v) => !allDone(data.paths).has(v.id));
   const next = course ? nextLesson : isFollowed && remaining(path, data.removed, data.settings!.langs, data.gone).map((id) => data.videos.get(id)).find((v) => v && v.id !== video.id);
@@ -149,12 +153,15 @@ export function Watch({ app, video, mountPlayer, loadChapters, loadAbout, backTe
             <h1>{video.title}</h1>
             <ChannelRow app={app} video={video} detail={`${minutes(video.seconds)}. Uploaded ${uploaded(video.published)}${start ? `. Continues from ${clock(start)}` : ''}`} onTrusted={onTrusted} />
             <div class="acts">
-              <button class="button main" onClick={leave(onDone)}><Icon name="tick" />Done</button>
+              {done ? (
+                <div class="is-done"><span><Icon name="tick" /><span>{coveredBy(data, video.id) ? 'Covered by another video' : coversOf(data, video.id) ? 'Counts as a main lesson' : 'Finished'}</span></span><button onClick={onNotDone}>Mark as not done</button></div>
+              ) : <button class="button main" onClick={leave(onDone)}><Icon name="tick" />Done</button>}
               <div class="more" role="group" aria-label="More for this video">
                 <button aria-pressed={isSaved} onClick={() => app.toggleSaved(video.id)}><Icon name="save" />{isSaved ? 'Saved' : 'Save'}</button>
                 <button onClick={() => write({ key: '', at: Math.floor(timeNow.current()), text: '' })}><Icon name="note" />Note</button>
                 <button class={inCourse ? 'on' : ''} aria-expanded={choosing} onClick={() => setChoosing(!choosing)}><Icon name={inCourse ? 'inCourse' : 'course'} />{inCourse ? 'In a course' : 'Add to course'}</button>
-                {inStep && <button onClick={leave(onTooHard)}><Icon name="hard" />Too hard</button>}
+                {mayCover && <button onClick={onCover}><Icon name="swap" />Use as lesson</button>}
+                {inStep && !done && <button onClick={leave(onTooHard)}><Icon name="hard" />Too hard</button>}
                 <button onClick={leave(onNotUseful)}><Icon name="no" />Not useful</button>
               </div>
             </div>

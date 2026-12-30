@@ -3,7 +3,8 @@ import { COURSES } from './catalog/playlists';
 import { isKnown, isReady, subject } from './catalog/subjects';
 import { teachersOf } from './feed/channels';
 import { isDue, updateTopics } from './explore/topics';
-import { currentStep } from './feed/path';
+import { currentStep, stepIndex } from './feed/path';
+import { placeVideo } from './feed/place';
 import { createReminder } from './feed/remind';
 import { createPlaces } from './player/place';
 import type { MountPlayer } from './player/player';
@@ -16,12 +17,13 @@ import { readMore } from './subjects/own';
 import type { OwnId, SubjectId, Topic, Video } from './types';
 import { AddLessons, type Target } from './ui/add-lessons';
 import { AddTopic, type Offer } from './ui/add-topic';
-import { isDone, lessonsShown, useAppData, pathOf, progress, unit, type Opened } from './ui/data';
+import { canCover, isDone, lessonsShown, useAppData, pathOf, progress, unit, type Opened } from './ui/data';
 import { EditStep, EditSubject } from './ui/edit-subject';
 import { ChannelsScreen } from './ui/channels';
 import { CourseScreen, courseState, OwnCourseScreen, ownState } from './ui/courses';
 import type { ExploreState } from './ui/explore';
 import { HistoryScreen } from './ui/history';
+import { CoverSheet, GoBackSheet, stepNow } from './ui/lessons';
 import { NotesScreen } from './ui/notes';
 import { LearnedSheet, ReviseScreen } from './ui/revise';
 import { Home, type FeedName, type Tab } from './ui/home';
@@ -66,7 +68,7 @@ type Page = 'home' | 'shorts' | 'search' | 'saved';
 const BACK: Record<Page, string> = { home: 'Back to feed', shorts: 'Back to Shorts', search: 'Back to search', saved: 'Back to Saved' };
 /** The subject or the step was removed. */
 const isGone = (o: OverSubjects) => o.form !== undefined && o.form !== 'new' && (!isKnown(o.form) || (o.step !== undefined && !subject(o.form).steps.some((x) => x.id === o.step)));
-type Dialog = { steps: SubjectId } | { opened: Opened } | { learned: string; text: string; opened: Opened | null } | { remind: ReturnType<typeof pickOne> } | null;
+type Dialog = { steps: SubjectId } | { opened: Opened } | { goBack: { subject: SubjectId; stepId: string; name: string } } | { cover: string } | { learned: string; text: string; opened: Opened | null } | { remind: ReturnType<typeof pickOne> } | null;
 
 const readOver = (state: unknown): Over => {
   const s = state as { watch?: unknown; course?: unknown; add?: unknown; list?: unknown; at?: unknown; settings?: unknown; channels?: unknown; subjects?: unknown; direct?: unknown; form?: unknown; part?: unknown; step?: unknown; inside?: unknown } | null;
@@ -88,7 +90,7 @@ export function App({ store, makeClient, mountPlayer, quick, now, system }: AppP
   const [offer, setOffer] = useState<Offer & { id: string } | null>(null);
   const [over, setOver] = useState<Over>(null);
   const [dialog, setDialog] = useState<Dialog>(null);
-  const [toast, setToast] = useState<{ text: string; undo: boolean } | null>(null);
+  const [toast, setToast] = useState<{ text: string; undo: boolean; cover?: string } | null>(null);
   const [online, setOnline] = useState(() => navigator.onLine);
   const [updating, setUpdating] = useState(false);
   const [checked, setChecked] = useState(false); // the first look for new videos is over
@@ -290,9 +292,26 @@ export function App({ store, makeClient, mountPlayer, quick, now, system }: AppP
       return;
     }
     const after = progress(app.current(), v.subject);
+    // Another video on the topic of this step: it can take the place of a main lesson.
+    if (placeVideo(v) === stepIndex(pathOf(app.current(), v.subject)) && canCover(app.current(), v).length) return setToast({ text: 'Done.', undo: true, cover: id });
     say(subjects.includes(v.subject) && after.done > before.done ? `Done. ${after.done} of ${after.all} ${unit(app.current(), v.subject)}.` : 'Done.');
   };
 
+  const notDone = (id: string) => {
+    const over = app.notDone(id);
+    if (!over) return say('Not done any more.');
+    setToast(null);
+    const ask = () => setDialog({ goBack: over });
+    if (isOpen) back(ask); else ask(); // nothing may cover the player
+  };
+  const askCover = (id: string) => { setToast(null); const ask = () => setDialog({ cover: id }); if (isOpen) back(ask); else ask(); };
+  const cover = (id: string, lesson: string) => {
+    const opened = app.cover(id, lesson);
+    setDialog(opened && { opened });
+    if (!opened) say(`It counts as “${app.current().videos.get(lesson)!.title}”.`);
+  };
+  /** Shows a subject on Home, whatever is open. */
+  const showHome = (id: SubjectId) => { const show = () => { setTab(id); setPage('home'); setFeed('steps'); setDialog(null); window.scrollTo(0, 0); }; if (over) back(show); else show(); };
   /** Searches YouTube for the current step. With `missing` the app does this on its own: only until there are enough, and without a message. */
   const findMore = (id: SubjectId, missing?: number): Promise<number | Problem> => {
     const key = `${id}|${pathOf(app.current(), id).stepId}`, running = finding.current.get(key); // a tap and the app itself share one search
@@ -397,7 +416,7 @@ export function App({ store, makeClient, mountPlayer, quick, now, system }: AppP
           <Home
             app={app} tab={shownTab} onTab={goTab} feed={feed} onFeed={(f) => { setFeed(f); window.scrollTo(0, 0); }} today={today} explore={explore}
             onRemoveTopic={(t) => { app.removeTopic(t.id); say(`${t.text} is removed.`); }} onSearch={() => goPage('search')} onCourse={(id) => open({ course: id })} day={new Date(now()).toDateString()} line={line} message={message}
-            onOpen={(v) => openFound(v)} onDone={doneWith} onSteps={(steps) => setDialog({ steps })} onSettings={() => open({ settings: true })} onRevise={() => open({ list: 'revise' })} now={now} onSubjects={() => open({ subjects: true })} findMore={findMore} updating={updating} online={online} canSearch={checked && !updating && online && !covered && !dialog && page === 'home'}
+            onOpen={(v) => openFound(v)} onDone={doneWith} onNotDone={(v) => notDone(v.id)} onSteps={(steps) => setDialog({ steps })} onSettings={() => open({ settings: true })} onRevise={() => open({ list: 'revise' })} now={now} onSubjects={() => open({ subjects: true })} findMore={findMore} updating={updating} online={online} canSearch={checked && !updating && online && !covered && !dialog && page === 'home'}
             onEditSteps={editSteps}
             onToast={(text) => { say(text); window.scrollTo(0, 0); }}
           />
@@ -431,7 +450,7 @@ export function App({ store, makeClient, mountPlayer, quick, now, system }: AppP
       {watching && (
         <Watch
           key={watching.id} app={app} video={watching} mountPlayer={mountPlayer} loadChapters={loadChapters} loadAbout={loadAbout} backText={from ? 'Back to the course' : inList ? LISTS[inList] : BACK[page]} course={from} offer={offer?.id === watching.id && <AddTopic app={app} offer={offer} now={now} onAdd={addTopic} />} onBack={() => back()} onOpen={openLesson}
-          from={over && 'at' in over ? over.at : undefined} onNoteDeleted={() => say('Note deleted.')} onDone={() => back(() => done(watching.id, true))} onTrusted={() => void update()}
+          from={over && 'at' in over ? over.at : undefined} onNoteDeleted={() => say('Note deleted.')} onDone={() => back(() => done(watching.id, true))} onNotDone={() => notDone(watching.id)} onCover={() => askCover(watching.id)} onTrusted={() => void update()}
           onTooHard={() => back(() => { app.tooHard(watching.id); say('Removed. Showing easier videos.'); window.scrollTo(0, 0); })}
           onNotUseful={() => back(() => { app.notUseful(watching.id, ownCourse?.id); say(ownCourse ? 'Removed from this course and your feed.' : 'Removed from your feed.'); })}
         />
@@ -465,6 +484,13 @@ export function App({ store, makeClient, mountPlayer, quick, now, system }: AppP
 
       {dialog && 'steps' in dialog && <StepsSheet app={app} id={dialog.steps} onClose={() => setDialog(null)} onEdit={() => { setDialog(null); editSteps(dialog.steps); }} onToast={(text) => { say(text); window.scrollTo(0, 0); }} />}
       {dialog && 'remind' in dialog && <RemindSheet pick={dialog.remind} onClose={() => setDialog(null)} onOpen={(v) => { setDialog(null); openFound(v); }} />}
+      {dialog && 'cover' in dialog && data.videos.has(dialog.cover) && <CoverSheet data={data} video={data.videos.get(dialog.cover)!} lessons={canCover(data, data.videos.get(dialog.cover)!)} onCover={(lesson) => cover(dialog.cover, lesson)} onClose={() => setDialog(null)} />}
+      {dialog && 'goBack' in dialog && (
+        <GoBackSheet
+          to={dialog.goBack.name} now={stepNow(data, dialog.goBack)} onStay={() => { setDialog(null); say('Not done any more.'); }}
+          onGo={() => { app.jump(dialog.goBack.subject, dialog.goBack.stepId); showHome(dialog.goBack.subject); say(`You are now on ${dialog.goBack.name}.`, false); }}
+        />
+      )}
       {dialog && 'learned' in dialog && (
         <LearnedSheet
           text={dialog.text} onSkip={() => { setDialog(dialog.opened && { opened: dialog.opened }); if (!dialog.opened) say(dialog.text); }}
@@ -474,13 +500,14 @@ export function App({ store, makeClient, mountPlayer, quick, now, system }: AppP
       {dialog && !('learned' in dialog) && 'opened' in dialog && (
         <OpenedSheet
           app={app} opened={dialog.opened} onClose={() => setDialog(null)}
-          onShow={() => { const show = () => { setTab(dialog.opened.subject); setPage('home'); setDialog(null); window.scrollTo(0, 0); }; if (over) back(show); else show(); }}
+          onShow={() => showHome(dialog.opened.subject)}
           onUndo={() => { app.undo(); setDialog(null); }}
         />
       )}
       {toast && (
         <div class="toast" role="status">
           <span>{toast.text}</span>
+          {toast.cover && <button onClick={() => askCover(toast.cover!)}>Use as lesson</button>}
           {toast.undo && <button onClick={() => { app.undo(); setToast(null); }}>Undo</button>}
         </div>
       )}

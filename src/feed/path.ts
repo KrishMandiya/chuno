@@ -37,6 +37,14 @@ export function remaining(p: PathState, removed: Set<string>, langs: Lang[], gon
   return step ? mainsFor(step, langs, gone).filter((id) => !p.done.includes(id) && !removed.has(id)) : [];
 }
 
+/** Takes back Done. A lesson that this video covered is not done any more either. `counted`: it was one of the videos that a step without main lessons counts. */
+export function notDone(p: PathState, id: string, counted = false): PathState {
+  if (!p.done.includes(id)) return p;
+  const { covered = {}, count = 0, ...rest } = p, out = new Set([id, ...Object.keys(covered).filter((x) => covered[x] === id)]);
+  const still = Object.entries(covered).filter(([x]) => !out.has(x)), n = count - (counted ? 1 : 0);
+  return { ...rest, done: p.done.filter((x) => !out.has(x)), ...(still.length ? { covered: Object.fromEntries(still) } : {}), ...(n > 0 ? { count: n } : {}) };
+}
+
 export function goTo(p: PathState, stepId: string): PathState {
   const { count: _, ...rest } = p;
   return { ...rest, stepId, easy: false };

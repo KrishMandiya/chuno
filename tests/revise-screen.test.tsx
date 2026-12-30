@@ -6,11 +6,12 @@ import type { Store } from '../src/store/db';
 import { button, NOW, screen, settings, start, waitFor, within } from './app-helpers';
 
 const DAY = 86_400_000;
-const [first, second] = subject('ai').steps[0]!.main as [string, string], film = subject('content').steps[0]!.main[0]!;
+const [first, second, third] = subject('ai').steps[0]!.main as [string, string, string], film = subject('content').steps[0]!.main[0]!;
 const asking = { ...settings, revise: true };
 const open = async (id = first) => { fireEvent.click(document.querySelector<HTMLElement>(`[data-card="${id}"] [data-open]`)!); return screen.findByRole('region', { name: 'Watch' }); };
 const finish = async (id = first) => { fireEvent.click(button('Done', await open(id))); return screen.findByRole('dialog'); };
-const due = async (s: Store) => { await s.saveRevise(firstTime(first, 'Agents use tools', NOW - 3 * DAY)); await s.saveRevise(firstTime(second, 'Ask for steps', NOW - DAY)); };
+const isFinished = (s: Store) => s.savePath({ subject: 'content', stepId: subject('content').steps[0]!.id, done: [first, second, film], easy: false }); // only finished lessons are asked for
+const due = async (s: Store) => { await isFinished(s); await s.saveRevise(firstTime(first, 'Agents use tools', NOW - 3 * DAY)); await s.saveRevise(firstTime(second, 'Ask for steps', NOW - DAY)); };
 const page = () => screen.getByRole('region', { name: 'Revise' });
 const openRevise = async () => { fireEvent.click(button(/lessons? to revise/)); return screen.findByRole('region', { name: 'Revise' }); };
 
@@ -41,7 +42,7 @@ test('it does not ask after a tick in the feed, after other videos, or when it i
 test('turned off, it neither asks nor shows the card', async () => {
   await start({ settings: { ...asking, revise: false }, prepare: due });
   expect(screen.queryByRole('button', { name: /to revise/ })).toBeNull();
-  fireEvent.click(button('Done', await open()));
+  fireEvent.click(button('Done', await open(third)));
   await waitFor(() => expect(screen.queryByRole('region', { name: 'Watch' })).toBeNull());
   expect(screen.queryByRole('dialog')).toBeNull();
 });
@@ -85,7 +86,7 @@ test('one lesson at a time: think, look, answer', async () => {
   expect(screen.queryByRole('button', { name: /to revise/ })).toBeNull();
 });
 test('the end of a single lesson', async () => {
-  await start({ settings: asking, prepare: (s) => s.saveRevise(firstTime(first, 'x', NOW - DAY)) });
+  await start({ settings: asking, prepare: async (s) => { await isFinished(s); await s.saveRevise(firstTime(first, 'x', NOW - DAY)); } });
   await openRevise();
   fireEvent.click(button('Show what I wrote', page()));
   fireEvent.click(button('I remember', page()));
@@ -112,7 +113,9 @@ test('the video can be watched again, and Back returns to the question', async (
 });
 test('the line is with the notes of the video, and can be changed or deleted there', async () => {
   const { store } = await start({ settings: asking, prepare: due });
-  const watch = await open();
+  await openRevise();
+  fireEvent.click(button('Watch it again', page()));
+  const watch = await screen.findByRole('region', { name: 'Watch' });
   expect(watch.querySelector('.notes')!.textContent).toContain('What you learnedAgents use tools');
   fireEvent.click(button('Edit what you learned', watch));
   fireEvent.input(screen.getByLabelText('What you learned'), { target: { value: 'Agents plan' } });

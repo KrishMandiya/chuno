@@ -16,7 +16,7 @@ import { openStore } from '../src/store/db';
 import { focusOf, follow, MAX_FOCUS, MAX_FOLLOWED, setFocus } from '../src/subjects/followed';
 import { removedSteps } from '../src/subjects/edit';
 import type { SubjectId, Video } from '../src/types';
-import { pathOf, progress, useAppData, type AppData, type Data } from '../src/ui/data';
+import { canCover, pathOf, progress, useAppData, type AppData, type Data } from '../src/ui/data';
 import { NOW, settings } from './app-helpers';
 import { catalogVideos, video } from './helpers';
 
@@ -25,7 +25,7 @@ import { catalogVideos, video } from './helpers';
  * A failure prints its number, and the same number always does the same things.
  */
 const PEOPLE = 24, ACTIONS = 45;
-const CAN_UNDO = new Set(['done', 'done explore', 'not useful', 'too hard', 'show all', 'skip', 'jump', 'remove topic', 'remove lesson', 'remove step', 'remove from History', 'delete note', 'answer line', 'delete line']);
+const CAN_UNDO = new Set(['done', 'not done', 'cover', 'done explore', 'not useful', 'too hard', 'show all', 'skip', 'jump', 'remove topic', 'remove lesson', 'remove step', 'remove from History', 'delete note', 'answer line', 'delete line']);
 afterEach(() => { cleanup(); setOwnSubjects([]); });
 
 /** The same numbers for the same seed. */
@@ -102,6 +102,8 @@ async function person(seed: number) {
     ['done', () => { const f = feedOf(d(), d().settings!.subjects); if (f.length) return app!.done(f[r.upTo(Math.min(f.length, 6))]!.video.id); }],
     ['done', () => { const f = feedOf(d(), d().settings!.subjects); if (f.length) return app!.done(f[0]!.video.id); }],
     ['done explore', () => { const f = exploreOf(d(), d().settings!.subjects); if (f.length) return app!.done(r.of(f).video.id); }],
+    ['not done', () => { const done = [...doneOf(d())]; if (done.length) app!.notDone(r.of(done)); }],
+    ['cover', () => { const v = [...doneOf(d())].flatMap((id) => d().videos.get(id) ?? []).find((x) => canCover(d(), x).length); if (v) app!.cover(v.id, canCover(d(), v)[0]!); }],
     ['seen', () => { const f = shortsOf(d()); if (f.length) app!.seen(f[0]!.id); }],
     ['not useful', () => { const f = feedOf(d(), d().settings!.subjects); if (f.length) app!.notUseful(r.of(f).video.id, r.chance(0.3) ? d().courses[0]?.id : undefined); }],
     ['too hard', () => { const f = feedOf(d(), d().settings!.subjects); if (f.length) app!.tooHard(f[0]!.video.id); }],
@@ -164,7 +166,7 @@ async function person(seed: number) {
       await act(async () => { await app!.refresh(); });
       expect(d().version, 'the screen and the saved data are the same').toBe(version);
       // Nothing that was finished gets lost, except through Undo.
-      if (name !== 'undo') for (const id of before) if (!doneOf(d()).has(id)) throw new Error(`${id} is no longer finished`);
+      if (name !== 'undo' && name !== 'not done') for (const id of before) if (!doneOf(d()).has(id)) throw new Error(`${id} is no longer finished`);
     }
     // After closing the app, everything is as it was on the screen.
     const shown = own(d());

@@ -109,3 +109,14 @@ test('after restoring, only the videos that are missing here are asked for', asy
   expect(asked).toEqual([V(1)]);
   expect((await laptop.videos()).find((v) => v.id === V(1))!.title).toBe('Back again');
 });
+
+test('covered lessons are in the backup, and only real ones are read', async () => {
+  const a = await openStore('backup-covered-1'), b = await openStore('backup-covered-2');
+  await a.savePath({ subject: 'ai', stepId: 'understand', done: [V(1), V(2)], easy: false, covered: { [V(1)]: V(2) } });
+  await b.savePath({ subject: 'ai', stepId: 'understand', done: [V(3), V(4)], easy: false, covered: { [V(3)]: V(4) } });
+  await restoreBackup(b, readBackup(JSON.stringify(await makeBackup(a, 1)), 1) as Backup);
+  expect((await b.paths())[0]!.covered).toEqual({ [V(1)]: V(2), [V(3)]: V(4) });
+  const read = (covered: unknown) => (readBackup(JSON.stringify({ app: 'chuno', version: 1, paths: [{ subject: 'ai', stepId: 'understand', done: [V(1)], easy: false, covered }] }), 1) as Backup).paths[0]!.covered;
+  expect(read({ [V(1)]: V(2), [V(5)]: V(2), x: V(2) })).toEqual({ [V(1)]: V(2) });
+  for (const bad of ['x', [V(1)], { [V(1)]: '<b>' }, null]) expect(read(bad)).toBeUndefined();
+});
