@@ -26,7 +26,7 @@ for (const [width, colorScheme] of [[320, 'light'], [412, 'dark']] as const) {
     expect(await wide(page)).toBe(0);
     expect(await broken(page)).toEqual([]);
     // One look is enough: hardly more than one phone screen.
-    expect(await page.evaluate(() => document.querySelector('.screen')!.scrollHeight)).toBeLessThan(1000 + (width < 360 ? 40 : 0));
+    expect(await page.evaluate(() => document.querySelector('.screen')!.scrollHeight)).toBeLessThan(1040 + (width < 360 ? 40 : 0));
     for (const name of ['Language', 'YouTube key', 'Backup', 'Status', 'Limit Instagram and YouTube', 'Help someone start', 'Privacy', 'Delete my data']) {
       await page.getByRole('button', { name: new RegExp(`^${name}`) }).tap();
       const screen = page.getByRole('region', { name });

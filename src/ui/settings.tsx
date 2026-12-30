@@ -26,7 +26,7 @@ export function SettingsScreen({ app, store, covered, problem, newVersion, onPar
   const settings = app.data.settings!, badKey = problem !== null && KEY_PROBLEMS.includes(problem);
   const [backup, setBackup] = useState<number | null>(null);
   useEffect(() => { void store.backupAt().then(setBackup); }, [covered]); // it can have changed on the screen above
-  const set = (name: 'shorts' | 'remind') => (on: boolean) => void app.saveSettings({ ...app.current().settings!, [name]: on });
+  const set = (name: 'shorts' | 'remind' | 'revise') => (on: boolean) => void app.saveSettings({ ...app.current().settings!, [name]: on });
 
   return (
     <section class="screen" aria-label="Settings" aria-hidden={covered || undefined} inert={covered}>
@@ -38,6 +38,7 @@ export function SettingsScreen({ app, store, covered, problem, newVersion, onPar
             <Row name="Subjects" value={String(settings.subjects.length || 'None')} onOpen={onSubjects} />
             <Row name="Language" value={LANGS.filter((l) => settings.langs.includes(l.id)).map((l) => l.name).join(', ')} onOpen={() => onPart('language')} />
             <Row name="Channels" value={String(channelCount(app.data))} onOpen={onChannels} />
+            <Switch name="Revise" text="Asks what you learned, and again later" on={settings.revise !== false} onChange={set('revise')} />
           </Group>
           <Group name="Scrolling">
             <Switch name="Shorts" text="A tab with short videos" on={settings.shorts !== false} onChange={set('shorts')} />

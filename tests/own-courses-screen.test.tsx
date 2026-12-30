@@ -72,7 +72,7 @@ test('a course can be made right under the video', async () => {
 test('the buttons under a video: Done alone, the others together', async () => {
   await begin();
   const w = await openFirst(), others = within(w).getByRole('group', { name: 'More for this video' });
-  expect(within(others).getAllByRole('button').map((x) => x.textContent)).toEqual(['Save', 'Add to course', 'Too hard', 'Not useful']);
+  expect(within(others).getAllByRole('button').map((x) => x.textContent)).toEqual(['Save', 'Note', 'Add to course', 'Too hard', 'Not useful']);
   expect(within(others).queryByRole('button', { name: 'Done' })).toBeNull();
 });
 

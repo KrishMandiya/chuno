@@ -219,6 +219,7 @@ for (const [width, colorScheme] of [[320, 'dark'], [412, 'light']] as const) {
     await expect(page.getByRole('heading', { name: 'My daily tools' })).toBeVisible();
     await openVideo(page, 'chosenbyme1');
     await page.getByRole('region', { name: 'Watch' }).getByRole('button', { name: 'Done' }).tap();
+    await page.getByRole('button', { name: 'Skip' }).tap();
     await expect(page.getByText(/^1 of 4 main lessons done/)).toBeVisible();
     // Back to the original.
     await openList(page);

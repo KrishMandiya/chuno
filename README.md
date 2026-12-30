@@ -20,6 +20,8 @@ A video feed you control. You choose the subjects, and the feed follows your own
 - **Search** the chosen channels as often as you like, or all of YouTube up to 100 times a day.
 - **Topics with times:** see what a video covers and jump to any part, when the creator wrote timestamps.
 - **Files and links:** the code, notes and files a teacher shares under a video, with the full description one tap away.
+- **Notes with time:** write while you watch, and tap a note to go back to that moment.
+- **Revise:** write one line after a lesson. The app asks you about it after 1, 7 and 30 days. It can be turned off.
 - **History:** what you watched, by day, with search. You can clear it at any time.
 - **Day of upload** on every video, so you see if it is new.
 - **Save** videos for later, or remove the ones you don't want.

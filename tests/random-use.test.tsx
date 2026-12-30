@@ -25,7 +25,7 @@ import { catalogVideos, video } from './helpers';
  * A failure prints its number, and the same number always does the same things.
  */
 const PEOPLE = 24, ACTIONS = 45;
-const CAN_UNDO = new Set(['done', 'done explore', 'not useful', 'too hard', 'show all', 'skip', 'jump', 'remove topic', 'remove lesson', 'remove step', 'remove from History']);
+const CAN_UNDO = new Set(['done', 'done explore', 'not useful', 'too hard', 'show all', 'skip', 'jump', 'remove topic', 'remove lesson', 'remove step', 'remove from History', 'delete note', 'answer line', 'delete line']);
 afterEach(() => { cleanup(); setOwnSubjects([]); });
 
 /** The same numbers for the same seed. */
@@ -79,7 +79,7 @@ const sorted = <T extends object>(list: T[], key: (x: T) => string) => [...list]
 /** Everything a person made, in a fixed order, to compare the screen with what is saved. */
 const own = (d: Data) => ({
   settings: d.settings, paths: sorted(d.paths, (p) => p.subject).filter((p) => p.done.length || p.easy || p.count || p.stepId !== subject(p.subject).steps[0]!.id).map(({ count = 0, ...p }) => ({ ...p, count })), refused: [...d.refused].sort(), saved: sorted(d.saved, (s) => s.id),
-  courses: sorted(d.courses, (c) => c.id), topics: sorted(d.topics, (t) => t.id), mine: d.mine, edits: sorted(d.edits, (e) => e.id), channels: sorted(d.channels, (c) => c.id), places: sorted([...d.places.values()], (p) => p.id), history: sorted([...d.history.values()], (w) => w.id),
+  courses: sorted(d.courses, (c) => c.id), topics: sorted(d.topics, (t) => t.id), mine: d.mine, edits: sorted(d.edits, (e) => e.id), channels: sorted(d.channels, (c) => c.id), places: sorted([...d.places.values()], (p) => p.id), history: sorted([...d.history.values()], (w) => w.id), notes: sorted([...d.notes.values()], (n) => n.id), revise: sorted([...d.revise.values()], (x) => x.id),
 });
 
 async function person(seed: number) {
@@ -110,6 +110,11 @@ async function person(seed: number) {
     ['jump', () => { const s = some(); app!.jump(s, anyStep(s)); }],
     ['undo', () => app!.undo()],
     ['place', () => app!.remember(r.of([...d().videos.keys()]), r.upTo(1000))],
+    ['note', () => { const old = [...d().notes.values()][0]; app!.writeNote({ ...(old && r.chance(0.3) ? { id: old.id } : {}), video: r.of([...d().videos.keys()]), at: r.upTo(600), text: r.of(['Loops', 'Hooks']) }); }],
+    ['delete note', () => { const n = [...d().notes.keys()]; if (n.length) app!.deleteNote(r.of(n) as `note-${number}`); }],
+    ['learned', () => { const done = [...doneOf(d())]; if (done.length) app!.learned(r.of(done), 'A line'); }],
+    ['answer line', () => { const x = [...d().revise.keys()]; if (x.length) app!.answerLine(r.of(x), r.chance(0.7)); }],
+    ['delete line', () => { const x = [...d().revise.keys()]; if (x.length) app!.deleteLine(r.of(x)); }],
     ['remove from History', () => { const w = [...d().history.keys()]; if (w.length) app!.forgetWatched(r.of(w)); }],
     ['clear History', () => { if (r.chance(0.3)) app!.clearHistory(); }],
     ['save', () => app!.toggleSaved(r.of([...d().videos.keys()]))],

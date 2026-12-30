@@ -42,6 +42,7 @@ const problems = (page: Page) => page.evaluate(() => {
 for (const [width, height, colorScheme] of [[320, 640, 'light'], [412, 915, 'dark'], [1280, 800, 'light']] as const) {
   test(`every screen can be seen, read and tapped (${width} wide, ${colorScheme})`, async ({ page, youtube }) => {
     test.slow();
+    page.setDefaultTimeout(8000); // a button that is not there is told at once
     await page.emulateMedia({ colorScheme });
     await page.setViewportSize({ width, height });
     const all: string[] = [];
@@ -98,10 +99,19 @@ for (const [width, height, colorScheme] of [[320, 640, 'light'], [412, 915, 'dar
     await look('watch description');
     await page.evaluate(() => (window as unknown as { player: { state(n: number): void; t: number } }).player.state(1));
     await page.evaluate(() => { const p = (window as unknown as { player: { state(n: number): void; t: number } }).player; p.t = 1500; p.state(2); });
+    await press('Note');
+    await look('write note');
+    await page.getByLabel(/^Note at/).fill('Agents plan first, then use tools. Ask them to show every step.');
+    await look('write note typed');
+    await press('Save note');
+    await look('watch with note');
     await press('Add to course');
     await page.getByRole('button', { name: 'Trust', exact: true }).click();
     await look('watch with panels');
-    await page.goBack();
+    await page.getByRole('region', { name: 'Watch' }).getByRole('button', { name: 'Done', exact: true }).click();
+    await look('what did you learn');
+    await page.getByLabel('In one line').fill('An agent plans, uses tools and checks its own work');
+    await page.getByRole('button', { name: 'Save', exact: true }).click();
     await inGroup('group', 'Feed', 'Explore');
     await look('explore');
     await inGroup('group', 'Feed', 'Courses');
@@ -124,6 +134,22 @@ for (const [width, height, colorScheme] of [[320, 640, 'light'], [412, 915, 'dar
     await press('Clear History');
     await look('clear history');
     await press('Keep it');
+    await page.goBack();
+    await press(/^Notes/);
+    await look('notes');
+    await press('Edit');
+    await look('notes edit');
+    await page.goBack();
+    await page.clock.setFixedTime(Date.now() + 2 * 86_400_000);
+    await page.reload(); // two days later
+    await inGroup('navigation', 'Menu', 'Home');
+    await look('home with revise');
+    await press(/to revise/);
+    await look('revise');
+    await press('Show what I wrote');
+    await look('revise open');
+    await press('I remember');
+    await look('revise end');
     await page.goBack();
     await inGroup('navigation', 'Menu', 'Search');
     await page.getByLabel('Search videos').fill('sound design');

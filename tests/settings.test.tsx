@@ -11,7 +11,7 @@ const value = (page: HTMLElement, row: string) => within(page).getByText(row).cl
 test('Settings is one short list: every row says how it is now, and opens a screen of its own', async () => {
   await start({ settings: { ...settings, subjects: ['ai', 'content', 'business'], langs: ['hinglish'] }, prepare: async (s) => { await s.saveBackupAt(NOW - 86_400_000); } });
   const page = await open();
-  expect(within(page).getAllByRole('list').map((l) => within(l).getAllByRole('listitem').length)).toEqual([3, 2, 3, 4]);
+  expect(within(page).getAllByRole('list').map((l) => within(l).getAllByRole('listitem').length)).toEqual([4, 2, 3, 4]);
   expect(['Subjects', 'Language', 'YouTube key', 'Status'].map((r) => value(page, r))).toEqual(['3', 'Hinglish', 'Works', 'Everything works']);
   expect(Number(value(page, 'Channels'))).toBeGreaterThan(10);
   await waitFor(() => expect(value(page, 'Backup')).toBe('23 Dec'));

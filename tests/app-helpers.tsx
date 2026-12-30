@@ -9,7 +9,7 @@ import { YouTubeError, type Client, type Problem } from '../src/youtube/client';
 import { catalogVideos } from './helpers';
 
 export const NOW = Date.parse('2026-12-24T12:00:00Z');
-export const settings: Settings = { key: 'saved-key', privacyAt: 1, subjects: ['ai', 'content'], langs: ['hinglish', 'english'] };
+export const settings: Settings = { key: 'saved-key', privacyAt: 1, subjects: ['ai', 'content'], langs: ['hinglish', 'english'], revise: false }; // the question after a lesson has its own tests
 let n = 0;
 window.scrollTo = () => {}; // jsdom has no scrolling
 

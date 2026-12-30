@@ -180,21 +180,22 @@ for (const width of [320, 360, 412, 1280]) {
       return {
         names: all.map((b) => b.textContent),
         oneRow: new Set(boxes.map((b) => Math.round(b.top))).size === 1 && new Set(boxes.map((b) => Math.round(b.height))).size === 1,
-        oneLineEach: Math.max(...lines) < 20,
+        tidyLines: Math.max(...lines) < (innerWidth < 360 ? 38 : 20), // two on the narrowest phones
+        iconsLevel: new Set(all.map((b) => Math.round(b.querySelector('svg')!.getBoundingClientRect().top))).size === 1,
         inside: boxes[0]!.left >= panel.left && boxes.at(-1)!.right <= panel.right + 0.5 && all.every((b) => b.scrollWidth <= b.clientWidth),
         large: boxes.every((b) => b.width >= 44 && b.height >= 44),
         sameEdges: Math.abs(Math.min(done.left, panel.left) - 20 - (document.querySelector('.watch .inner')!.getBoundingClientRect().left)) < 1,
       };
     });
-    const good = { oneRow: true, oneLineEach: true, inside: true, large: true, sameEdges: true };
-    expect(await look()).toEqual({ names: ['Save', 'Add to course', 'Too hard', 'Not useful'], ...good });
+    const good = { oneRow: true, tidyLines: true, iconsLevel: true, inside: true, large: true, sameEdges: true };
+    expect(await look()).toEqual({ names: ['Save', 'Note', 'Add to course', 'Too hard', 'Not useful'], ...good });
     await page.locator('.acts').scrollIntoViewIfNeeded();
     await page.screenshot({ path: `test-results/look/acts-${width}.png` });
     await page.getByRole('button', { name: 'Add to course' }).tap();
     await page.getByLabel('Name of the new course').fill('Python');
     await page.getByRole('button', { name: 'Create and add' }).tap();
     await page.getByRole('button', { name: 'Save', exact: true }).tap();
-    expect(await look()).toEqual({ names: ['Saved', 'In a course', 'Too hard', 'Not useful'], ...good });
+    expect(await look()).toEqual({ names: ['Saved', 'Note', 'In a course', 'Too hard', 'Not useful'], ...good });
     // What opens is under the player, never on it.
     const free = await page.evaluate(() => document.querySelector('.to-course')!.getBoundingClientRect().top >= document.querySelector('.acts')!.getBoundingClientRect().bottom && !document.querySelector('dialog'));
     expect(free).toBe(true);

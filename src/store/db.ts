@@ -1,6 +1,6 @@
 import { deleteDB, openDB, type DBSchema } from 'idb';
 import { SHORT_SECONDS } from '../feed/judge';
-import type { ChannelChoice, Lang, OwnCourse, OwnSubject, PathState, Place, Settings, SubjectEdit, SubjectId, Topic, Video, Watched } from '../types';
+import type { ChannelChoice, Lang, Note, OwnCourse, OwnSubject, PathState, Place, Revise, Settings, SubjectEdit, SubjectId, Topic, Video, Watched } from '../types';
 
 export interface ChannelState { id: string; pages: number; next: string | null; updatedAt: number }
 /** What was used on one Pacific day. YouTube counts searches apart from everything else. */
@@ -17,7 +17,7 @@ export interface TopicVideos { id: string; date: string; videos: Video[] }
 export interface Found { id: string; subject: SubjectId; lang: Lang }
 
 /** Everything a person made. Written together when a backup is restored. */
-export interface Everything { settings: Settings | null; paths: PathState[]; places: Place[]; history: Watched[]; saved: Saved[]; removed: string[]; courses: OwnCourse[]; topics: Topic[]; found: Found[]; channels: ChannelChoice[]; mine: OwnSubject[]; edits: SubjectEdit[] }
+export interface Everything { settings: Settings | null; paths: PathState[]; places: Place[]; history: Watched[]; notes: Note[]; revise: Revise[]; saved: Saved[]; removed: string[]; courses: OwnCourse[]; topics: Topic[]; found: Found[]; channels: ChannelChoice[]; mine: OwnSubject[]; edits: SubjectEdit[] }
 
 /** YouTube's rule: details may be kept for 30 days without asking again. */
 const KEEP_MS = 30 * 86_400_000;
@@ -29,6 +29,8 @@ interface Tables extends DBSchema {
   paths: { key: SubjectId; value: PathState };
   places: { key: string; value: Place };
   history: { key: string; value: Watched };
+  written: { key: string; value: Note };
+  revise: { key: string; value: Revise };
   saved: { key: string; value: Saved };
   removed: { key: string; value: { id: string } };
   gone: { key: string; value: { id: string } };
@@ -52,8 +54,9 @@ export type Store = Awaited<ReturnType<typeof openStore>>;
 
 export async function openStore(name = 'focus-feed') {
   let deleted = false, tell = () => {};
-  const db = await openDB<Tables>(name, 9, {
+  const db = await openDB<Tables>(name, 10, {
     upgrade(d, from, _to, tx) {
+      if (from < 10) for (const t of ['written', 'revise'] as const) d.createObjectStore(t, { keyPath: 'id' });
       if (from < 9) {
         const history = d.createObjectStore('history', { keyPath: 'id' });
         // Before, finished videos had no day. Shorts are not in History.
@@ -88,7 +91,7 @@ export async function openStore(name = 'focus-feed') {
     },
   });
   /** What a person made or chose. It is finished at once, so a change is not lost when the app is closed right after it. */
-  type Made = 'settings' | 'paths' | 'places' | 'history' | 'saved' | 'removed' | 'courses' | 'topics' | 'found' | 'choices' | 'subjects' | 'edits';
+  type Made = 'settings' | 'paths' | 'places' | 'history' | 'written' | 'revise' | 'saved' | 'removed' | 'courses' | 'topics' | 'found' | 'choices' | 'subjects' | 'edits';
   async function putNow<T extends Made>(table: T, value: Tables[T]['value'], key?: Tables[T]['key']): Promise<void> {
     const tx = db.transaction(table, 'readwrite');
     const put = tx.store.put(value, key);
@@ -171,6 +174,13 @@ export async function openStore(name = 'focus-feed') {
       tx.commit();
       await Promise.all([gone, tx.done]);
     },
+    /** What the person wrote in videos. */
+    notesOf: () => db.getAll('written'),
+    saveNoteOf: (n: Note) => putNow('written', n),
+    deleteNoteOf: (id: string) => deleteNow('written', id),
+    revise: () => db.getAll('revise'),
+    saveRevise: (r: Revise) => putNow('revise', r),
+    deleteRevise: (id: string) => deleteNow('revise', id),
     saved: async () => (await db.getAll('saved')).sort((a, b) => b.when - a.when),
     save: (id: string, when: number) => putNow('saved', { id, when }),
     unsave: (id: string) => deleteNow('saved', id),
@@ -219,7 +229,7 @@ export async function openStore(name = 'focus-feed') {
     saveFound: (f: Found) => putNow('found', f),
     /** All of it or nothing. */
     async writeAll(e: Everything) {
-      const tx = db.transaction(['settings', 'paths', 'places', 'history', 'saved', 'removed', 'courses', 'topics', 'found', 'choices', 'subjects', 'edits'], 'readwrite');
+      const tx = db.transaction(['settings', 'paths', 'places', 'history', 'written', 'revise', 'saved', 'removed', 'courses', 'topics', 'found', 'choices', 'subjects', 'edits'], 'readwrite');
       tx.done.catch(() => {}); // the error is given below
       try {
         const work: Promise<unknown>[] = [];
@@ -228,6 +238,8 @@ export async function openStore(name = 'focus-feed') {
         for (const x of e.paths) add(tx.objectStore('paths').put(x));
         for (const x of e.places) add(tx.objectStore('places').put(x));
         for (const x of e.history) add(tx.objectStore('history').put(x));
+        for (const x of e.notes) add(tx.objectStore('written').put(x));
+        for (const x of e.revise) add(tx.objectStore('revise').put(x));
         for (const x of e.saved) add(tx.objectStore('saved').put(x));
         for (const id of e.removed) add(tx.objectStore('removed').put({ id }));
         for (const x of e.courses) add(tx.objectStore('courses').put(x));

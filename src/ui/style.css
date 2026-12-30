@@ -13,7 +13,7 @@ body { font: 16px/1.45 'Figtree Variable', Mukta, sans-serif; background: var(--
 #app { max-width: 480px; margin: auto; padding-top: env(safe-area-inset-top); }
 button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; text-align: left; }
 button:disabled { opacity: .55; cursor: default; }
-:is(button, a, summary, input):focus-visible { outline: 3px solid var(--main); outline-offset: 3px; border-radius: 12px; }
+:is(button, a, summary, input, textarea):focus-visible { outline: 3px solid var(--main); outline-offset: 3px; border-radius: 12px; }
 svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; flex: none; }
 a { color: var(--main); }
 h1 { font-size: 31px; font-weight: 800; line-height: 1.15; letter-spacing: -.02em; }
@@ -154,6 +154,8 @@ footer { padding: 34px 20px 130px; text-align: center; display: grid; gap: 14px;
 .more [aria-pressed=true] svg { fill: currentColor; }
 .more [aria-expanded=true] { background: var(--bg); box-shadow: 0 1px 4px #0002; }
 @container (min-width: 620px) { .by { justify-content: flex-start; gap: 24px; } .acts { grid-template-columns: minmax(180px, 1fr) minmax(0, 2fr); } .acts > .button { min-height: 70px; } }
+/* On the narrowest phones a long name takes two lines. The icons stay level. */
+@container (max-width: 300px) { .more button { align-content: start; padding-top: 10px; text-wrap: balance; } }
 .to-course { margin-top: 8px; display: grid; gap: 12px; max-width: 480px; }
 .to-course h3, .add-lessons h3 { font-size: 20px; font-weight: 800; }
 .to-course .choices label { background: var(--bg); }
@@ -389,10 +391,15 @@ form { display: grid; gap: 14px; justify-items: start; }
 /* On a phone the video stays in view while a person looks through the topics. */
 @media (max-width: 700px) { .watch:not(.max) .player { position: sticky; top: 0; z-index: 1; } }
 
-/* History: a row in Saved, and a screen of its own */
-.to-history { display: flex; align-items: center; gap: 12px; width: calc(100% - 32px); min-height: 56px; margin: 0 16px 24px; padding: 8px 14px 8px 16px; background: var(--soft); border-radius: 18px; }
-.to-history .quiet { flex: 1; text-align: right; }
-.to-history svg:last-child { width: 20px; height: 20px; color: var(--faint); }
+/* History and Notes: rows in Saved, each with a screen of its own */
+.lists { list-style: none; margin: 0 16px 24px; padding: 0; background: var(--soft); border-radius: 20px; overflow: hidden; }
+.lists li + li { border-top: 1px solid var(--line); margin-left: 54px; }
+.lists li + li button { margin-left: -54px; width: calc(100% + 54px); }
+.lists button { display: flex; align-items: center; gap: 14px; width: 100%; min-height: 54px; padding: 8px 14px 8px 16px; }
+.lists button:active { background: var(--line); }
+.lists button:focus-visible { outline-offset: -3px; border-radius: 20px; }
+.lists .quiet { flex: 1; text-align: right; }
+.lists svg:last-child { width: 18px; height: 18px; margin-left: -4px; color: var(--faint); }
 .history .find { grid-template-columns: minmax(0, 1fr); padding-bottom: 0; }
 .history > .find + .quiet { padding-top: 20px; }
 .history h2 { padding: 26px 20px 12px; }
@@ -415,3 +422,41 @@ form { display: grid; gap: 14px; justify-items: start; }
 .files-note { margin-top: 10px; }
 .description { margin-top: 6px; white-space: pre-wrap; font-size: 15px; }
 .description a { display: inline-block; padding: 5px 0; } /* a line of its own is easier to tap */
+
+/* Notes: the same look as the topics of a video */
+.notes li { display: flex; align-items: center; gap: 2px; }
+.notes .open { flex: 1; min-width: 0; display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 12px; align-items: start; min-height: 48px; padding: 9px 4px 9px 6px; border-radius: 14px; }
+.notes div.open:not(:has(.time)) { grid-template-columns: minmax(0, 1fr); }
+.notes .words { padding-top: 2px; white-space: pre-line; }
+.notes .words .quiet { display: block; font-size: 14px; line-height: 1.3; }
+.notes .round { flex: none; width: 44px; height: 44px; color: var(--quiet); }
+.notes .round svg { width: 20px; height: 20px; }
+:is(.note-form, .learned) textarea { resize: none; }
+.note-form { gap: 0; }
+.note-form .buttons { width: 100%; }
+.note-form .link { justify-self: start; padding: 0; }
+.note-form .delete-text { text-decoration: underline; }
+.noted { padding: 26px 16px 0; }
+.noted + .noted { margin-top: 26px; border-top: 1px solid var(--line); }
+.noted .notes { margin: 8px -6px 0; }
+/* The keyboard takes half of a phone. The menu gives its space to what is typed. */
+@media (pointer: coarse) { .base:has(:is(input, textarea):focus) .dock { display: none; } }
+
+/* Revise */
+.to-revise { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 54px; padding: 8px 14px 8px 16px; background: var(--soft); border-radius: 18px; }
+.to-revise b { flex: 1; }
+.to-revise svg:first-child { color: var(--main); }
+.to-revise svg:last-child { width: 20px; height: 20px; color: var(--faint); }
+.sheet h2:focus { outline: none; }
+.learned { margin-top: 16px; }
+.learned .buttons { width: 100%; margin-top: 2px; }
+.count { align-self: center; padding: 0 20px; color: var(--quiet); font-weight: 600; }
+.revise { padding-top: 4px; }
+.revise .bars { margin: 0 0 16px; }
+.revise h1 { font-size: 25px; line-height: 1.18; margin: 6px 0 4px; }
+.revise .think { margin-top: 24px; }
+.revise .think + .button { margin-top: 14px; }
+.revise .panel { margin-top: 22px; }
+.revise .wrote { font-size: 19px; font-weight: 600; line-height: 1.35; margin-top: 4px; white-space: pre-line; }
+.revise .buttons { margin-top: 8px; }
+.revise > .link { display: block; margin: 12px auto 0; }

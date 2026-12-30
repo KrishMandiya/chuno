@@ -4,18 +4,21 @@ import { isOwnId } from '../courses/own';
 import { MAX_TOPICS } from '../explore/topics';
 import { MAX_TRUSTED } from '../feed/channels';
 import { stepIndex } from '../feed/path';
+import { KNOWN, latest } from '../revise/plan';
 import type { Found, Saved, Store } from '../store/db';
 import { MAX_FOCUS, MAX_FOLLOWED } from '../subjects/followed';
 import { applyEdit, isOriginal, knowSubjects, MAX_STEPS } from '../subjects/edit';
 import { cleanSteps, MAX_TEACHERS, toSubject } from '../subjects/own';
-import type { ChannelChoice, Lang, OwnCourse, OwnId, OwnSubject, PathState, Place, ReadyId, Settings, StepEdit, SubjectEdit, SubjectId, Topic, Watched } from '../types';
+import type { ChannelChoice, Lang, Note, OwnCourse, OwnId, OwnSubject, PathState, Place, ReadyId, Revise, Settings, StepEdit, SubjectEdit, SubjectId, Topic, Watched } from '../types';
 
 const VERSION = 1;
 const MAX_NAME = 60;
 const MAX_TEXT = 200;
+/** The longest note. */
+export const MAX_NOTE = 500;
 const DAY = 86_400_000;
 /** Far more than a person makes. A file without an end would use up the daily searches, or stop the app. */
-const MOST = { subjects: 100, lessons: 500, courses: 200, course: 1000, started: 5000, history: 20_000, saved: 5000, hidden: 1000, topics: 200, finished: 50_000, removed: 50_000, found: 50_000 };
+const MOST = { subjects: 100, lessons: 500, courses: 200, course: 1000, started: 5000, history: 20_000, notes: 5000, saved: 5000, hidden: 1000, topics: 200, finished: 50_000, removed: 50_000, found: 50_000 };
 
 /** What a person chose and did. Never the YouTube key, and nothing that YouTube wrote. */
 export interface Backup {
@@ -25,6 +28,9 @@ export interface Backup {
   places: Place[];
   /** Missing in backups made before 30 December 2026. */
   history: Watched[];
+  /** Missing in backups made before 31 December 2026, as is `revise`. */
+  notes: Note[];
+  revise: Revise[];
   saved: Saved[];
   removed: string[];
   courses: OwnCourse[];
@@ -41,9 +47,9 @@ export interface Backup {
 }
 
 export async function makeBackup(store: Store, now: number): Promise<Backup & { app: string; version: number }> {
-  const [s, paths, places, history, saved, removed, courses, topics, found, channels, mine, edits] = await Promise.all([store.settings(), store.paths(), store.places(), store.history(), store.saved(), store.removed(), store.courses(), store.topics(), store.found(), store.choices(), store.subjects(), store.edits()]);
-  const settings: Backup['settings'] = s ? { subjects: s.subjects, langs: s.langs, ...(s.focus ? { focus: s.focus } : {}), ...(s.shorts === undefined ? {} : { shorts: s.shorts }), ...(s.remind === undefined ? {} : { remind: s.remind }), ...(s.hidden ? { hidden: s.hidden } : {}) } : {}; // named one by one, so the key cannot slip in
-  return { app: 'chuno', version: VERSION, madeAt: now, settings, paths, places, history, saved, removed: [...removed], courses, topics, found, channels, mine, edits };
+  const [s, paths, places, history, notes, revise, saved, removed, courses, topics, found, channels, mine, edits] = await Promise.all([store.settings(), store.paths(), store.places(), store.history(), store.notesOf(), store.revise(), store.saved(), store.removed(), store.courses(), store.topics(), store.found(), store.choices(), store.subjects(), store.edits()]);
+  const settings: Backup['settings'] = s ? { subjects: s.subjects, langs: s.langs, ...(s.focus ? { focus: s.focus } : {}), ...(s.shorts === undefined ? {} : { shorts: s.shorts }), ...(s.remind === undefined ? {} : { remind: s.remind }), ...(s.revise === undefined ? {} : { revise: s.revise }), ...(s.hidden ? { hidden: s.hidden } : {}) } : {}; // named one by one, so the key cannot slip in
+  return { app: 'chuno', version: VERSION, madeAt: now, settings, paths, places, history, notes, revise, saved, removed: [...removed], courses, topics, found, channels, mine, edits };
 }
 
 /* Reading a file: every part is checked, because the file can be changed or damaged. */
@@ -52,6 +58,8 @@ const isObject = (x: unknown): x is Loose => typeof x === 'object' && x !== null
 const isNumber = (x: unknown): x is number => typeof x === 'number' && Number.isFinite(x) && x >= 0;
 const isVideo = (x: unknown): x is string => typeof x === 'string' && /^[\w-]{11}$/.test(x);
 const isText = (x: unknown): x is string => typeof x === 'string' && x.trim() !== '' && x.length <= MAX_TEXT;
+const isWords = (x: unknown): x is string => typeof x === 'string' && x.trim() !== '';
+const isNote = (x: unknown): x is Note['id'] => typeof x === 'string' && /^note-\d{1,16}$/.test(x);
 const isLang = (x: unknown): x is Lang => x === 'hinglish' || x === 'english';
 const isOwn = (x: unknown): x is OwnId => typeof x === 'string' && /^my-\d{1,16}$/.test(x);
 const isChannel = (x: unknown): x is string => typeof x === 'string' && /^UC[\w-]{1,30}$/.test(x);
@@ -95,7 +103,7 @@ export function readBackup(text: string, now = Date.now()): Backup | 'other' | '
   const s = isObject(o.settings) ? o.settings : {}, subjects = listOf(s.subjects, isSubject).slice(0, MAX_FOLLOWED), langs = listOf(s.langs, isLang);
   const read: Backup = {
     madeAt: isNumber(o.madeAt) ? time(o.madeAt) : 0,
-    settings: { ...(subjects.length ? { subjects } : {}), ...(Array.isArray(s.focus) ? { focus: listOf(s.focus, isSubject).filter((x) => subjects.includes(x)).slice(0, MAX_FOCUS) } : {}), ...(langs.length ? { langs } : {}), ...(typeof s.shorts === 'boolean' ? { shorts: s.shorts } : {}), ...(typeof s.remind === 'boolean' ? { remind: s.remind } : {}), ...(Array.isArray(s.hidden) ? { hidden: atMost(MOST.hidden, listOf(s.hidden, isText)) } : {}) },
+    settings: { ...(subjects.length ? { subjects } : {}), ...(Array.isArray(s.focus) ? { focus: listOf(s.focus, isSubject).filter((x) => subjects.includes(x)).slice(0, MAX_FOCUS) } : {}), ...(langs.length ? { langs } : {}), ...(typeof s.shorts === 'boolean' ? { shorts: s.shorts } : {}), ...(typeof s.remind === 'boolean' ? { remind: s.remind } : {}), ...(typeof s.revise === 'boolean' ? { revise: s.revise } : {}), ...(Array.isArray(s.hidden) ? { hidden: atMost(MOST.hidden, listOf(s.hidden, isText)) } : {}) },
     paths: each(o.paths, (p) => {
       const about = known.find((x) => x.id === p.subject);
       if (!about) return null;
@@ -105,6 +113,12 @@ export function readBackup(text: string, now = Date.now()): Backup | 'other' | '
     }),
     places: atMost(MOST.started, each(o.places, ({ id, at, when }) => (isVideo(id) && isNumber(at) && isNumber(when) ? { id, at, when: time(when) } : null)), (p) => p.when),
     history: atMost(MOST.history, each(o.history, ({ id, when, doneAt }) => (isVideo(id) && isNumber(when) ? { id, when: time(when), ...(isNumber(doneAt) ? { doneAt: time(doneAt) } : {}) } : null)), (w) => w.when),
+    notes: atMost(MOST.notes, each(o.notes, ({ id, video, at, text: words, when }) => (isNote(id) && isVideo(video) && isNumber(at) && isWords(words) && isNumber(when) ? { id, video, at: Math.floor(at), text: words.trim().slice(0, MAX_NOTE), when: time(when) } : null)), (n) => n.when),
+    revise: atMost(MOST.notes, each(o.revise, ({ id, line, times, due, when }): Revise | null => {
+      if (!isVideo(id) || !isWords(line) || !isNumber(times) || !isNumber(when)) return null;
+      const known = times >= KNOWN;
+      return { id, line: line.trim().slice(0, MAX_NOTE), times: known ? KNOWN : Math.floor(times), ...(known ? {} : { due: isNumber(due) ? Math.min(due, latest(now)) : now }), when: time(when) };
+    }), (r) => r.when),
     saved: atMost(MOST.saved, each(o.saved, ({ id, when }) => (isVideo(id) && isNumber(when) ? { id, when: time(when) } : null)), (s) => s.when),
     removed: atMost(MOST.removed, listOf(o.removed, isVideo)),
     courses: atMost(MOST.courses, each(o.courses, ({ id, name, ids, madeAt }) => (typeof id === 'string' && isOwnId(id) && typeof name === 'string' && name.trim() && isNumber(madeAt) ? { id, name: name.trim().slice(0, MAX_NAME), ids: atMost(MOST.course, listOf(ids, isVideo)), madeAt: time(madeAt) } : null)), (c) => c.madeAt),
@@ -131,6 +145,7 @@ function join<T extends { id: string }>(here: T[], file: T[], pick: (here: T, fi
   return [...all.values()];
 }
 
+const newest = <T extends { when: number }>(here: T, file: T): T => (file.when > here.when ? file : here);
 const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
 /** What on this device makes place for the file: names of subjects that both have, and the settings. The rest is only added. */
 export async function replacedBy(store: Store, b: Backup): Promise<{ subjects: string[]; settings: boolean }> {
@@ -160,6 +175,8 @@ export async function restoreBackup(store: Store, b: Backup): Promise<void> {
     paths,
     places: join(now.places, b.places, (here, file) => (file.when > here.when ? file : here)),
     history: join(now.history, b.history, (here, file) => { const doneAt = here.doneAt ?? file.doneAt; return { ...(file.when > here.when ? file : here), ...(doneAt ? { doneAt } : {}) }; }),
+    notes: join(now.notes, b.notes, newest),
+    revise: join(now.revise, b.revise, newest),
     saved: join(now.saved, b.saved, (here) => here),
     removed: both(now.removed, b.removed),
     courses: join(now.courses, b.courses, (here, file) => ({ ...file, ids: both(file.ids, here.ids) })),

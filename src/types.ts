@@ -118,6 +118,30 @@ export interface Watched {
   doneAt?: number;
 }
 
+/** What a person wrote at one moment of a video. */
+export interface Note {
+  id: `note-${number}`;
+  video: string;
+  /** The second in the video. */
+  at: number;
+  text: string;
+  /** The last change. */
+  when: number;
+}
+
+/** What a person learned from a lesson, in one line. The app asks for it again on later days. */
+export interface Revise {
+  /** The video. */
+  id: string;
+  line: string;
+  /** How often it was remembered in a row. */
+  times: number;
+  /** The day of the next question. Missing: it is known. */
+  due?: number;
+  /** The last change. */
+  when: number;
+}
+
 /** Something a person wants to see in Explore, in their own words. */
 export interface Topic {
   id: string;
@@ -189,6 +213,8 @@ export interface Settings {
   shorts?: boolean;
   /** Asks to pick a video after 20 minutes of scrolling. On unless it was turned off. */
   remind?: boolean;
+  /** Asks what was learned after a main lesson, and again on later days. On unless it was turned off. */
+  revise?: boolean;
   /** Suggested courses that a person does not want to see. */
   hidden?: string[];
 }

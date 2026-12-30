@@ -62,6 +62,9 @@ Main colour is for: the current tab, main buttons, progress, and New find.
 - **Buttons under a video:** Done alone on the first line, in the main colour. Below it **one** soft panel
   with the small actions, each an icon over its name, like the bottom menu. Each is as wide as its words need. A new
   action joins this panel; never add a second row of large buttons. On a laptop both share one line.
+- **Writing a note:** the note takes the place of everything under the player, so the video stays in view above the keyboard.
+- **Revise:** one lesson at a time. "I forgot" and "I remember" look the same, because neither is the right answer. Home shows its row only
+  on days when something is due.
 - **Changing an order:** drag by the handle at the left of a row. Arrows appear only after a tap on it.
 - What a button opens appears under the buttons, never over YouTube's player.
 

@@ -22,6 +22,8 @@ const PATHS = {
   up: <path d="M6 14.500l6-6 6 6" />,
   down: <path d="M6 9.500l6 6 6-6" />,
   cross: <path d="M6.500 6.500l11 11M17.500 6.500l-11 11" />,
+  note: <path d="M5 19l.8-3.700L16 5.100a1.900 1.900 0 0 1 2.700 0l.2.200a1.900 1.900 0 0 1 0 2.700L8.700 18.200zM14 7.200l2.800 2.800" />,
+  bulb: <path d="M9.500 18h5M10.500 21h3M9.500 18c0-2-3-3-3-7a5.500 5.500 0 0 1 11 0c0 4-3 5-3 7" />,
   history: <path d="M4.500 12a7.500 7.500 0 1 0 2.400-5.500L4.500 8.700M4.500 4.500v4.200h4.200M12 8.200V12l2.700 1.800" />,
   link: <path d="M10 14a4 4 0 0 0 5.700 0l3-3A4 4 0 0 0 13 5.300l-1 1M14 10a4 4 0 0 0-5.700 0l-3 3A4 4 0 0 0 11 18.700l1-1" />,
   settings: <path d="M4 7h9M17 7h3M4 17h3M11 17h9M13 7a2 2 0 1 0 4 0 2 2 0 1 0-4 0M7 17a2 2 0 1 0 4 0 2 2 0 1 0-4 0" />,
@@ -52,6 +54,11 @@ export const Source = () => <p class="source">Videos and pictures from YouTube</
 
 /** What stands under a title. With a video also its day of upload, which stays in one piece. */
 export const Detail = ({ text, of }: { text: string; of?: Video }) => <span class="quiet">{text}{of && uploaded(of.published) && <><span>, </span><span class="when">{uploaded(of.published)}</span></>}</span>;
+
+/** How many of a few are done. */
+export function Bars({ done, all }: { done: number; all: number }) {
+  return <span class="bars">{Array.from({ length: all }, (_, i) => <i key={i} class={i < done ? 'full' : ''} />)}</span>;
+}
 
 /** A small video row with a picture on the left. */
 export function Row({ video, place, tag, detail, dated, onOpen, card }: { video: Video; place?: Place; tag?: string; detail: string; dated?: boolean; onOpen: (id: string) => void; card?: boolean }) {
