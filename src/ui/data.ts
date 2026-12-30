@@ -1,19 +1,23 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { CHANNELS } from '../catalog/channels';
+import { PRACTICE } from '../catalog/practice';
 import { isChosen, isReady, placeByHand, searchedFor, subject, SUBJECTS } from '../catalog/subjects';
+import { coursesInOrder } from '../courses/build';
 import { moveTo } from '../courses/own';
+import { buildFeed } from '../feed/build';
 import { isWithout, offFeed, withChannels } from '../feed/channels';
 import { allDone, currentStep, finish, goTo, isPast, jumpTo, keepPlace, mainsFor, NEED, newPath, nextStepId, notDone, stepIndex } from '../feed/path';
 import { judge, SHORT_SECONDS } from '../feed/judge';
 import { mayEnter, placeVideo } from '../feed/place';
 import { isSameDay } from '../history/build';
 import { MIN_SECONDS, type Places } from '../player/place';
-import { answer, dueNow, firstTime } from '../revise/plan';
+import { makePlan } from '../plan/build';
+import { answer, dueNow, firstTime, isDue } from '../revise/plan';
 import type { Playlist, Saved, Store, TopicVideos } from '../store/db';
 import { freeId } from '../store/ids';
-import { follow } from '../subjects/followed';
+import { focusOf, follow } from '../subjects/followed';
 import { changeSteps, isOriginal, knowSubjects, originalName, type Shape, type StepChange } from '../subjects/edit';
-import type { ChannelChoice, Chapter, Lang, Note, OwnCourse, OwnId, OwnSubject, PathState, Place, ReadyId, Revise, Settings, Step, SubjectEdit, SubjectId, Topic, Video, Watched } from '../types';
+import type { ChannelChoice, Chapter, Lang, Note, OwnCourse, OwnId, OwnSubject, PathState, Place, Plan, Practice, ReadyId, Revise, Settings, Step, SubjectEdit, SubjectId, Topic, Video, Watched } from '../types';
 
 export interface Data {
   settings: Settings | null;
@@ -36,6 +40,10 @@ export interface Data {
   notes: Map<string, Note>;
   /** What was learned, by the ID of the video. */
   revise: Map<string, Revise>;
+  /** Tasks that were done or written anew, by subject and step. */
+  practice: Map<string, Practice>;
+  /** The last plan. It is over the next day. */
+  plan: Plan | null;
   saved: Saved[];
   /** Goes up when the feed must be built again. Otherwise the feed stays still while scrolling. */
   version: number;
@@ -95,6 +103,30 @@ export function unfinished(d: Data, shown: SubjectId[]): { v: Video; p: Place } 
 /** Lessons to revise today, in the subjects on the screen. Those without details wait until they are here. */
 export const reviseNow = (d: Data, shown: SubjectId[], now: number): Revise[] => (d.settings!.revise === false ? [] : dueNow(d.revise.values(), now).filter((r) => { const v = d.videos.get(r.id); return v !== undefined && shown.includes(v.subject) && isDone(d, r.id); }));
 
+/** The task of a step: the person's own words, ours, or a general one for a step the person made. */
+export function practiceOf(d: Data, id: SubjectId, step: Step): { text: string; own: boolean; doneAt?: number } {
+  const p = d.practice.get(`${id}|${step.id}`), ours = isReady(id) && !step.own ? PRACTICE[step.id] : undefined;
+  return { text: p?.text ?? ours ?? `Use what you learned about ${step.name}. Make or do one small thing with it, and finish it.`, own: p?.text !== undefined, ...(p?.doneAt === undefined ? {} : { doneAt: p.doneAt }) };
+}
+
+const dayKey = (now: number) => new Date(now).toDateString();
+/** Today's plan. That of another day is over. */
+export const planNow = (d: Data, now: number): Plan | null => (d.plan?.day === dayKey(now) ? d.plan : null);
+/** How far the plan is. A part of a long lesson is done when the person has watched up to its end. `next`: a video, or 'revise'. */
+export function planState(d: Data, plan: Plan, now: number) {
+  const items = plan.items.flatMap((item) => {
+    const video = d.videos.get(item.id);
+    if (!video) return [];
+    const whole = item.from + item.part >= video.seconds;
+    return [{ item, video, whole, done: isDone(d, item.id) || d.removed.has(item.id) || (!whole && (d.places.get(item.id)?.at ?? 0) >= item.from + item.part - 15) }];
+  });
+  const revised = !plan.revise.some((id) => isDue(d.revise.get(id), now) && isDone(d, id) && d.videos.has(id)), hasLines = plan.revise.length > 0;
+  return {
+    items, revised, all: items.length + (hasLines ? 1 : 0), done: items.filter((i) => i.done).length + (hasLines && revised ? 1 : 0),
+    seconds: items.reduce((s, i) => s + i.item.part, 0) + plan.revise.length * 60, next: hasLines && !revised ? 'revise' : items.find((i) => !i.done)?.item.id,
+  };
+}
+
 /** Finished videos that fit the current step and are neither main lessons nor in the place of one. Shorts do not count. */
 export function othersDone(d: Data, id: SubjectId): number {
   const path = pathOf(d, id), step = currentStep(path), k = stepIndex(path);
@@ -126,17 +158,17 @@ function hideOff(d: Data): Data {
 /** Every video in its subject. */
 const inSubjects = (d: Pick<Data, 'channels' | 'settings' | 'mine' | 'edits'>, videos: Iterable<Video>): Map<string, Video> => new Map(withChannels([...videos], d.channels, d.settings?.subjects ?? ['ai'], d.mine, d.edits).map((v) => [v.id, v]));
 
-type Own = Pick<Data, 'settings' | 'paths' | 'refused' | 'places' | 'history' | 'notes' | 'revise' | 'saved' | 'topics' | 'courses' | 'channels' | 'mine' | 'edits'>;
+type Own = Pick<Data, 'settings' | 'paths' | 'refused' | 'places' | 'history' | 'notes' | 'revise' | 'practice' | 'plan' | 'saved' | 'topics' | 'courses' | 'channels' | 'mine' | 'edits'>;
 /** Reads everything the person made or chose. */
 async function loadOwn(store: Store, places: Places): Promise<Own> {
-  const [saveds, paths, refused, placeMap, history, notes, revise, saved, topics, courses, channels, mine, edits] = await Promise.all([store.settings(), store.paths(), store.removed(), places.load(), store.history(), store.notesOf(), store.revise(), store.saved(), store.topics(), store.courses(), store.choices(), store.subjects(), store.edits()]);
+  const [saveds, paths, refused, placeMap, history, notes, revise, practice, plan, saved, topics, courses, channels, mine, edits] = await Promise.all([store.settings(), store.paths(), store.removed(), places.load(), store.history(), store.notesOf(), store.revise(), store.practice(), store.plan(), store.saved(), store.topics(), store.courses(), store.choices(), store.subjects(), store.edits()]);
   const subjects = saveds?.subjects.filter((id) => SUBJECTS.some((s) => s.id === id) || mine.some((s) => s.id === id)) ?? [];
-  return { settings: saveds && { ...saveds, subjects }, paths, refused, places: placeMap, history: new Map(history.map((w) => [w.id, w])), notes: new Map(notes.map((n) => [n.id, n])), revise: new Map(revise.map((r) => [r.id, r])), saved, topics, courses, channels, mine, edits };
+  return { settings: saveds && { ...saveds, subjects }, paths, refused, places: placeMap, history: new Map(history.map((w) => [w.id, w])), notes: new Map(notes.map((n) => [n.id, n])), revise: new Map(revise.map((r) => [r.id, r])), practice: new Map(practice.map((p) => [p.id, p])), plan, saved, topics, courses, channels, mine, edits };
 }
 const inRow = <T,>(list: Iterable<T>, key: (x: T) => string): T[] => [...list].sort((a, b) => (key(a) < key(b) ? -1 : 1));
 const idOf = (x: { id: string }) => x.id;
 /** The same text for the same things, in whatever order they were read. */
-const printOf = (o: Own): string => JSON.stringify([o.settings, inRow(o.paths, (p) => p.subject), [...o.refused].sort(), ...[o.places.values(), o.history.values(), o.notes.values(), o.revise.values(), o.saved, o.topics, o.courses, o.channels, o.mine, o.edits].map((list) => inRow<{ id: string }>(list, idOf))]);
+const printOf = (o: Own): string => JSON.stringify([o.settings, o.plan, inRow(o.paths, (p) => p.subject), [...o.refused].sort(), ...[o.places.values(), o.history.values(), o.notes.values(), o.revise.values(), o.practice.values(), o.saved, o.topics, o.courses, o.channels, o.mine, o.edits].map((list) => inRow<{ id: string }>(list, idOf))]);
 
 /** Reads everything that is saved on this device. */
 async function loadAll(store: Store, places: Places): Promise<Data> {
@@ -201,6 +233,7 @@ export function useAppData(store: Store, places: Places, now: () => number) {
     const saveNote = (n: Note) => { void store.saveNoteOf(n); change({ notes: new Map(d().notes).set(n.id, n) }); };
     const saveLine = (r: Revise) => { void store.saveRevise(r); change({ revise: new Map(d().revise).set(r.id, r) }); };
     const deleteLine = (id: string) => { void store.deleteRevise(id); const revise = new Map(d().revise); revise.delete(id); change({ revise }); };
+    const savePractice = (p: Practice) => { void store.savePractice(p); change({ practice: new Map(d().practice).set(p.id, p) }); };
     const forgetWatched = (id: string) => { void store.forgetWatched(id); const history = new Map(d().history); history.delete(id); change({ history }); };
     /** Called every few seconds while a video plays, so it only writes when something is new. */
     const watched = (id: string) => {
@@ -259,6 +292,8 @@ export function useAppData(store: Store, places: Places, now: () => number) {
       const patch = next.own ? { mine: saveMine(next.own) } : { edits: saveEdit(next.edit!) };
       const kept = keepPlace(path, before, subject(id).steps);
       if (JSON.stringify(kept) !== JSON.stringify(old)) savePath(kept, false);
+      const task = renamed && renamed.from !== renamed.to && d().practice.get(`${id}|${renamed.from}`);
+      if (task) { void store.deletePractice(task.id); const practice = new Map(d().practice); practice.delete(task.id); change({ practice }); savePractice({ ...task, id: `${id}|${renamed.to}` }); }
       settle(patch);
     };
 
@@ -388,6 +423,28 @@ export function useAppData(store: Store, places: Places, now: () => number) {
         saveLine(next);
         return next;
       },
+      tickPractice(id: SubjectId, stepId: string, done: boolean) {
+        const key = `${id}|${stepId}`, { doneAt: _, ...rest } = d().practice.get(key) ?? { id: key };
+        savePractice({ ...rest, ...(done ? { doneAt: now() } : {}), when: now() });
+      },
+      /** The person's own task. Without words ours comes back. */
+      writePractice(id: SubjectId, stepId: string, text: string | undefined) {
+        const key = `${id}|${stepId}`, { text: _, ...rest } = d().practice.get(key) ?? { id: key };
+        savePractice({ ...rest, ...(text ? { text } : {}), when: now() });
+      },
+      /** What fits into this time: due lessons, the started video, then the feed from its top. Returns false when there is nothing. */
+      makePlan(minutes: number): boolean {
+        const x = d(), { subjects, langs } = x.settings!, before = unfinished(x, subjects)?.v;
+        const feed = buildFeed({ videos: [...x.videos.values()], paths: subjects.map((s) => pathOf(x, s)), removed: x.removed, langs, gone: x.gone, day: dayKey(now()), focus: focusOf(x.settings!), courses: coursesInOrder(x.playlists, x.videos) });
+        const list = [...(before ? [before] : []), ...feed.filter((i) => i.why !== 'next' && i.video.id !== before?.id).map((i) => i.video)];
+        const made = makePlan(minutes, list.map((v) => { const from = x.places.get(v.id)?.at ?? 0; return { id: v.id, from, left: v.seconds - from }; }), reviseNow(x, subjects, now()).map((r) => r.id));
+        if (!made.items.length && !made.revise.length) return false;
+        const plan: Plan = { id: 'today', day: dayKey(now()), ...made };
+        void store.savePlan(plan);
+        change({ plan });
+        return true;
+      },
+      forgetPlan() { void store.forgetPlan(); change({ plan: null }); },
       toggleSaved(id: string) {
         const has = d().saved.some((s) => s.id === id);
         const when = now();

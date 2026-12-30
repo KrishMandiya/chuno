@@ -144,6 +144,28 @@ export interface Revise {
   when: number;
 }
 
+/** The practice task of a step: the person's own words, and when it was done. */
+export interface Practice {
+  /** The subject and the step: `ai|tools`. */
+  id: string;
+  text?: string;
+  doneAt?: number;
+  /** The last change. */
+  when: number;
+}
+
+/** What a person wants to watch today. Only one is kept. */
+export interface Plan {
+  id: 'today';
+  /** It is over the next day. */
+  day: string;
+  minutes: number;
+  /** Lessons to revise, by the ID of the video. */
+  revise: string[];
+  /** Videos, where each starts, and how many seconds to watch. */
+  items: { id: string; from: number; part: number }[];
+}
+
 /** Something a person wants to see in Explore, in their own words. */
 export interface Topic {
   id: string;

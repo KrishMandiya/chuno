@@ -65,6 +65,10 @@ Main colour is for: the current tab, main buttons, progress, and New find.
 - **Writing a note:** the note takes the place of everything under the player, so the video stays in view above the keyboard.
 - **Revise:** one lesson at a time. "I forgot" and "I remember" look the same, because neither is the right answer. Home shows its row only
   on days when something is due.
+- **For today:** Plan today stands on the line above the videos, which was there already. Revise gets a slim row, only on days when
+  something is due. Nothing else is added above the videos.
+- **A tick at the left** of a lesson or a task can be set and taken off. Its name opens it.
+- **A finished video** says Finished in the place of Done, with Mark as not done at the right.
 - **Changing an order:** drag by the handle at the left of a row. Arrows appear only after a tap on it.
 - What a button opens appears under the buttons, never over YouTube's player.
 

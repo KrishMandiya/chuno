@@ -9,7 +9,7 @@ import type { Found, Saved, Store } from '../store/db';
 import { MAX_FOCUS, MAX_FOLLOWED } from '../subjects/followed';
 import { applyEdit, isOriginal, knowSubjects, MAX_STEPS } from '../subjects/edit';
 import { cleanSteps, MAX_TEACHERS, toSubject } from '../subjects/own';
-import type { ChannelChoice, Lang, Note, OwnCourse, OwnId, OwnSubject, PathState, Place, ReadyId, Revise, Settings, StepEdit, SubjectEdit, SubjectId, Topic, Watched } from '../types';
+import type { ChannelChoice, Lang, Note, OwnCourse, OwnId, OwnSubject, PathState, Place, Practice, ReadyId, Revise, Settings, StepEdit, SubjectEdit, SubjectId, Topic, Watched } from '../types';
 
 const VERSION = 1;
 const MAX_NAME = 60;
@@ -18,7 +18,7 @@ const MAX_TEXT = 200;
 export const MAX_NOTE = 500;
 const DAY = 86_400_000;
 /** Far more than a person makes. A file without an end would use up the daily searches, or stop the app. */
-const MOST = { subjects: 100, lessons: 500, courses: 200, course: 1000, started: 5000, history: 20_000, notes: 5000, saved: 5000, hidden: 1000, topics: 200, finished: 50_000, removed: 50_000, found: 50_000 };
+const MOST = { subjects: 100, lessons: 500, courses: 200, course: 1000, started: 5000, history: 20_000, notes: 5000, practice: 2000, saved: 5000, hidden: 1000, topics: 200, finished: 50_000, removed: 50_000, found: 50_000 };
 
 /** What a person chose and did. Never the YouTube key, and nothing that YouTube wrote. */
 export interface Backup {
@@ -31,6 +31,7 @@ export interface Backup {
   /** Missing in backups made before 31 December 2026, as is `revise`. */
   notes: Note[];
   revise: Revise[];
+  practice: Practice[];
   saved: Saved[];
   removed: string[];
   courses: OwnCourse[];
@@ -47,9 +48,9 @@ export interface Backup {
 }
 
 export async function makeBackup(store: Store, now: number): Promise<Backup & { app: string; version: number }> {
-  const [s, paths, places, history, notes, revise, saved, removed, courses, topics, found, channels, mine, edits] = await Promise.all([store.settings(), store.paths(), store.places(), store.history(), store.notesOf(), store.revise(), store.saved(), store.removed(), store.courses(), store.topics(), store.found(), store.choices(), store.subjects(), store.edits()]);
+  const [s, paths, places, history, notes, revise, practice, saved, removed, courses, topics, found, channels, mine, edits] = await Promise.all([store.settings(), store.paths(), store.places(), store.history(), store.notesOf(), store.revise(), store.practice(), store.saved(), store.removed(), store.courses(), store.topics(), store.found(), store.choices(), store.subjects(), store.edits()]);
   const settings: Backup['settings'] = s ? { subjects: s.subjects, langs: s.langs, ...(s.focus ? { focus: s.focus } : {}), ...(s.shorts === undefined ? {} : { shorts: s.shorts }), ...(s.remind === undefined ? {} : { remind: s.remind }), ...(s.revise === undefined ? {} : { revise: s.revise }), ...(s.hidden ? { hidden: s.hidden } : {}) } : {}; // named one by one, so the key cannot slip in
-  return { app: 'chuno', version: VERSION, madeAt: now, settings, paths, places, history, notes, revise, saved, removed: [...removed], courses, topics, found, channels, mine, edits };
+  return { app: 'chuno', version: VERSION, madeAt: now, settings, paths, places, history, notes, revise, practice, saved, removed: [...removed], courses, topics, found, channels, mine, edits };
 }
 
 /* Reading a file: every part is checked, because the file can be changed or damaged. */
@@ -120,6 +121,7 @@ export function readBackup(text: string, now = Date.now()): Backup | 'other' | '
       const known = times >= KNOWN;
       return { id, line: line.trim().slice(0, MAX_NOTE), times: known ? KNOWN : Math.floor(times), ...(known ? {} : { due: isNumber(due) ? Math.min(due, latest(now)) : now }), when: time(when) };
     }), (r) => r.when),
+    practice: atMost(MOST.practice, each(o.practice, ({ id, text: words, doneAt, when }) => (isText(id) && isSubject(id.split('|', 1)[0]) && id.includes('|') && isNumber(when) ? { id, ...(isWords(words) ? { text: words.trim().slice(0, MAX_NOTE) } : {}), ...(isNumber(doneAt) ? { doneAt: time(doneAt) } : {}), when: time(when) } : null)), (p) => p.when),
     saved: atMost(MOST.saved, each(o.saved, ({ id, when }) => (isVideo(id) && isNumber(when) ? { id, when: time(when) } : null)), (s) => s.when),
     removed: atMost(MOST.removed, listOf(o.removed, isVideo)),
     courses: atMost(MOST.courses, each(o.courses, ({ id, name, ids, madeAt }) => (typeof id === 'string' && isOwnId(id) && typeof name === 'string' && name.trim() && isNumber(madeAt) ? { id, name: name.trim().slice(0, MAX_NAME), ids: atMost(MOST.course, listOf(ids, isVideo)), madeAt: time(madeAt) } : null)), (c) => c.madeAt),
@@ -179,6 +181,7 @@ export async function restoreBackup(store: Store, b: Backup): Promise<void> {
     history: join(now.history, b.history, (here, file) => { const doneAt = here.doneAt ?? file.doneAt; return { ...(file.when > here.when ? file : here), ...(doneAt ? { doneAt } : {}) }; }),
     notes: join(now.notes, b.notes, newest),
     revise: join(now.revise, b.revise, newest),
+    practice: join(now.practice, b.practice, newest),
     saved: join(now.saved, b.saved, (here) => here),
     removed: both(now.removed, b.removed),
     courses: join(now.courses, b.courses, (here, file) => ({ ...file, ids: both(file.ids, here.ids) })),

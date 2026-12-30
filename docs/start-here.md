@@ -12,6 +12,10 @@ You need an Android phone or a computer with Chrome, a Google account, and about
 ## Good to know
 
 - **Done** marks a lesson as finished. When all main lessons of a step are finished, the next step opens.
+- **Done by mistake?** Open the video from **Saved, History** and tap **Mark as not done**.
+- **Use as lesson** on a finished video lets it take the place of a main lesson.
+- **Plan today** on Home makes a short plan for the time you have. **Saved, Your week** shows what you finished.
+- **Practice** in a step is one small task to try yourself.
 - **Note** under a video keeps your words with the time. **Saved, Notes** has all of them.
 - **Revise:** after a main lesson the app asks what you learned, and asks again on later days.
 - **Saved, History** lists what you watched, by day.

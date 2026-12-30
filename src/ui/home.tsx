@@ -7,7 +7,7 @@ import { currentStep, NEED, nextStep, remaining, stepIndex } from '../feed/path'
 import { focusOf } from '../subjects/followed';
 import type { FeedItem, SubjectId, Topic, Video } from '../types';
 import type { Problem } from '../youtube/client';
-import { isDone, othersDone, pathOf, progress, reviseNow, unfinished, unit, type AppData, type Data } from './data';
+import { isDone, othersDone, pathOf, planNow, planState, progress, reviseNow, unfinished, unit, type AppData, type Data } from './data';
 import { listed, minutes } from './format';
 import { courseForStep, Courses } from './courses';
 import { Explore, type ExploreState } from './explore';
@@ -15,6 +15,7 @@ import { FeedList } from './feed-list';
 import { StepLessons } from './lessons';
 import { Message, PROBLEMS } from './message';
 import { Bars, Icon, Row, Source } from './parts';
+import { PracticeRow } from './practice';
 import { Sideways } from './sideways';
 
 export type Tab = 'all' | SubjectId;
@@ -34,7 +35,7 @@ function SubjectCard({ data, id, onOpen }: { data: Data; id: SubjectId; onOpen: 
   );
 }
 
-function StepPanel({ app, id, searching, onOpen, onDone, onNotDone, onSteps, onCourse, onToast, findMore }: { app: AppData; id: SubjectId; searching: boolean; onOpen: (v: Video) => void; onDone: (v: Video) => void; onNotDone: (v: Video) => void; onSteps: () => void; onCourse: (id: string) => void; onToast: (text: string) => void; findMore: FindMore }) {
+function StepPanel({ app, id, searching, onOpen, onDone, onNotDone, onPractice, onSteps, onCourse, onToast, findMore }: { app: AppData; id: SubjectId; searching: boolean; onOpen: (v: Video) => void; onDone: (v: Video) => void; onNotDone: (v: Video) => void; onPractice: () => void; onSteps: () => void; onCourse: (id: string) => void; onToast: (text: string) => void; findMore: FindMore }) {
   const s = subject(id), path = pathOf(app.data, id), k = stepIndex(path), step = s.steps[k];
   const [listed, setListed] = useState(false);
   const [asked, setBusy] = useState(false), busy = asked || searching;
@@ -43,7 +44,7 @@ function StepPanel({ app, id, searching, onOpen, onDone, onNotDone, onSteps, onC
       <section class="panel large">
         <h2>All steps finished</h2>
         <p class="quiet">You can go back to any step.</p>
-        <div class="buttons"><button class="button wide" onClick={onSteps}>See all steps</button></div>
+        <div class="buttons"><button class="button" onClick={onSteps}>See all steps</button><button class="button" onClick={onPractice}>Practice tasks</button></div>
       </section>
     );
   }
@@ -60,6 +61,7 @@ function StepPanel({ app, id, searching, onOpen, onDone, onNotDone, onSteps, onC
       {!stays && <Bars done={done} all={all} />}
       {!byVideos && <button class="show-lessons" aria-expanded={listed} onClick={() => setListed(!listed)}>{listed ? 'Hide the lessons' : 'Show the lessons'}<Icon name={listed ? 'up' : 'down'} /></button>}
       {!byVideos && listed && <StepLessons app={app} id={id} onOpen={onOpen} onDone={onDone} onNotDone={onNotDone} />}
+      <PracticeRow app={app} id={id} step={step} onOpen={onPractice} />
       <div class="buttons">
         {finished && <button class="button main wide" onClick={skip}>{next ? `Open ${next.name}` : 'Finish this path'}</button>}
         {path.easy && <button class="button wide" onClick={() => { app.showAll(id); onToast('Showing all videos.'); }}>Easier videos are on. Show all videos</button>}
@@ -97,6 +99,8 @@ interface HomeProps {
   onSteps: (id: SubjectId) => void;
   onSettings: () => void;
   onRevise: () => void;
+  onPlan: () => void;
+  onPractice: (id: SubjectId) => void;
   now: () => number;
   onSubjects: () => void;
   onToast: (text: string) => void;
@@ -109,7 +113,7 @@ interface HomeProps {
   updating: boolean;
 }
 
-export function Home({ app, tab, onTab, feed, onFeed, day, today, explore, onRemoveTopic, onSearch, onCourse, line, message, onOpen, onDone, onNotDone, onSteps, onSettings, onRevise, now, onSubjects, onToast, findMore, canSearch, online, onEditSteps, updating }: HomeProps) {
+export function Home({ app, tab, onTab, feed, onFeed, day, today, explore, onRemoveTopic, onSearch, onCourse, line, message, onOpen, onDone, onNotDone, onSteps, onSettings, onRevise, onPlan, onPractice, now, onSubjects, onToast, findMore, canSearch, online, onEditSteps, updating }: HomeProps) {
   const { data } = app, followed = data.settings!.subjects;
   const shown: SubjectId[] = tab === 'all' ? followed : [tab];
   // The feed stays still while a person scrolls. Videos that arrive later are added at the end,
@@ -124,6 +128,8 @@ export function Home({ app, tab, onTab, feed, onFeed, day, today, explore, onRem
     return kept.current.items;
   }, [key, data.videos]);
   const resume = unfinished(data, shown), due = feed === 'steps' ? reviseNow(data, shown, now()).length : 0;
+  // The plan is for all subjects, so it is not in the feed of one.
+  const mayPlan = feed === 'steps' && (tab === 'all' || followed.length === 1) && data.videos.size > 0, plan = planNow(data, now()), planned = plan && planState(data, plan, now());
   const nextNames = shown.flatMap((id) => nextStep(pathOf(data, id))?.name ?? []);
 
   // A step the person made needs videos to open the next one. When there are too few, the app looks for them, once a day.
@@ -181,7 +187,7 @@ export function Home({ app, tab, onTab, feed, onFeed, day, today, explore, onRem
       <div class="where">
         {feed !== 'steps' ? null : tab === 'all'
           ? <Sideways class="steps-row" steps row={cards}>{followed.map((id) => <SubjectCard key={id} data={data} id={id} onOpen={() => onTab(id)} />)}</Sideways>
-          : <StepPanel key={tab} app={app} id={tab} searching={searching} onOpen={onOpen} onDone={onDone} onNotDone={onNotDone} onSteps={() => onSteps(tab)} onCourse={onCourse} onToast={onToast} findMore={findMore} />}
+          : <StepPanel key={tab} app={app} id={tab} searching={searching} onOpen={onOpen} onDone={onDone} onNotDone={onNotDone} onPractice={() => onPractice(tab)} onSteps={() => onSteps(tab)} onCourse={onCourse} onToast={onToast} findMore={findMore} />}
         {due > 0 && <button class="to-revise" onClick={onRevise}><Icon name="bulb" /><b>{`${due} ${due === 1 ? 'lesson' : 'lessons'} to revise`}</b><Icon name="on" /></button>}
         {resume && <Row video={resume.v} place={resume.p} tag="Continue watching" detail={`${minutes(resume.v.seconds - resume.p.at)} left`} onOpen={() => onOpen(resume.v)} />}
       </div>
@@ -191,7 +197,14 @@ export function Home({ app, tab, onTab, feed, onFeed, day, today, explore, onRem
         : isBare ? nothing(tab as SubjectId)
         : !items.length && ![...data.videos.values()].some((v) => shown.includes(v.subject)) ? <Message title="No lessons here yet" text="Connect to the internet, and the app gets them for you." /> : (
         <>
-          <Source />
+          <div class="above-feed">
+            <Source />
+            {mayPlan && (
+              <button aria-label={planned?.next ? `Today's plan, ${planned.done} of ${planned.all} done` : undefined} onClick={onPlan}>
+                <Icon name={planned && !planned.next ? 'tick' : 'clock'} />{!planned ? 'Plan today' : planned.next ? `Today: ${planned.done} of ${planned.all}` : 'Plan done'}
+              </button>
+            )}
+          </div>
           <FeedList key={`${tab}-${data.version}`} data={data} items={items} showSubject={shown.length > 1} onOpen={onOpen} onDone={onDone} />
           <footer>
             <p class="quiet">

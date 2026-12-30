@@ -3,7 +3,7 @@ import { currentStep, isPast, stepIndex } from '../feed/path';
 import { buildFeed } from '../feed/build';
 import { focusOf } from '../subjects/followed';
 import type { Place, SubjectId, Video } from '../types';
-import { lessonsShown, pathOf, progress, unfinished, type AppData, type Data, type Opened } from './data';
+import { lessonsShown, pathOf, practiceOf, progress, unfinished, type AppData, type Data, type Opened } from './data';
 import { minutes } from './format';
 import { Icon, Row, Sheet } from './parts';
 
@@ -54,15 +54,18 @@ export function RemindSheet({ pick, onOpen, onClose }: { pick: ReturnType<typeof
 }
 
 /** Shown when the last main lesson of a step is done. */
-export function OpenedSheet({ app, opened, onShow, onUndo, onClose }: { app: AppData; opened: Opened; onShow: () => void; onUndo: () => void; onClose: () => void }) {
+export function OpenedSheet({ app, opened, onShow, onUndo, onPractise, onClose }: { app: AppData; opened: Opened; onShow: () => void; onPractise: () => void; onUndo: () => void; onClose: () => void }) {
   const step = currentStep(pathOf(app.data, opened.subject)), name = subject(opened.subject).name;
+  const before = subject(opened.subject).steps.find((x) => x.name === opened.from), task = before && practiceOf(app.data, opened.subject, before), isOpen = task && task.doneAt === undefined;
   return (
     <Sheet onClose={onClose}>
       <h2>{opened.from} is finished</h2>
       <p class="quiet">{step ? `${step.name} is now open. Your ${name} videos have changed to match it.${step.note ? ` ${step.note}` : ''}` : `You finished every ${name} step.`}</p>
+      {isOpen && <div class="panel task-panel"><span class="quiet">Practice for this step</span><p>{task.text}</p></div>}
       <div class="buttons">
         <button class="button main wide" onClick={onShow}>{step ? `Show ${step.name}` : 'Close'}</button>
-        <button class="button wide" onClick={onUndo}>Undo</button>
+        {isOpen && <button class="button" onClick={onPractise}>Practise first</button>}
+        <button class={isOpen ? 'button' : 'button wide'} onClick={onUndo}>Undo</button>
       </div>
     </Sheet>
   );

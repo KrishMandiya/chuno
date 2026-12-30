@@ -17,7 +17,7 @@ import { readMore } from './subjects/own';
 import type { OwnId, SubjectId, Topic, Video } from './types';
 import { AddLessons, type Target } from './ui/add-lessons';
 import { AddTopic, type Offer } from './ui/add-topic';
-import { canCover, isDone, lessonsShown, useAppData, pathOf, progress, unit, type Opened } from './ui/data';
+import { canCover, isDone, lessonsShown, planNow, planState, useAppData, pathOf, progress, unit, type Opened } from './ui/data';
 import { EditStep, EditSubject } from './ui/edit-subject';
 import { ChannelsScreen } from './ui/channels';
 import { CourseScreen, courseState, OwnCourseScreen, ownState } from './ui/courses';
@@ -25,6 +25,9 @@ import type { ExploreState } from './ui/explore';
 import { HistoryScreen } from './ui/history';
 import { CoverSheet, GoBackSheet, stepNow } from './ui/lessons';
 import { NotesScreen } from './ui/notes';
+import { PlanScreen } from './ui/plan';
+import { PracticeScreen } from './ui/practice';
+import { WeekScreen } from './ui/week';
 import { LearnedSheet, ReviseScreen } from './ui/revise';
 import { Home, type FeedName, type Tab } from './ui/home';
 import { Line, Message, PROBLEMS, siteAddress } from './ui/message';
@@ -53,10 +56,10 @@ export interface AppProps {
   system: System;
 }
 /** Lists with a screen of their own. A video opens on top of them. */
-type List = 'history' | 'notes' | 'revise';
-const LISTS: Record<List, string> = { history: 'Back to History', notes: 'Back to Notes', revise: 'Back to Revise' };
+type List = 'history' | 'notes' | 'revise' | 'plan' | 'week' | 'practice';
+const LISTS: Record<List, string> = { history: 'Back to History', notes: 'Back to Notes', revise: 'Back to Revise', plan: "Back to today's plan", week: 'Back to your week', practice: 'Back to Practice' };
 /** What is open on top of Home. Kept in the browser history, so the phone's Back works. */
-type Over = { watch: string; course?: string; list?: List; at?: number } | { list: List } | { course: string; add?: true } | { settings: true; channels?: true; part?: Part } | OverSubjects | null;
+type Over = { watch: string; course?: string; list?: List; at?: number; planned?: true } | { list: List; of?: SubjectId; planned?: true } | { course: string; add?: true } | { settings: true; channels?: true; part?: Part } | OverSubjects | null;
 /**
  * The list of subjects, opened from Home or from Settings. A new subject is made in 3 parts. When one is edited, `inside` is
  * open on top: one of its steps, the lessons to add to that step, or its teachers. `direct`: there is no list below.
@@ -71,12 +74,12 @@ const isGone = (o: OverSubjects) => o.form !== undefined && o.form !== 'new' && 
 type Dialog = { steps: SubjectId } | { opened: Opened } | { goBack: { subject: SubjectId; stepId: string; name: string } } | { cover: string } | { learned: string; text: string; opened: Opened | null } | { remind: ReturnType<typeof pickOne> } | null;
 
 const readOver = (state: unknown): Over => {
-  const s = state as { watch?: unknown; course?: unknown; add?: unknown; list?: unknown; at?: unknown; settings?: unknown; channels?: unknown; subjects?: unknown; direct?: unknown; form?: unknown; part?: unknown; step?: unknown; inside?: unknown } | null;
+  const s = state as { watch?: unknown; course?: unknown; add?: unknown; list?: unknown; at?: unknown; of?: unknown; planned?: unknown; settings?: unknown; channels?: unknown; subjects?: unknown; direct?: unknown; form?: unknown; part?: unknown; step?: unknown; inside?: unknown } | null;
   if (s?.subjects === true) return { subjects: true, ...(s.settings === true ? { settings: true } : {}), ...(typeof s.form === 'string' ? { form: s.form as 'new' | SubjectId } : {}), ...(s.part === 2 || s.part === 3 ? { part: s.part } : {}), ...(s.direct === true ? { direct: true } : {}), ...(typeof s.step === 'string' ? { step: s.step } : {}), ...(s.inside === 'lessons' || s.inside === 'teachers' ? { inside: s.inside } : {}) };
-  const list = typeof s?.list === 'string' && s.list in LISTS ? { list: s.list as List } : {};
+  const list = typeof s?.list === 'string' && s.list in LISTS ? { list: s.list as List, ...(typeof s.of === 'string' ? { of: s.of as SubjectId } : {}), ...(s.planned === true ? { planned: true as const } : {}) } : {};
   const course = typeof s?.course === 'string' ? { course: s.course } : {};
   if (typeof s?.watch === 'string') return { watch: s.watch, ...course, ...list, ...(typeof s.at === 'number' ? { at: s.at } : {}) };
-  if (list.list) return list as { list: List };
+  if ('list' in list) return list as { list: List };
   return 'course' in course ? { course: course.course!, ...(s?.add === true ? { add: true as const } : {}) } : s?.settings === true ? { settings: true, ...(s.channels === true ? { channels: true as const } : {}), ...(isPart(s.part) ? { part: s.part } : {}) } : null;
 };
 
@@ -129,7 +132,7 @@ export function App({ store, makeClient, mountPlayer, quick, now, system }: AppP
     // A lesson and Add lessons open on top of their course, so Back returns to the course.
     const now = overNow.current;
     const onCourse = now && !('watch' in now) && 'course' in now && !now.add && ('watch' in next || 'add' in next);
-    const onList = now && 'list' in now && !('watch' in now) && 'watch' in next;
+    const onList = now && 'list' in now && !('watch' in now) && ('watch' in next || (now.list === 'plan' && 'list' in next));
     const inSubjects = now && 'subjects' in now && 'subjects' in next && depthOf(next) > depthOf(now);
     const onSettings = now && 'settings' in now && !('subjects' in now) && !now.channels && !now.part && ('channels' in next || 'part' in next || 'subjects' in next); // the same for these lists
     if (overNow.current && !onCourse && !onList && !onSettings && !inSubjects) history.replaceState(next, ''); else history.pushState(next, '');
@@ -260,6 +263,14 @@ export function App({ store, makeClient, mountPlayer, quick, now, system }: AppP
     });
   }, [feed, key, due, online, today]);
 
+  // The planned part of a long lesson is over. The video is not stopped, because the person decides.
+  const playing = over && 'watch' in over ? over.watch : undefined, plan = app && planNow(app.data, now()), part = plan && playing ? planState(app.data, plan, now()).items.find((i) => i.item.id === playing && !i.whole) : undefined, partDone = part?.done === true;
+  const wasDone = useRef<{ id?: string; done: boolean }>({ done: false });
+  useEffect(() => {
+    if (partDone && wasDone.current.id === playing && !wasDone.current.done) setToast({ text: 'That was your part for today.', undo: false });
+    wasDone.current = { id: playing, done: partDone };
+  }, [playing, partDone]);
+
   if (!app) return null;
   const { data } = app;
   const testKey = (k: string) => makeClient(k).test();
@@ -311,7 +322,7 @@ export function App({ store, makeClient, mountPlayer, quick, now, system }: AppP
     if (!opened) say(`It counts as “${app.current().videos.get(lesson)!.title}”.`);
   };
   /** Shows a subject on Home, whatever is open. */
-  const showHome = (id: SubjectId) => { const show = () => { setTab(id); setPage('home'); setFeed('steps'); setDialog(null); window.scrollTo(0, 0); }; if (over) back(show); else show(); };
+  const showHome = (id: SubjectId) => { const show = () => { setTab(id); setPage('home'); setFeed('steps'); setDialog(null); window.scrollTo(0, 0); }; if (over) back(show, over && 'planned' in over && !('watch' in over) ? 2 : 1); else show(); };
   /** Searches YouTube for the current step. With `missing` the app does this on its own: only until there are enough, and without a message. */
   const findMore = (id: SubjectId, missing?: number): Promise<number | Problem> => {
     const key = `${id}|${pathOf(app.current(), id).stepId}`, running = finding.current.get(key); // a tap and the app itself share one search
@@ -380,8 +391,8 @@ export function App({ store, makeClient, mountPlayer, quick, now, system }: AppP
   const ownCourse = over && 'course' in over ? data.courses.find((c) => c.id === over.course) : undefined;
   const adding = over !== null && 'add' in over;
   const from = course ? { name: course.name, lessons: courseState(data, course).lessons } : ownCourse && { name: ownCourse.name, lessons: ownState(data, ownCourse).lessons };
-  const inList = over && 'list' in over ? over.list : undefined;
-  const openLesson = (id: string) => open({ watch: id, ...(over && 'course' in over ? { course: over.course } : {}), ...(inList ? { list: inList } : {}) });
+  const inList = over && 'list' in over ? over.list : undefined, planned = over !== null && 'planned' in over; // `planned`: Revise was opened from the plan
+  const openLesson = (id: string) => open({ watch: id, ...(over && 'course' in over ? { course: over.course } : {}), ...(inList ? { list: inList, ...(planned ? { planned: true } : {}) } : {}) });
   const reviseIn = shownTab === 'all' ? subjects : [shownTab];
   const shortsOn = data.settings.shorts !== false;
   const covered = over !== null;
@@ -416,7 +427,7 @@ export function App({ store, makeClient, mountPlayer, quick, now, system }: AppP
           <Home
             app={app} tab={shownTab} onTab={goTab} feed={feed} onFeed={(f) => { setFeed(f); window.scrollTo(0, 0); }} today={today} explore={explore}
             onRemoveTopic={(t) => { app.removeTopic(t.id); say(`${t.text} is removed.`); }} onSearch={() => goPage('search')} onCourse={(id) => open({ course: id })} day={new Date(now()).toDateString()} line={line} message={message}
-            onOpen={(v) => openFound(v)} onDone={doneWith} onNotDone={(v) => notDone(v.id)} onSteps={(steps) => setDialog({ steps })} onSettings={() => open({ settings: true })} onRevise={() => open({ list: 'revise' })} now={now} onSubjects={() => open({ subjects: true })} findMore={findMore} updating={updating} online={online} canSearch={checked && !updating && online && !covered && !dialog && page === 'home'}
+            onOpen={(v) => openFound(v)} onDone={doneWith} onNotDone={(v) => notDone(v.id)} onSteps={(steps) => setDialog({ steps })} onSettings={() => open({ settings: true })} onRevise={() => open({ list: 'revise' })} onPlan={() => open({ list: 'plan' })} onPractice={(of) => open({ list: 'practice', of })} now={now} onSubjects={() => open({ subjects: true })} findMore={findMore} updating={updating} online={online} canSearch={checked && !updating && online && !covered && !dialog && page === 'home'}
             onEditSteps={editSteps}
             onToast={(text) => { say(text); window.scrollTo(0, 0); }}
           />
@@ -428,7 +439,7 @@ export function App({ store, makeClient, mountPlayer, quick, now, system }: AppP
           />
         </div>
         {page === 'shorts' && shortsOn && !watching && <Shorts app={app} today={today} mountPlayer={mountPlayer} onOpen={(v) => openFound(v)} />}
-        {page === 'saved' && <SavedList app={app} onOpen={openVideo} onHistory={() => open({ list: 'history' })} onNotes={() => open({ list: 'notes' })} />}
+        {page === 'saved' && <SavedList app={app} onOpen={openVideo} onHistory={() => open({ list: 'history' })} now={now} onNotes={() => open({ list: 'notes' })} onWeek={() => open({ list: 'week' })} />}
         <nav class="dock" aria-label="Menu">
           <button aria-current={page === 'home' ? 'page' : undefined} onClick={() => goPage('home')}><Icon name="home" />Home</button>
           {shortsOn && <button aria-current={page === 'shorts' ? 'page' : undefined} onClick={() => goPage('shorts')}><Icon name="shorts" />Shorts</button>}
@@ -445,7 +456,10 @@ export function App({ store, makeClient, mountPlayer, quick, now, system }: AppP
         />
       )}
       {inList === 'notes' && <NotesScreen app={app} covered={watching !== undefined} onBack={() => back()} onOpen={(id, at) => open({ watch: id, list: 'notes', ...(at === undefined ? {} : { at }) })} onDeleted={() => say('Note deleted.')} />}
-      {inList === 'revise' && <ReviseScreen app={app} shown={reviseIn} now={now} covered={watching !== undefined} onBack={() => back()} onWatch={openLesson} onAnswer={(id, remembered) => { const next = app.answerLine(id, remembered); if (next) say(nextTime(next, now())); }} />}
+      {inList === 'revise' && <ReviseScreen app={app} shown={planned ? subjects : reviseIn} backText={planned ? LISTS.plan : 'Back to feed'} now={now} covered={watching !== undefined} onBack={() => back()} onWatch={openLesson} onAnswer={(id, remembered) => { const next = app.answerLine(id, remembered); if (next) say(nextTime(next, now())); }} />}
+      {(inList === 'plan' || (inList === 'revise' && planned)) && <PlanScreen app={app} now={now} covered={watching !== undefined || inList === 'revise'} onBack={() => back()} onOpen={openLesson} onRevise={() => open({ list: 'revise', planned: true })} onMake={(m) => { if (!app.makePlan(m)) say('There are no lessons to plan now.', false); }} />}
+      {inList === 'week' && <WeekScreen app={app} now={now} covered={watching !== undefined} onBack={() => back()} onOpen={openLesson} />}
+      {inList === 'practice' && over && 'of' in over && isKnown(over.of!) && <PracticeScreen app={app} id={over.of!} covered={watching !== undefined} onBack={() => back()} />}
       {inList === 'history' && <HistoryScreen app={app} now={now} covered={watching !== undefined} onBack={() => back()} onOpen={openLesson} onRemoved={() => say('Removed from History.')} onCleared={() => say('History is cleared.', false)} />}
       {watching && (
         <Watch
@@ -500,7 +514,7 @@ export function App({ store, makeClient, mountPlayer, quick, now, system }: AppP
       {dialog && !('learned' in dialog) && 'opened' in dialog && (
         <OpenedSheet
           app={app} opened={dialog.opened} onClose={() => setDialog(null)}
-          onShow={() => showHome(dialog.opened.subject)}
+          onShow={() => showHome(dialog.opened.subject)} onPractise={() => { const { subject: of } = dialog.opened; setDialog(null); open({ list: 'practice', of }); }}
           onUndo={() => { app.undo(); setDialog(null); }}
         />
       )}

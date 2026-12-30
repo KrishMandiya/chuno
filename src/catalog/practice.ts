@@ -1,0 +1,46 @@
+/** One small task for each ready-made step, by the ID of the step. Something to do in one sitting, with a clear end. */
+export const PRACTICE: Record<string, string> = {
+  understand: 'Explain in your own words what an LLM is and why it can be wrong. Record it as a one-minute voice note, or tell a friend.',
+  prompting: 'Take a real task of yours. Write a prompt with the goal, an example and the format you want. Improve it three times.',
+  tools: 'Use two AI tools for the same real task. Write down which one was better, and why.',
+  'first-agent': 'Build a small agent in n8n that does one thing for you, such as sending you a daily summary.',
+  'claude-code': 'Let Claude Code build a one-page website about you. Then change three things in it by asking.',
+  'code-agents': 'Write an agent in Python that uses one tool, such as a calculator or a search, and let it answer five questions.',
+  'ai-engineer': 'Write ten test questions for an AI app you built. Run them, fix one thing that fails, and run them again.',
+
+  start: 'Edit a 30-second video from clips on your phone. Cut the pauses, add one title and music.',
+  premiere: 'Edit a 60-second video in Premiere Pro with cuts, one text and clean sound. Export it.',
+  'better-edits': 'Take an old edit of yours and improve three things: sound, colour and pace. Watch both, one after the other.',
+  hooks: 'Write ten hooks for one video idea. Record the best three and ask someone which one makes them stay.',
+  scripts: 'Write a script for a 60-second video: hook, one idea, an example, and what to do next. Read it out loud and cut a quarter.',
+  storytelling: 'Tell something that happened to you in 90 seconds: what you wanted, what went wrong, what changed. Record it.',
+  grow: 'Make three titles and two thumbnails for your next video. Show each to a friend for two seconds and ask what they remember.',
+
+  'py-start': 'Write a program that asks for a name and a birth year, and then says how old the person is.',
+  'py-flow': 'Write a guessing game: the computer picks a number, and you get hints until you find it.',
+  'py-data': 'Write a shopping list that can add, remove and show items with their prices, and the total.',
+  'py-bigger': 'Save your shopping list in a file, so it is still there the next time. Wrong input must not stop the program.',
+  'py-projects': 'Build something you will really use, such as an expense tracker, and put the code on GitHub.',
+  dsa: 'Solve five easy problems on LeetCode. For each one, write down why your solution is fast or slow.',
+
+  'ml-idea': 'Find three things around you that use machine learning. For each one, write down what data it learned from.',
+  'ml-maths': 'Multiply two small matrices on paper, and find the slope of a simple curve. Then check both with Python.',
+  'ml-data': 'Take a free dataset from Kaggle, clean it with pandas, and make three charts that each show one thing.',
+  'ml-models': 'Predict house prices with a free dataset. Try two kinds of models and say which one is better.',
+  'ml-neural': 'Train a small neural network that reads handwritten digits (MNIST). Change one setting and see what happens.',
+  'ml-llm': 'Build a small app with an LLM that answers questions about one PDF of yours.',
+
+  'biz-basics': 'Choose a shop near you. Write down how it earns and what it pays for, and guess its profit for a month.',
+  'biz-idea': 'Ask five people about one problem they have. Do not tell them your idea. Write down their exact words.',
+  'biz-offer': 'Write an offer for one service on half a page: who it is for, what they get, the price, and why it is worth it.',
+  'biz-sell': 'Practise selling with a friend for ten minutes. They must say no three times. Record it and listen again.',
+  'biz-market': 'Plan one week of posts for one product: who it is for and one message for each day. Write the first post.',
+  'biz-founder': 'Write down everything you do in a week. Mark what only you can do, and choose one of the rest to hand over.',
+
+  'en-start': 'Introduce yourself in English for one minute. Record it, listen, and record it again.',
+  'en-fluent': 'Talk in English about your day for three minutes without stopping. Write down the words you missed.',
+  voice: 'Read one page out loud, slowly, with pauses. Record it today and again in a few days, and compare.',
+  talk: 'Start a short conversation with someone new. Ask three open questions, and listen more than you talk.',
+  stage: 'Give a three-minute talk to two people or your camera. Start with a story and end with one clear message.',
+  people: 'Think of a talk you avoid. Write your first two sentences, practise them, and then have the talk.',
+};

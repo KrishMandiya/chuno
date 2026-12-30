@@ -29,7 +29,7 @@ export function LearnedSheet({ text, onSave, onSkip }: { text: string; onSave: (
 }
 
 /** One lesson at a time: remember it, look at the own line, and say how it went. */
-export function ReviseScreen({ app, shown, now, covered, onBack, onWatch, onAnswer }: { app: AppData; shown: SubjectId[]; now: () => number; covered: boolean; onBack: () => void; onWatch: (id: string) => void; onAnswer: (id: string, remembered: boolean) => void }) {
+export function ReviseScreen({ app, shown, now, covered, backText, onBack, onWatch, onAnswer }: { app: AppData; shown: SubjectId[]; now: () => number; covered: boolean; backText: string; onBack: () => void; onWatch: (id: string) => void; onAnswer: (id: string, remembered: boolean) => void }) {
   const { data } = app;
   const [queue] = useState(() => reviseNow(data, shown, now()).map((r) => r.id)); // stays the same while answering
   const left = queue.filter((id) => isDue(data.revise.get(id), now()) && data.videos.has(id)), id = left[0], done = queue.length - left.length;
@@ -38,13 +38,13 @@ export function ReviseScreen({ app, shown, now, covered, onBack, onWatch, onAnsw
     <section class="screen" aria-label="Revise" aria-hidden={covered || undefined} inert={covered}>
       <div class="inner">
         <div class="bar">
-          <button class="back" onClick={onBack}><Icon name="back" />Back to feed</button>
+          <button class="back" onClick={onBack}><Icon name="back" />{backText}</button>
           {video && <span class="count">{`${done + 1} of ${queue.length}`}</span>}
         </div>
         {video ? <Question key={video.id} app={app} video={video} done={done} all={queue.length} onWatch={() => onWatch(video.id)} onAnswer={(remembered) => onAnswer(video.id, remembered)} /> : (
           <div class="body revise end">
             <div class="state"><Icon name="tick" /><div><h2>{done ? 'Done for today' : 'Nothing to revise now'}</h2><p class="quiet">{done ? `You revised ${done} ${done === 1 ? 'lesson. It comes' : 'lessons. They come'} back when it is time.` : 'Lessons come here the day after you finish them.'}</p></div></div>
-            <button class="button main wide" onClick={onBack}>Back to feed</button>
+            <button class="button main wide" onClick={onBack}>{backText}</button>
           </div>
         )}
       </div>

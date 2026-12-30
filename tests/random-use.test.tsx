@@ -79,7 +79,7 @@ const sorted = <T extends object>(list: T[], key: (x: T) => string) => [...list]
 /** Everything a person made, in a fixed order, to compare the screen with what is saved. */
 const own = (d: Data) => ({
   settings: d.settings, paths: sorted(d.paths, (p) => p.subject).filter((p) => p.done.length || p.easy || p.count || p.stepId !== subject(p.subject).steps[0]!.id).map(({ count = 0, ...p }) => ({ ...p, count })), refused: [...d.refused].sort(), saved: sorted(d.saved, (s) => s.id),
-  courses: sorted(d.courses, (c) => c.id), topics: sorted(d.topics, (t) => t.id), mine: d.mine, edits: sorted(d.edits, (e) => e.id), channels: sorted(d.channels, (c) => c.id), places: sorted([...d.places.values()], (p) => p.id), history: sorted([...d.history.values()], (w) => w.id), notes: sorted([...d.notes.values()], (n) => n.id), revise: sorted([...d.revise.values()], (x) => x.id),
+  courses: sorted(d.courses, (c) => c.id), topics: sorted(d.topics, (t) => t.id), mine: d.mine, edits: sorted(d.edits, (e) => e.id), channels: sorted(d.channels, (c) => c.id), places: sorted([...d.places.values()], (p) => p.id), history: sorted([...d.history.values()], (w) => w.id), notes: sorted([...d.notes.values()], (n) => n.id), revise: sorted([...d.revise.values()], (x) => x.id), practice: sorted([...d.practice.values()], (x) => x.id), plan: d.plan,
 });
 
 async function person(seed: number) {
@@ -117,6 +117,9 @@ async function person(seed: number) {
     ['learned', () => { const done = [...doneOf(d())]; if (done.length) app!.learned(r.of(done), 'A line'); }],
     ['answer line', () => { const x = [...d().revise.keys()]; if (x.length) app!.answerLine(r.of(x), r.chance(0.7)); }],
     ['delete line', () => { const x = [...d().revise.keys()]; if (x.length) app!.deleteLine(r.of(x)); }],
+    ['practice', () => { const s = some(); app!.tickPractice(s, anyStep(s), r.chance(0.7)); }],
+    ['own task', () => { const s = some(); app!.writePractice(s, anyStep(s), r.chance(0.7) ? 'Mine' : undefined); }],
+    ['plan', () => { if (r.chance(0.8)) app!.makePlan(r.of([15, 30, 60])); else app!.forgetPlan(); }],
     ['remove from History', () => { const w = [...d().history.keys()]; if (w.length) app!.forgetWatched(r.of(w)); }],
     ['clear History', () => { if (r.chance(0.3)) app!.clearHistory(); }],
     ['save', () => app!.toggleSaved(r.of([...d().videos.keys()]))],

@@ -10,7 +10,7 @@ const WRONG = { other: 'This is not a Chuno backup. Choose the file whose name s
 /** "2 courses, 14 finished videos and 1 saved video". Everything that will be written is named. */
 function inside(b: Backup): string {
   const count = (n: number, one: string) => (n ? [`${n} ${one}${n === 1 ? '' : 's'}`] : []);
-  const parts = [...count(b.mine.length, 'own subject'), ...count(b.courses.length, 'course'), ...count(new Set(b.paths.flatMap((p) => p.done)).size, 'finished video'), ...count(b.saved.length, 'saved video'), ...count(b.notes.length + b.revise.length, 'note'), ...(b.history.length ? [`${videoCount(b.history.length)} in History`] : []), ...count(b.topics.length, 'topic'),
+  const parts = [...count(b.mine.length, 'own subject'), ...count(b.courses.length, 'course'), ...count(new Set(b.paths.flatMap((p) => p.done)).size, 'finished video'), ...count(b.saved.length, 'saved video'), ...count(b.notes.length + b.revise.length, 'note'), ...count(b.practice.length, 'practice task'), ...(b.history.length ? [`${videoCount(b.history.length)} in History`] : []), ...count(b.topics.length, 'topic'),
     ...count(b.edits.length, 'changed subject'), ...count(b.channels.filter((c) => c.choice === 'trusted').length, 'trusted channel'), ...count(b.channels.filter((c) => c.choice === 'hidden').length, 'hidden channel'), ...count(b.removed.length, 'removed video'), ...count(b.places.length, 'started video')];
   if (Object.keys(b.settings).length) parts.push(parts.length ? 'settings' : 'only settings');
   return parts.length ? parts.join(', ').replace(/, ([^,]*)$/, ' and $1') : 'nothing that Chuno can use';

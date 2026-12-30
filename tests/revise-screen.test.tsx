@@ -59,9 +59,9 @@ test('when a step is finished too, first the question, then the news. Undo there
 });
 test('Home shows how many are due, only for the subject on the screen', async () => {
   await start({ settings: asking, prepare: async (s) => { await due(s); await s.saveRevise(firstTime(film, 'Cut early', NOW - DAY)); } });
-  expect(button(/to revise/).textContent).toBe('3 lessons to revise');
+  expect(button('3 lessons to revise')).toBeTruthy();
   fireEvent.click(button('Content', screen.getByRole('navigation', { name: 'Subjects' })));
-  expect(button(/to revise/).textContent).toBe('1 lesson to revise');
+  expect(button('1 lesson to revise').textContent).toBe('1 lesson to revise');
 });
 test('one lesson at a time: think, look, answer', async () => {
   const { store } = await start({ settings: asking, prepare: due });

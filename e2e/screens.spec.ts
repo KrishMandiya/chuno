@@ -73,6 +73,14 @@ for (const [width, height, colorScheme] of [[320, 640, 'light'], [412, 915, 'dar
     await look('home');
     await inGroup('navigation', 'Subjects', 'AI');
     await look('home of a subject');
+    await press('Show the lessons');
+    await look('lessons of a step');
+    await press(/^Practice/);
+    await look('practice');
+    await press('Change the task for Understand AI');
+    await look('practice change');
+    await press('Cancel');
+    await page.goBack();
     await press('See all steps');
     await look('steps');
     await press('Edit steps');
@@ -129,11 +137,17 @@ for (const [width, height, colorScheme] of [[320, 640, 'light'], [412, 915, 'dar
     await inGroup('navigation', 'Menu', 'Saved');
     await press(/^History/);
     await look('history');
+    await page.getByRole('region', { name: 'History' }).locator('[data-open]').first().click();
+    await look('watch finished');
+    await page.goBack();
     await press('Edit');
     await look('history edit');
     await press('Clear History');
     await look('clear history');
     await press('Keep it');
+    await page.goBack();
+    await press(/^Your week/);
+    await look('week');
     await page.goBack();
     await press(/^Notes/);
     await look('notes');
@@ -144,6 +158,12 @@ for (const [width, height, colorScheme] of [[320, 640, 'light'], [412, 915, 'dar
     await page.reload(); // two days later
     await inGroup('navigation', 'Menu', 'Home');
     await look('home with revise');
+    await press('Plan today');
+    await look('plan time');
+    await press('90 min');
+    await look('plan');
+    await page.goBack();
+    await look('home with a plan');
     await press(/to revise/);
     await look('revise');
     await press('Show what I wrote');

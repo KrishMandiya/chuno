@@ -41,7 +41,7 @@ export function VideoNotes({ app, video, onJump, onEdit }: { app: AppData; video
 }
 
 /** Takes the place of the text under the player. Words that were typed are kept when the screen closes; only Cancel throws them away. */
-export function NoteForm({ label, text, onSave, onDelete, onClose }: { label: string; text: string; onSave: (text: string) => void; onDelete?: () => void; onClose: () => void }) {
+export function NoteForm({ label, text, save = 'Save note', remove = 'Delete', onSave, onDelete, onClose }: { label: string; text: string; save?: string; remove?: string; onSave: (text: string) => void; onDelete?: () => void; onClose: () => void }) {
   const [value, setValue] = useState(text), typed = useRef(text), closed = useRef(false), field = useRef<HTMLTextAreaElement>(null);
   const isNew = (x: string) => x.trim() !== '' && x.trim() !== text;
   useLayoutEffect(() => {
@@ -57,8 +57,8 @@ export function NoteForm({ label, text, onSave, onDelete, onClose }: { label: st
       </label>
       <div class="buttons">
         <button type="button" class="button" onClick={() => close()}>Cancel</button>
-        <button class="button main" disabled={!value.trim()}>Save note</button>
-        {onDelete && <button type="button" class="link delete-text" onClick={() => close(onDelete)}>Delete</button>}
+        <button class="button main" disabled={!value.trim()}>{save}</button>
+        {onDelete && <button type="button" class={`link${remove === 'Delete' ? ' delete-text' : ''}`} onClick={() => close(onDelete)}>{remove}</button>}
       </div>
     </form>
   );

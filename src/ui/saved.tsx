@@ -1,12 +1,13 @@
 import { isDone, type AppData } from './data';
 import { minutes, videoCount } from './format';
 import { noteCount } from './notes';
+import { finishedNow } from './week';
 import { Icon, Row, Source } from './parts';
 
 /** Videos kept for later, newest first. */
-export function SavedList({ app, onOpen, onHistory, onNotes }: { app: AppData; onOpen: (id: string) => void; onHistory: () => void; onNotes: () => void }) {
+export function SavedList({ app, onOpen, now, onHistory, onNotes, onWeek }: { app: AppData; onOpen: (id: string) => void; now: () => number; onHistory: () => void; onNotes: () => void; onWeek: () => void }) {
   const { saved, videos, places } = app.data;
-  const notes = noteCount(app.data), watched = app.data.history.size;
+  const notes = noteCount(app.data), week = finishedNow(app.data, now()), watched = app.data.history.size;
   const known = saved.flatMap((s) => videos.get(s.id) ?? []);
   const unfinished = [...places.values()].sort((a, b) => b.when - a.when).flatMap((p) => videos.get(p.id) ?? [])
     .filter((v) => !app.data.removed.has(v.id) && !isDone(app.data, v.id));
@@ -15,6 +16,7 @@ export function SavedList({ app, onOpen, onHistory, onNotes }: { app: AppData; o
     <section class="page" aria-label="Saved videos">
       <h1>Saved</h1>
       <ul class="lists">
+        <li><button onClick={onWeek}><Icon name="week" /><b>Your week</b><span class="quiet">{week ? `${week} finished` : 'Nothing yet'}</span><Icon name="on" /></button></li>
         <li><button onClick={onHistory}><Icon name="history" /><b>History</b><span class="quiet">{watched ? videoCount(watched) : 'None yet'}</span><Icon name="on" /></button></li>
         <li><button onClick={onNotes}><Icon name="note" /><b>Notes</b><span class="quiet">{notes ? `${notes} ${notes === 1 ? 'note' : 'notes'}` : 'None yet'}</span><Icon name="on" /></button></li>
       </ul>
