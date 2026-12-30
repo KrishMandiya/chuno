@@ -52,7 +52,12 @@ const newChoice = (c: ChannelChoice | OldChoice): ChannelChoice => { if ('subjec
 
 export type Store = Awaited<ReturnType<typeof openStore>>;
 
-export async function openStore(name = 'focus-feed') {
+/** What a person made or chose. */
+const MADE = ['settings', 'paths', 'places', 'history', 'written', 'revise', 'saved', 'removed', 'courses', 'topics', 'found', 'choices', 'subjects', 'edits'] as const;
+type Made = (typeof MADE)[number];
+
+/** `quick` is localStorage: it keeps at once, also when the app is closed in the same moment. The browser can drop what the database has not finished. */
+export async function openStore(name = 'focus-feed', quick?: Storage) {
   let deleted = false, tell = () => {};
   const db = await openDB<Tables>(name, 10, {
     upgrade(d, from, _to, tx) {
@@ -90,15 +95,36 @@ export async function openStore(name = 'focus-feed') {
       if (wanted === null) { deleted = true; tell(); }
     },
   });
-  /** What a person made or chose. It is finished at once, so a change is not lost when the app is closed right after it. */
-  type Made = 'settings' | 'paths' | 'places' | 'history' | 'written' | 'revise' | 'saved' | 'removed' | 'courses' | 'topics' | 'found' | 'choices' | 'subjects' | 'edits';
-  async function putNow<T extends Made>(table: T, value: Tables[T]['value'], key?: Tables[T]['key']): Promise<void> {
+  /* A change of the person is first copied to `quick`. The copy goes when the database has the change. */
+  const FRONT = `${name}.now.`;
+  interface Copy { value?: unknown; key?: string; gone?: string }
+  const copies = (table = '') => Array.from({ length: quick?.length ?? 0 }, (_, i) => quick!.key(i)!).filter((k) => k.startsWith(FRONT + table));
+  function dropCopies(table?: Made) { try { for (const k of copies(table && `${table}|`)) quick!.removeItem(k); } catch { /* it was never allowed to keep anything */ } }
+  async function withCopy(table: Made, id: string, copy: Copy, work: () => Promise<void>): Promise<void> {
+    const at = `${FRONT}${table}|${id}`, text = JSON.stringify(copy);
+    try { if (!deleted) quick?.setItem(at, text); } catch { /* the database alone is enough */ }
+    await work();
+    try { if (quick?.getItem(at) === text) quick.removeItem(at); } catch { /* as above */ }
+  }
+  /** What was still on its way when the app was closed. */
+  for (const at of (() => { try { return copies(); } catch { return []; } })()) {
+    try {
+      const table = MADE.find((t) => at.startsWith(`${FRONT}${t}|`)), copy: Copy = JSON.parse(quick!.getItem(at)!);
+      if (table && copy.gone !== undefined) await db.delete(table, copy.gone);
+      else if (table && copy.value) await db.put(table, copy.value as never, copy.key);
+    } catch { /* a damaged copy */ }
+    quick!.removeItem(at);
+  }
+  /** It is finished at once, so a change is not lost when the app is closed right after it. */
+  const putNow = <T extends Made>(table: T, value: Tables[T]['value'], key?: Tables[T]['key']) => withCopy(table, String(key ?? ('subject' in value && table === 'paths' ? value.subject : (value as { id: string }).id)), { value, ...(key === undefined ? {} : { key }) }, () => write(table, value, key));
+  async function write<T extends Made>(table: T, value: Tables[T]['value'], key?: Tables[T]['key']): Promise<void> {
     const tx = db.transaction(table, 'readwrite');
     const put = tx.store.put(value, key);
     tx.commit();
     await Promise.all([put, tx.done]);
   }
-  async function deleteNow<T extends Made>(table: T, key: Tables[T]['key']): Promise<void> {
+  const deleteNow = <T extends Made>(table: T, key: Tables[T]['key']) => withCopy(table, key, { gone: key }, () => erase(table, key));
+  async function erase<T extends Made>(table: T, key: Tables[T]['key']): Promise<void> {
     const tx = db.transaction(table, 'readwrite');
     const gone = tx.store.delete(key);
     tx.commit();
@@ -116,7 +142,7 @@ export async function openStore(name = 'focus-feed') {
   return {
     name,
     /** Everything on this device. Afterwards this store cannot be used any more. */
-    async deleteAll() { deleted = true; db.close(); await deleteDB(name); },
+    async deleteAll() { deleted = true; dropCopies(); db.close(); await deleteDB(name); },
     /** Was everything deleted, here or in another window? Then nothing may be written any more. */
     wasDeleted: () => deleted,
     /** Called when another window deletes everything. */
@@ -170,6 +196,7 @@ export async function openStore(name = 'focus-feed') {
     saveWatched: (w: Watched) => putNow('history', w),
     forgetWatched: (id: string) => deleteNow('history', id),
     async clearHistory() {
+      dropCopies('history');
       const tx = db.transaction('history', 'readwrite'), gone = tx.store.clear();
       tx.commit();
       await Promise.all([gone, tx.done]);

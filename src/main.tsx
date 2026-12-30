@@ -12,7 +12,7 @@ import './ui/style.css';
 import { createClient } from './youtube/client';
 
 const root = document.getElementById('app')!, system = createSystem();
-openStore().then(
+Promise.resolve().then(() => openStore('focus-feed', localStorage)).then(
   (store) => render(
     <Safe onBackup={() => downloadBackup(store, Date.now())} onReload={() => location.reload()}>
       <App store={store} makeClient={(key) => createClient({ key, store })} mountPlayer={mountPlayer} quick={localStorage} now={Date.now} system={system} />
