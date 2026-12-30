@@ -2,16 +2,15 @@ import { useEffect, useRef, useState } from 'preact/hooks';
 import { downloadBackup } from '../backup/download';
 import { readBackup, replacedBy, restoreBackup, type Backup } from '../backup/file';
 import type { Store } from '../store/db';
-import { listed } from './format';
+import { dayOf, listed, videoCount } from './format';
 
-const day = (at: number) => new Date(at).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
 const BIGGEST = 5_000_000; // a real one is far below 1 MB
 const WRONG = { other: 'This is not a Chuno backup. Choose the file whose name starts with chuno-backup.', newer: 'This backup was made by a newer version of Chuno. Close the app, open it again, and try once more.' };
 
 /** "2 courses, 14 finished videos and 1 saved video". Everything that will be written is named. */
 function inside(b: Backup): string {
   const count = (n: number, one: string) => (n ? [`${n} ${one}${n === 1 ? '' : 's'}`] : []);
-  const parts = [...count(b.mine.length, 'own subject'), ...count(b.courses.length, 'course'), ...count(new Set(b.paths.flatMap((p) => p.done)).size, 'finished video'), ...count(b.saved.length, 'saved video'), ...count(b.topics.length, 'topic'),
+  const parts = [...count(b.mine.length, 'own subject'), ...count(b.courses.length, 'course'), ...count(new Set(b.paths.flatMap((p) => p.done)).size, 'finished video'), ...count(b.saved.length, 'saved video'), ...(b.history.length ? [`${videoCount(b.history.length)} in History`] : []), ...count(b.topics.length, 'topic'),
     ...count(b.edits.length, 'changed subject'), ...count(b.channels.filter((c) => c.choice === 'trusted').length, 'trusted channel'), ...count(b.channels.filter((c) => c.choice === 'hidden').length, 'hidden channel'), ...count(b.removed.length, 'removed video'), ...count(b.places.length, 'started video')];
   if (Object.keys(b.settings).length) parts.push(parts.length ? 'settings' : 'only settings');
   return parts.length ? parts.join(', ').replace(/, ([^,]*)$/, ' and $1') : 'nothing that Chuno can use';
@@ -79,7 +78,7 @@ export function BackupPart({ store, now, onRestored }: { store: Store; now: () =
         {chosen && (
           <div class="panel large ask" role="group" aria-label="Restore this backup">
             <h3>Restore this backup?</h3>
-            <p>{`${chosen.b.madeAt ? `From ${day(chosen.b.madeAt)}: ` : ''}${inside(chosen.b)}.`}</p>
+            <p>{`${chosen.b.madeAt ? `From ${dayOf(chosen.b.madeAt)}: ` : ''}${inside(chosen.b)}.`}</p>
             {chosen.b.cut && <p>This file holds more than Chuno can use, so a part of it is left out.</p>}
             <p>{effect(chosen.replaced)}</p>
             <p class="quiet">Only restore a file that you made yourself.</p>
@@ -91,7 +90,7 @@ export function BackupPart({ store, now, onRestored }: { store: Store; now: () =
         )}
         {said && <p role="status">{said}</p>}
       </div>
-      {loaded && <p class="quiet">{last === null ? 'No backup made on this device yet.' : `Last backup: ${day(last)}`}</p>}
+      {loaded && <p class="quiet">{last === null ? 'No backup made on this device yet.' : `Last backup: ${dayOf(last)}`}</p>}
     </div>
   );
 }

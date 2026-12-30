@@ -5,9 +5,10 @@ import { NOT_LOADED, type MountPlayer } from '../player/player';
 import type { ComponentChildren } from 'preact';
 import type { Video } from '../types';
 import { pathOf, type AppData } from './data';
+import { About } from './about';
 import { ChannelRow } from './channels';
 import { Topics } from './topics';
-import { clock, minutes } from './format';
+import { clock, minutes, uploaded } from './format';
 import { Icon, Row } from './parts';
 import { ToCourse } from './to-course';
 
@@ -20,6 +21,7 @@ interface WatchProps {
   video: Video;
   mountPlayer: MountPlayer;
   loadChapters: (id: string) => Promise<void>;
+  loadAbout: (id: string) => Promise<string>;
   backText: string;
   /** Set when the video was opened from a course. */
   course?: { name: string; lessons: Video[] };
@@ -34,7 +36,7 @@ interface WatchProps {
   onTrusted: () => void;
 }
 
-export function Watch({ app, video, mountPlayer, loadChapters, backText, course, offer, onBack, onOpen, onDone, onTooHard, onNotUseful, onTrusted }: WatchProps) {
+export function Watch({ app, video, mountPlayer, loadChapters, loadAbout, backText, course, offer, onBack, onOpen, onDone, onTooHard, onNotUseful, onTrusted }: WatchProps) {
   const { data } = app;
   const [start] = useState(() => data.places.get(video.id)?.at ?? 0);
   const [large, setLarge] = useState(false);
@@ -125,7 +127,7 @@ export function Watch({ app, video, mountPlayer, loadChapters, backText, course,
             {trouble && <p class="trouble" role="alert"><span>{trouble}</span> <a href={`https://www.youtube.com/watch?v=${video.id}`} target="_blank" rel="noopener">Open it on YouTube</a></p>}
             {course && lesson >= 0 ? <span class="tag">{`Lesson ${lesson + 1} of ${course.lessons.length} in ${course.name}`}</span> : isMain && <span class="tag">Main lesson</span>}
             <h1>{video.title}</h1>
-            <ChannelRow app={app} video={video} detail={`${minutes(video.seconds)}${start ? `. Continues from ${clock(start)}` : ''}`} onTrusted={onTrusted} />
+            <ChannelRow app={app} video={video} detail={`${minutes(video.seconds)}. Uploaded ${uploaded(video.published)}${start ? `. Continues from ${clock(start)}` : ''}`} onTrusted={onTrusted} />
             <div class="acts">
               <button class="button main" onClick={leave(onDone)}><Icon name="tick" />Done</button>
               <div class="more" role="group" aria-label="More for this video">
@@ -138,10 +140,11 @@ export function Watch({ app, video, mountPlayer, loadChapters, backText, course,
             {choosing && <ToCourse app={app} video={video} />}
             {offer}
             <Topics video={video} at={at} load={loadChapters} onJump={(s) => { jumpTo.current(s); screen.current?.scrollTo?.(0, 0); }} />
+            <About id={video.id} load={loadAbout} />
             {next && (
               <>
                 <h2>{course ? 'Next lesson' : 'Next main lesson'}</h2>
-                <Row video={next} place={data.places.get(next.id)} detail={`${next.channelTitle}, ${minutes(next.seconds)}`} onOpen={onOpen} />
+                <Row dated video={next} place={data.places.get(next.id)} detail={`${next.channelTitle}, ${minutes(next.seconds)}`} onOpen={onOpen} />
               </>
             )}
           </div>

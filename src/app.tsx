@@ -20,6 +20,7 @@ import { EditStep, EditSubject } from './ui/edit-subject';
 import { ChannelsScreen } from './ui/channels';
 import { CourseScreen, courseState, OwnCourseScreen, ownState } from './ui/courses';
 import type { ExploreState } from './ui/explore';
+import { HistoryScreen } from './ui/history';
 import { Home, type FeedName, type Tab } from './ui/home';
 import { Line, Message, PROBLEMS, siteAddress } from './ui/message';
 import { isPart, SettingsPart, type Part } from './ui/parts-of-settings';
@@ -47,7 +48,7 @@ export interface AppProps {
   system: System;
 }
 /** What is open on top of Home. Kept in the browser history, so the phone's Back works. */
-type Over = { watch: string; course?: string } | { course: string; add?: true } | { settings: true; channels?: true; part?: Part } | OverSubjects | null;
+type Over = { watch: string; course?: string; history?: true } | { history: true } | { course: string; add?: true } | { settings: true; channels?: true; part?: Part } | OverSubjects | null;
 /**
  * The list of subjects, opened from Home or from Settings. A new subject is made in 3 parts. When one is edited, `inside` is
  * open on top: one of its steps, the lessons to add to that step, or its teachers. `direct`: there is no list below.
@@ -62,10 +63,11 @@ const isGone = (o: OverSubjects) => o.form !== undefined && o.form !== 'new' && 
 type Dialog = { steps: SubjectId } | { opened: Opened } | { remind: ReturnType<typeof pickOne> } | null;
 
 const readOver = (state: unknown): Over => {
-  const s = state as { watch?: unknown; course?: unknown; add?: unknown; settings?: unknown; channels?: unknown; subjects?: unknown; direct?: unknown; form?: unknown; part?: unknown; step?: unknown; inside?: unknown } | null;
+  const s = state as { watch?: unknown; course?: unknown; add?: unknown; history?: unknown; settings?: unknown; channels?: unknown; subjects?: unknown; direct?: unknown; form?: unknown; part?: unknown; step?: unknown; inside?: unknown } | null;
   if (s?.subjects === true) return { subjects: true, ...(s.settings === true ? { settings: true } : {}), ...(typeof s.form === 'string' ? { form: s.form as 'new' | SubjectId } : {}), ...(s.part === 2 || s.part === 3 ? { part: s.part } : {}), ...(s.direct === true ? { direct: true } : {}), ...(typeof s.step === 'string' ? { step: s.step } : {}), ...(s.inside === 'lessons' || s.inside === 'teachers' ? { inside: s.inside } : {}) };
   const course = typeof s?.course === 'string' ? { course: s.course } : {};
-  if (typeof s?.watch === 'string') return { watch: s.watch, ...course };
+  if (typeof s?.watch === 'string') return { watch: s.watch, ...course, ...(s.history === true ? { history: true as const } : {}) };
+  if (s?.history === true) return { history: true };
   return 'course' in course ? { course: course.course!, ...(s?.add === true ? { add: true as const } : {}) } : s?.settings === true ? { settings: true, ...(s.channels === true ? { channels: true as const } : {}), ...(isPart(s.part) ? { part: s.part } : {}) } : null;
 };
 
@@ -94,6 +96,7 @@ export function App({ store, makeClient, mountPlayer, quick, now, system }: AppP
 
   useEffect(watchMouse, []);
   useEffect(() => store.onDeleted(system.restart), [store, system]); // everything was deleted in another window
+  const about = useRef(new Map<string, Promise<string>>()); // descriptions, kept until the app is closed
   const finding = useRef(new Map<string, Promise<number | Problem>>()); // searches for steps that are running
 
   /* Moving between screens */
@@ -117,9 +120,10 @@ export function App({ store, makeClient, mountPlayer, quick, now, system }: AppP
     // A lesson and Add lessons open on top of their course, so Back returns to the course.
     const now = overNow.current;
     const onCourse = now && !('watch' in now) && 'course' in now && !now.add && ('watch' in next || 'add' in next);
+    const onHistory = now && 'history' in now && !('watch' in now) && 'watch' in next;
     const inSubjects = now && 'subjects' in now && 'subjects' in next && depthOf(next) > depthOf(now);
     const onSettings = now && 'settings' in now && !('subjects' in now) && !now.channels && !now.part && ('channels' in next || 'part' in next || 'subjects' in next); // the same for these lists
-    if (overNow.current && !onCourse && !onSettings && !inSubjects) history.replaceState(next, ''); else history.pushState(next, '');
+    if (overNow.current && !onCourse && !onHistory && !onSettings && !inSubjects) history.replaceState(next, ''); else history.pushState(next, '');
     setToast(null);
     setOver(next);
   };
@@ -297,10 +301,22 @@ export function App({ store, makeClient, mountPlayer, quick, now, system }: AppP
     }
   };
 
-  const loadChapters = async (id: string) => {
-    const answer: { items?: { snippet?: { description?: string } }[] } = await makeClient(data.settings!.key).get('videos', { part: 'snippet', id });
-    app.setChapters(id, readChapters(answer.items?.[0]?.snippet?.description, app.current().videos.get(id)?.seconds ?? 0));
+  /** What the creator wrote under a video. The topics in it are kept, when they were not read before. */
+  const loadAbout = (id: string): Promise<string> => {
+    const known = about.current.get(id);
+    if (known) return known;
+    const asked = askAbout(id);
+    about.current.set(id, asked);
+    asked.catch(() => about.current.delete(id));
+    return asked;
   };
+  const askAbout = async (id: string) => {
+    const answer: { items?: { snippet?: { description?: string } }[] } = await makeClient(data.settings!.key).get('videos', { part: 'snippet', id });
+    const text = answer.items?.[0]?.snippet?.description ?? '', v = app.current().videos.get(id);
+    if (v && !v.chapters) app.setChapters(id, readChapters(text, v.seconds));
+    return text;
+  };
+  const loadChapters = async (id: string) => { await loadAbout(id); };
 
   /* Messages */
   const current: Problem | null = online ? problem : 'offline';
@@ -330,7 +346,7 @@ export function App({ store, makeClient, mountPlayer, quick, now, system }: AppP
   const ownCourse = over && 'course' in over ? data.courses.find((c) => c.id === over.course) : undefined;
   const adding = over !== null && 'add' in over;
   const from = course ? { name: course.name, lessons: courseState(data, course).lessons } : ownCourse && { name: ownCourse.name, lessons: ownState(data, ownCourse).lessons };
-  const openLesson = (id: string) => open({ watch: id, ...(over && 'course' in over ? { course: over.course } : {}) });
+  const openLesson = (id: string) => open({ watch: id, ...(over && 'course' in over ? { course: over.course } : {}), ...(over && 'history' in over ? { history: true } : {}) });
   const shortsOn = data.settings.shorts !== false;
   const covered = over !== null;
   const listOver = over && 'subjects' in over ? over : null;
@@ -376,7 +392,7 @@ export function App({ store, makeClient, mountPlayer, quick, now, system }: AppP
           />
         </div>
         {page === 'shorts' && shortsOn && !watching && <Shorts app={app} today={today} mountPlayer={mountPlayer} onOpen={(v) => openFound(v)} />}
-        {page === 'saved' && <SavedList app={app} onOpen={openVideo} />}
+        {page === 'saved' && <SavedList app={app} onOpen={openVideo} onHistory={() => open({ history: true })} />}
         <nav class="dock" aria-label="Menu">
           <button aria-current={page === 'home' ? 'page' : undefined} onClick={() => goPage('home')}><Icon name="home" />Home</button>
           {shortsOn && <button aria-current={page === 'shorts' ? 'page' : undefined} onClick={() => goPage('shorts')}><Icon name="shorts" />Shorts</button>}
@@ -392,9 +408,10 @@ export function App({ store, makeClient, mountPlayer, quick, now, system }: AppP
           onRemove={(id) => { app.removeLesson(ownCourse.id, id); say('Removed from this course.'); }} onDelete={() => back(() => { app.deleteCourse(ownCourse.id); say(`${ownCourse.name} is deleted.`, false); })}
         />
       )}
+      {over && 'history' in over && <HistoryScreen app={app} now={now} covered={watching !== undefined} onBack={() => back()} onOpen={openLesson} onRemoved={() => say('Removed from History.')} onCleared={() => say('History is cleared.', false)} />}
       {watching && (
         <Watch
-          key={watching.id} app={app} video={watching} mountPlayer={mountPlayer} loadChapters={loadChapters} backText={from ? 'Back to the course' : BACK[page]} course={from} offer={offer?.id === watching.id && <AddTopic app={app} offer={offer} now={now} onAdd={addTopic} />} onBack={() => back()} onOpen={openLesson}
+          key={watching.id} app={app} video={watching} mountPlayer={mountPlayer} loadChapters={loadChapters} loadAbout={loadAbout} backText={from ? 'Back to the course' : over && 'history' in over ? 'Back to History' : BACK[page]} course={from} offer={offer?.id === watching.id && <AddTopic app={app} offer={offer} now={now} onAdd={addTopic} />} onBack={() => back()} onOpen={openLesson}
           onDone={() => back(() => done(watching.id))} onTrusted={() => void update()}
           onTooHard={() => back(() => { app.tooHard(watching.id); say('Removed. Showing easier videos.'); window.scrollTo(0, 0); })}
           onNotUseful={() => back(() => { app.notUseful(watching.id, ownCourse?.id); say(ownCourse ? 'Removed from this course and your feed.' : 'Removed from your feed.'); })}
@@ -432,7 +449,7 @@ export function App({ store, makeClient, mountPlayer, quick, now, system }: AppP
       {dialog && 'opened' in dialog && (
         <OpenedSheet
           app={app} opened={dialog.opened} onClose={() => setDialog(null)}
-          onShow={() => { setTab(dialog.opened.subject); setPage('home'); setDialog(null); window.scrollTo(0, 0); }}
+          onShow={() => { const show = () => { setTab(dialog.opened.subject); setPage('home'); setDialog(null); window.scrollTo(0, 0); }; if (over) back(show); else show(); }}
           onUndo={() => { app.undo(); setDialog(null); }}
         />
       )}

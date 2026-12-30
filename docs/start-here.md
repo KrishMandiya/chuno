@@ -12,6 +12,8 @@ You need an Android phone or a computer with Chrome, a Google account, and about
 ## Good to know
 
 - **Done** marks a lesson as finished. When all main lessons of a step are finished, the next step opens.
+- **Saved, History** lists what you watched, by day.
+- **Files and links** under a video has the code and notes the teacher shares. They open outside Chuno.
 - **+** at the top of Home changes everything about your subjects: their steps, lessons and teachers.
 - **Settings, Backup** saves your progress to a file. Chuno has no account, so only you can keep it safe.
 - **Settings, Status** shows if everything works, and starts a new version of the app.

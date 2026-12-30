@@ -388,3 +388,30 @@ form { display: grid; gap: 14px; justify-items: start; }
 .topics-note { margin-top: 26px; }
 /* On a phone the video stays in view while a person looks through the topics. */
 @media (max-width: 700px) { .watch:not(.max) .player { position: sticky; top: 0; z-index: 1; } }
+
+/* History: a row in Saved, and a screen of its own */
+.to-history { display: flex; align-items: center; gap: 12px; width: calc(100% - 32px); min-height: 56px; margin: 0 16px 24px; padding: 8px 14px 8px 16px; background: var(--soft); border-radius: 18px; }
+.to-history .quiet { flex: 1; text-align: right; }
+.to-history svg:last-child { width: 20px; height: 20px; color: var(--faint); }
+.history .find { grid-template-columns: minmax(0, 1fr); padding-bottom: 0; }
+.history > .find + .quiet { padding-top: 20px; }
+.history h2 { padding: 26px 20px 12px; }
+.history > .link { margin: 18px 20px 0; }
+.history .clear { margin: 28px 16px 0; width: calc(100% - 32px); }
+.removable { display: grid; grid-template-columns: minmax(0, 1fr) 44px; gap: 4px; align-items: center; margin-right: -10px; }
+.removable .row { grid-template-columns: 116px minmax(0, 1fr); gap: 12px; }
+.removable .round { width: 44px; color: var(--quiet); }
+.when { white-space: nowrap; }
+
+/* Files and the description under a video */
+.files { list-style: none; padding: 0; background: var(--soft); border-radius: 20px; }
+.files li + li { border-top: 1px solid var(--line); margin-left: 52px; }
+.files li + li a { margin-left: -52px; }
+.files a { display: flex; align-items: center; gap: 12px; min-height: 60px; padding: 9px 16px; color: var(--ink); text-decoration: none; }
+.files svg { color: var(--main); }
+.files span { min-width: 0; }
+.files b { font-weight: 600; line-height: 1.25; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+.files .quiet { display: block; font-size: 14px; line-height: 1.35; }
+.files-note { margin-top: 10px; }
+.description { margin-top: 6px; white-space: pre-wrap; font-size: 15px; }
+.description a { display: inline-block; padding: 5px 0; } /* a line of its own is easier to tap */

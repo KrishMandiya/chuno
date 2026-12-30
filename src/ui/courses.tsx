@@ -111,7 +111,7 @@ export function Courses({ app, shown, onCourse, onOpen }: { app: AppData; shown:
         <>
           <h2>In one long video</h2>
           <div class="feed">
-            {full.slice(0, all ? undefined : FIRST).map((v) => <Row key={v.id} video={v} place={data.places.get(v.id)} detail={`${v.channelTitle}, ${minutes(v.seconds)}`} onOpen={() => onOpen(v)} />)}
+            {full.slice(0, all ? undefined : FIRST).map((v) => <Row key={v.id} dated video={v} place={data.places.get(v.id)} detail={`${v.channelTitle}, ${minutes(v.seconds)}`} onOpen={() => onOpen(v)} />)}
           </div>
           {!all && full.length > FIRST && <button class="link" onClick={() => setAll(true)}>Show all {full.length} long courses</button>}
         </>

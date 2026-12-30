@@ -17,6 +17,7 @@ Checked on 25 December 2026 against YouTube's [Developer Policies](https://devel
 | Name YouTube wherever its videos are shown | "Videos and pictures from YouTube" above every list |
 | Look up if a video is made for kids, and do not track its viewers | `madeForKids` chooses YouTube's privacy-enhanced player. Chuno itself never tracks |
 | No numbers made out of YouTube's data | Teachers have words such as "Many of their new videos fit", marked as Chuno's guess |
+| Show what YouTube gives without changing it | The full description is shown word for word. "Files and links" is a list from it. Descriptions are not saved |
 | Say what the app leaves out, and that YouTube did not decide that | Under the results of a search |
 | Never put a key into open code or share it | The key stays in the browser. `scripts/publish.mjs` looks for keys before every release |
 | Not a copy of YouTube: it must add something of its own | Learning steps, chosen lessons, courses, no endless suggestions |

@@ -6,12 +6,13 @@ import { isWithout, offFeed, withChannels } from '../feed/channels';
 import { allDone, currentStep, finish, goTo, jumpTo, keepPlace, mainsFor, NEED, newPath, nextStepId, stepIndex } from '../feed/path';
 import { judge } from '../feed/judge';
 import { mayEnter, placeVideo } from '../feed/place';
-import type { Places } from '../player/place';
+import { isSameDay } from '../history/build';
+import { MIN_SECONDS, type Places } from '../player/place';
 import type { Playlist, Saved, Store, TopicVideos } from '../store/db';
 import { freeId } from '../store/ids';
 import { follow } from '../subjects/followed';
 import { changeSteps, isOriginal, knowSubjects, originalName, type Shape, type StepChange } from '../subjects/edit';
-import type { ChannelChoice, Chapter, Lang, OwnCourse, OwnId, OwnSubject, PathState, Place, ReadyId, Settings, Step, SubjectEdit, SubjectId, Topic, Video } from '../types';
+import type { ChannelChoice, Chapter, Lang, OwnCourse, OwnId, OwnSubject, PathState, Place, ReadyId, Settings, Step, SubjectEdit, SubjectId, Topic, Video, Watched } from '../types';
 
 export interface Data {
   settings: Settings | null;
@@ -28,6 +29,8 @@ export interface Data {
   /** Those, and chosen lessons of hidden teachers: other main lessons take their place. */
   gone: Set<string>;
   places: Map<string, Place>;
+  /** What was watched, without Shorts. */
+  history: Map<string, Watched>;
   saved: Saved[];
   /** Goes up when the feed must be built again. Otherwise the feed stays still while scrolling. */
   version: number;
@@ -46,7 +49,7 @@ export interface Data {
 const ours = new Set(CHANNELS.map((c) => c.id));
 const isOurs = (id: string) => ours.has(id);
 /** What Undo puts back. */
-interface Before extends Pick<Data, 'paths' | 'refused' | 'topics'> { lesson?: { course: string; id: string; at: number }; hidden?: string; place?: Place; shape?: { id: SubjectId; shape: Shape; path: PathState } }
+interface Before extends Pick<Data, 'paths' | 'refused' | 'topics'> { lesson?: { course: string; id: string; at: number }; hidden?: string; place?: Place; watched?: { id: string; old?: Watched }; shape?: { id: SubjectId; shape: Shape; path: PathState } }
 export interface Opened { subject: SubjectId; from: string }
 export type AppData = NonNullable<ReturnType<typeof useAppData>>;
 
@@ -96,17 +99,17 @@ function hideOff(d: Data): Data {
 /** Every video in its subject. */
 const inSubjects = (d: Pick<Data, 'channels' | 'settings' | 'mine' | 'edits'>, videos: Iterable<Video>): Map<string, Video> => new Map(withChannels([...videos], d.channels, d.settings?.subjects ?? ['ai'], d.mine, d.edits).map((v) => [v.id, v]));
 
-type Own = Pick<Data, 'settings' | 'paths' | 'refused' | 'places' | 'saved' | 'topics' | 'courses' | 'channels' | 'mine' | 'edits'>;
+type Own = Pick<Data, 'settings' | 'paths' | 'refused' | 'places' | 'history' | 'saved' | 'topics' | 'courses' | 'channels' | 'mine' | 'edits'>;
 /** Reads everything the person made or chose. */
 async function loadOwn(store: Store, places: Places): Promise<Own> {
-  const [saveds, paths, refused, placeMap, saved, topics, courses, channels, mine, edits] = await Promise.all([store.settings(), store.paths(), store.removed(), places.load(), store.saved(), store.topics(), store.courses(), store.choices(), store.subjects(), store.edits()]);
+  const [saveds, paths, refused, placeMap, history, saved, topics, courses, channels, mine, edits] = await Promise.all([store.settings(), store.paths(), store.removed(), places.load(), store.history(), store.saved(), store.topics(), store.courses(), store.choices(), store.subjects(), store.edits()]);
   const subjects = saveds?.subjects.filter((id) => SUBJECTS.some((s) => s.id === id) || mine.some((s) => s.id === id)) ?? [];
-  return { settings: saveds && { ...saveds, subjects }, paths, refused, places: placeMap, saved, topics, courses, channels, mine, edits };
+  return { settings: saveds && { ...saveds, subjects }, paths, refused, places: placeMap, history: new Map(history.map((w) => [w.id, w])), saved, topics, courses, channels, mine, edits };
 }
 const inRow = <T,>(list: Iterable<T>, key: (x: T) => string): T[] => [...list].sort((a, b) => (key(a) < key(b) ? -1 : 1));
 const idOf = (x: { id: string }) => x.id;
 /** The same text for the same things, in whatever order they were read. */
-const printOf = (o: Own): string => JSON.stringify([o.settings, inRow(o.paths, (p) => p.subject), [...o.refused].sort(), ...[o.places.values(), o.saved, o.topics, o.courses, o.channels, o.mine, o.edits].map((list) => inRow<{ id: string }>(list, idOf))]);
+const printOf = (o: Own): string => JSON.stringify([o.settings, inRow(o.paths, (p) => p.subject), [...o.refused].sort(), ...[o.places.values(), o.history.values(), o.saved, o.topics, o.courses, o.channels, o.mine, o.edits].map((list) => inRow<{ id: string }>(list, idOf))]);
 
 /** Reads everything that is saved on this device. */
 async function loadAll(store: Store, places: Places): Promise<Data> {
@@ -138,7 +141,7 @@ export function useAppData(store: Store, places: Places, now: () => number) {
 
   const actions = useMemo(() => {
     const d = () => latest.current!;
-    const keep = (more: Pick<Before, 'lesson' | 'hidden' | 'place' | 'shape'> = {}) => { before.current = { paths: d().paths, refused: d().refused, topics: d().topics, ...more }; };
+    const keep = (more: Pick<Before, 'lesson' | 'hidden' | 'place' | 'watched' | 'shape'> = {}) => { before.current = { paths: d().paths, refused: d().refused, topics: d().topics, ...more }; };
     const saveCourse = (c: OwnCourse) => {
       void store.saveCourse(c);
       change({ courses: d().courses.some((x) => x.id === c.id) ? d().courses.map((x) => (x.id === c.id ? c : x)) : [c, ...d().courses] });
@@ -167,6 +170,14 @@ export function useAppData(store: Store, places: Places, now: () => number) {
       change({ paths: [...d().paths.filter((x) => x.subject !== p.subject), p] }, rebuild);
     };
     const withoutPlace = (id: string) => { places.forget(id); const next = new Map(d().places); next.delete(id); change({ places: next }); };
+    const saveWatched = (w: Watched) => { void store.saveWatched(w); change({ history: new Map(d().history).set(w.id, w) }); };
+    const forgetWatched = (id: string) => { void store.forgetWatched(id); const history = new Map(d().history); history.delete(id); change({ history }); };
+    /** Called every few seconds while a video plays, so it only writes when something is new. */
+    const watched = (id: string) => {
+      const old = d().history.get(id), at = now();
+      if (old && isSameDay(old.when, at) && ![...d().history.values()].some((w) => w.when > old.when)) return;
+      saveWatched({ ...old, id, when: at });
+    };
     const refuse = (id: string) => { void store.remove(id); withoutPlace(id); change({ refused: new Set([...d().refused, id]) }); };
     /** Teachers that a person chose. Ours are always known. */
     const chosenTeachers = (x: Pick<Data, 'channels' | 'mine'>) => new Set([...x.channels.filter((c) => c.choice === 'trusted').map((c) => c.id), ...x.mine.flatMap((s) => s.teachers.map((t) => t.id))]);
@@ -178,7 +189,7 @@ export function useAppData(store: Store, places: Places, now: () => number) {
       const next = { ...d(), ...patch }, now = chosenTeachers(next), left = [...chosenTeachers(d())].filter((id) => !now.has(id) && !isOurs(id));
       const videos = new Map(next.videos);
       if (left.length) {
-        const chosen = new Set([...d().saved.map((s) => s.id), ...d().places.keys(), ...d().courses.flatMap((c) => c.ids), ...(open ? [open] : [])]);
+        const chosen = new Set([...d().saved.map((s) => s.id), ...d().places.keys(), ...d().history.keys(), ...d().courses.flatMap((c) => c.ids), ...(open ? [open] : [])]);
         const stay: Video[] = [];
         for (const v of videos.values()) {
           if (!left.includes(v.channelId) || (v.picked && !isChosen(v.id))) continue;
@@ -242,7 +253,8 @@ export function useAppData(store: Store, places: Places, now: () => number) {
       done(id: string): Opened | null {
         const v = d().videos.get(id);
         if (!v) return null;
-        keep({ place: d().places.get(id) });
+        keep({ place: d().places.get(id), watched: { id, old: d().history.get(id) } });
+        saveWatched({ id, when: now(), doneAt: now() });
         const path = pathOf(d(), v.subject), own = savedPath(d(), v.subject).done;
         const r = finish(path, id, d().removed, d().settings!.langs, d().gone, placeVideo(v) === stepIndex(path));
         withoutPlace(id);
@@ -286,18 +298,23 @@ export function useAppData(store: Store, places: Places, now: () => number) {
         if (c && !c.ids.includes(old.lesson!.id)) saveCourse({ ...c, ids: c.ids.toSpliced(old.lesson!.at, 0, old.lesson!.id) });
         if (old.hidden) saveHidden((d().settings!.hidden ?? []).filter((x) => x !== old.hidden));
         for (const t of old.topics) if (!d().topics.includes(t)) void store.saveTopic(t);
-        const { place } = old;
+        const { place, watched: seen } = old;
+        if (seen) { if (seen.old) saveWatched(seen.old); else forgetWatched(seen.id); }
         if (place) places.restore(place);
         change({ ...(place ? { places: new Map(d().places).set(place.id, place) } : {}), paths, refused: old.refused, topics: old.topics, exploreVersion: d().exploreVersion + (old.topics === d().topics ? 0 : 1) }, moved);
       },
       remember(id: string, at: number) {
         const v = d().videos.get(id);
         if (!v) return;
+        if (at >= MIN_SECONDS) watched(id);
         const place = places.remember(id, at, v.seconds);
         const next = new Map(d().places);
         if (place) next.set(id, place); else next.delete(id);
         change({ places: next });
       },
+      /** Takes a video out of History. What was finished, and where it stopped, stays. */
+      forgetWatched(id: string) { keep({ watched: { id, old: d().history.get(id) } }); forgetWatched(id); },
+      clearHistory() { before.current = null; void store.clearHistory(); change({ history: new Map() }); },
       toggleSaved(id: string) {
         const has = d().saved.some((s) => s.id === id);
         const when = now();

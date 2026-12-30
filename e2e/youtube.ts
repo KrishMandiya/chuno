@@ -13,6 +13,8 @@ const UPLOADS: Partial<Record<string, string[]>> = {
 const PHOTO = ['Photoshop for beginners: your first hour', 'Photoshop layers explained', 'Selections and masks in Photoshop', 'Text effects in Photoshop', 'Colour correction in Photoshop', 'Advanced retouching in Photoshop'];
 const PHOTO_TEACHERS = ['Asha Designs', 'Pixel Path', 'Rohan Teaches Photo Editing Step by Step', 'Studio Notes', 'Learn With Meera', 'Edit Room'];
 const TITLES = ['Prompting idea', 'n8n for beginners', 'Claude Code tip', 'What is generative AI', 'NotebookLM trick', 'How to start video editing', 'Premiere Pro timeline', 'Sound design basics', 'A better hook', 'How I write a script', 'Storytelling rule'];
+/** What the pretend creators write under their videos. */
+const ABOUT = 'In this lesson we build a small project, step by step.\n\n0:00 Welcome\n10:00 The main idea\n40:00 Practice\n\nCode used in this lesson: https://github.com/example/practice-files\n📝 Notes 👉 https://drive.google.com/file/d/1aBcD/view?usp=sharing\nWorksheet for the practice part, with answers for every single question at the end: https://bit.ly/practice-sheet\n\nInstagram: https://www.instagram.com/example\nUse code SAVE20 for my course: https://shop.example.com/course?with=a-very-long-address-that-does-not-fit-on-one-line-of-a-phone';
 export const main = (s: ReadyId, step: number) => subject(s).steps[step]!.main;
 
 export class FakeYouTube {
@@ -63,7 +65,7 @@ export class FakeYouTube {
       return { id, snippet: { title: `${PHOTO[(k + t) % PHOTO.length]} ${k}`, description: '', tags: [], channelId: `UCphoto${t}`, channelTitle: PHOTO_TEACHERS[t], publishedAt: '2026-06-01T00:00:00Z', liveBroadcastContent: 'none', ...(t % 2 ? {} : { defaultAudioLanguage: 'hi' }) }, contentDetails: { duration: 'PT12M' }, status: { privacyStatus: 'public', embeddable: true } };
     }
     const c = CHANNELS.find((x) => x.id.slice(2, 8) === id.slice(0, 6)), n = Number(id.slice(6)) || 0;
-    return { id, snippet: { description: '0:00 Welcome\n10:00 The main idea\n40:00 Practice', title: c ? `${(UPLOADS[c.subjects[0]!] ?? TITLES)[n % (UPLOADS[c.subjects[0]!] ?? TITLES).length]} ${n}` : id.startsWith('other0') ? `What is generative AI ${n}` : id.startsWith('searched') ? `Sound design: Found on YouTube ${id.at(-1)}` : `Lesson ${id}`, tags: [], channelId: c?.id ?? 'UCother', channelTitle: c?.name ?? 'Another channel', publishedAt: '2026-06-01T00:00:00Z', liveBroadcastContent: 'none' }, contentDetails: { duration: c && n % 10 === 9 ? 'PT40S' : 'PT1H0M0S' }, status: { privacyStatus: 'public', embeddable: true } };
+    return { id, snippet: { description: ABOUT, title: c ? `${(UPLOADS[c.subjects[0]!] ?? TITLES)[n % (UPLOADS[c.subjects[0]!] ?? TITLES).length]} ${n}` : id.startsWith('other0') ? `What is generative AI ${n}` : id.startsWith('searched') ? `Sound design: Found on YouTube ${id.at(-1)}` : `Lesson ${id}`, tags: [], channelId: c?.id ?? 'UCother', channelTitle: c?.name ?? 'Another channel', publishedAt: '2026-06-01T00:00:00Z', liveBroadcastContent: 'none' }, contentDetails: { duration: c && n % 10 === 9 ? 'PT40S' : 'PT1H0M0S' }, status: { privacyStatus: 'public', embeddable: true } };
   }
 }
 

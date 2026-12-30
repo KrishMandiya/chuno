@@ -10,7 +10,7 @@ import { pacificDate } from '../youtube/usage';
 import { isHidden, type AppData } from './data';
 import { minutes } from './format';
 import { PROBLEMS, siteAddress } from './message';
-import { Icon, Picture, Source } from './parts';
+import { Detail, Icon, Picture, Source } from './parts';
 import { searchesLeft } from './search';
 import { lessonCount } from './to-course';
 
@@ -24,7 +24,7 @@ function Pick({ video, on, onToggle }: { video: Video; on: boolean; onToggle: ()
       <Picture video={video} />
       <span>
         <span class="title">{video.title}</span>
-        <span class="quiet">{`${video.channelTitle}, ${minutes(video.seconds)}`}</span>
+        <Detail text={`${video.channelTitle}, ${minutes(video.seconds)}`} of={video} />
       </span>
       <span class="mark"><Icon name={on ? 'tick' : 'plus'} /></span>
     </button>

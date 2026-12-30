@@ -109,6 +109,15 @@ export interface Place {
   when: number;
 }
 
+/** A video in History. */
+export interface Watched {
+  id: string;
+  /** When it was last watched. 0 for videos that were finished before the app kept days. */
+  when: number;
+  /** When it was finished. Not shown yet; a look at a whole week needs it. */
+  doneAt?: number;
+}
+
 /** Something a person wants to see in Explore, in their own words. */
 export interface Topic {
   id: string;

@@ -161,7 +161,7 @@ export async function runUpdate({ store, client, now, online, missing: wantMissi
     }
 
     for (const f of await store.found()) if (!others.has(f.id)) others.set(f.id, f); // also those opened while this update was running
-    const mine = [...[...(await store.places()), ...(await store.saved())].map((x) => x.id), ...(await store.courses()).flatMap((c) => c.ids)];
+    const mine = [...[...(await store.places()), ...(await store.saved()), ...(await store.history())].map((x) => x.id), ...(await store.courses()).flatMap((c) => c.ids)];
     for (const id of mine) wanted.add(id);
     const all = new Set([...have.keys(), ...mine.filter((id) => have.has(id) || due.length > 0 || wantMissing)]);
     await getDetails(some([...all].filter(isOld)));

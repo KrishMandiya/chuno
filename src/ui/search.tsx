@@ -74,7 +74,7 @@ export function SearchPage({ app, online, now, getUsage, searchAll, onOpen, onAd
 
   const row = (v: Video) => {
     const done = isDone(data, v.id);
-    return <Row key={v.id} video={v} place={data.places.get(v.id)} tag={done ? 'Done' : undefined} detail={`${v.channelTitle}, ${minutes(v.seconds)}`} onOpen={() => onOpen(v, offer)} />;
+    return <Row key={v.id} dated video={v} place={data.places.get(v.id)} tag={done ? 'Done' : undefined} detail={`${v.channelTitle}, ${minutes(v.seconds)}`} onOpen={() => onOpen(v, offer)} />;
   };
   const time = new Date(nextReset(now())).toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit' });
   const leftText = left === null ? '' : `${left} ${left === 1 ? 'search' : 'searches'} left today`;

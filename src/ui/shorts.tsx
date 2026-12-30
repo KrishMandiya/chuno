@@ -6,7 +6,7 @@ import type { Video } from '../types';
 import { pathOf, type AppData } from './data';
 import { minutes } from './format';
 import { CANNOT_PLAY } from './watch';
-import { Icon, Row } from './parts';
+import { Detail, Icon, Row } from './parts';
 
 const REST_AFTER = 10;
 
@@ -55,7 +55,7 @@ export function Shorts({ app, today, mountPlayer, onOpen }: { app: AppData; toda
         <div class="panel large ask">
           <h2>That was {REST_AFTER} Shorts</h2>
           <p class="quiet">{lesson ? 'A longer lesson on the same subject teaches you more:' : 'A good moment for a break.'}</p>
-          {lesson && <Row video={lesson} place={data.places.get(lesson.id)} detail={`${lesson.channelTitle}, ${minutes(lesson.seconds)}`} onOpen={() => onOpen(lesson)} />}
+          {lesson && <Row dated video={lesson} place={data.places.get(lesson.id)} detail={`${lesson.channelTitle}, ${minutes(lesson.seconds)}`} onOpen={() => onOpen(lesson)} />}
           <button class="button wide" onClick={() => setResting(false)}>More Shorts</button>
         </div>
       </section>
@@ -76,7 +76,7 @@ export function Shorts({ app, today, mountPlayer, onOpen }: { app: AppData; toda
       <ShortPlayer key={video.id} video={video} play={at > 0} mountPlayer={mountPlayer} onSeen={() => app.seen(video.id)} onCannotPlay={() => { app.cannotPlay(video.id); go(false); }} />
       <div class="short-info">
         <b class="title">{video.title}</b>
-        <span class="quiet">{video.channelTitle}</span>
+        <Detail text={video.channelTitle} of={video} />
         <div class="short-buttons">
           <button class="button" aria-pressed={isSaved} onClick={() => app.toggleSaved(video.id)}><Icon name="save" />{isSaved ? 'Saved' : 'Save'}</button>
           <button class="button" onClick={() => { app.notUseful(video.id); go(true); }}>Not useful</button>

@@ -21,7 +21,7 @@ const problems = (page: Page) => page.evaluate(() => {
   if (screens.length && screens.at(-1)!.hasAttribute('inert')) found.add(`${screens.at(-1)!.getAttribute('aria-label')} covers the screen that is in use`);
   if (top.scrollWidth > top.clientWidth || document.documentElement.scrollWidth > innerWidth) found.add('wider than the screen');
   for (const e of top.querySelectorAll('button, a, summary, input:not([type=file]), textarea')) {
-    if (!isSeen(e) || e.closest('p, li > a') || e.matches('.arrow')) continue; // links in a sentence, and arrows for a mouse
+    if (!isSeen(e) || e.closest('p, li > a, .description') || e.matches('.arrow')) continue; // links in a sentence, and arrows for a mouse
     const { width, height } = (e.closest('label') ?? e).getBoundingClientRect();
     if (e.scrollWidth > e.clientWidth + 1 && e.matches('button')) found.add(`its words do not fit in: ${name(e)}`);
     if (width < 43.5 || height < 43.5) found.add(`too small to tap, ${Math.round(width)} x ${Math.round(height)}: ${name(e)}`);
@@ -93,6 +93,11 @@ for (const [width, height, colorScheme] of [[320, 640, 'light'], [412, 915, 'dar
 
     await page.locator(`[data-open="${main('ai', 0)[0]!}"]`).first().click();
     await look('watch');
+    await press('Show the full description');
+    await page.locator('.description').scrollIntoViewIfNeeded();
+    await look('watch description');
+    await page.evaluate(() => (window as unknown as { player: { state(n: number): void; t: number } }).player.state(1));
+    await page.evaluate(() => { const p = (window as unknown as { player: { state(n: number): void; t: number } }).player; p.t = 1500; p.state(2); });
     await press('Add to course');
     await page.getByRole('button', { name: 'Trust', exact: true }).click();
     await look('watch with panels');
@@ -108,6 +113,19 @@ for (const [width, height, colorScheme] of [[320, 640, 'light'], [412, 915, 'dar
     await look('empty course');
     await page.goBack();
     for (const name of ['Shorts', 'Saved', 'Search']) { await inGroup('navigation', 'Menu', name); await look(name.toLowerCase()); }
+    await inGroup('navigation', 'Menu', 'Home');
+    await inGroup('group', 'Feed', 'My steps');
+    for (let i = 0; i < 2; i++) await page.getByRole('button', { name: 'Done', exact: true }).first().click();
+    await inGroup('navigation', 'Menu', 'Saved');
+    await press(/^History/);
+    await look('history');
+    await press('Edit');
+    await look('history edit');
+    await press('Clear History');
+    await look('clear history');
+    await press('Keep it');
+    await page.goBack();
+    await inGroup('navigation', 'Menu', 'Search');
     await page.getByLabel('Search videos').fill('sound design');
     await look('search typed');
     await press('Search all of YouTube');

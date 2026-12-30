@@ -76,10 +76,9 @@ test('a long list starts short and can be opened', async () => {
   expect(within(list()).getAllByRole('button')).toHaveLength(12);
 });
 test('says so when the creator wrote no times', async () => {
-  const { asked } = await start({ videos: withTopics([]), description: 'x' });
+  await start({ videos: withTopics([]), description: 'x' });
   await open();
   expect(screen.getByText('The creator added no timestamps to this video.')).toBeTruthy();
-  expect(asked).toEqual([]);
 });
 test('a video saved before this feature gets its topics when it is opened, once', async () => {
   const { store, asked } = await start({ description: '0:00 One\n1:00 Two\n2:00 Three' });

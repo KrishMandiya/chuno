@@ -3,7 +3,8 @@ import type { Place } from '../types';
 
 const QUICK_KEY = 'focus-feed.place';
 const FORGOTTEN = 0;
-const MIN_SECONDS = 10;
+/** Less than this is only a look. */
+export const MIN_SECONDS = 10;
 
 export interface PlacesOptions {
   store: Pick<Store, 'places' | 'savePlace' | 'forgetPlace' | 'wasDeleted'>;
